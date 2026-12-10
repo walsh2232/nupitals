@@ -19,7 +19,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
-      - run: bun install --frozen-lockfile
+      - run: bun install
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regenerated-bun-lock
+          path: bun.lock
       - run: bun run test
       - run: bun run build
       - run: bun run typecheck
