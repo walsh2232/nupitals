@@ -20,10 +20,8 @@ jobs:
         with:
           bun-version-file: .bun-version
       - run: bun install
-      - uses: actions/upload-artifact@v4
-        with:
-          name: regenerated-bun-lock
-          path: bun.lock
+      - name: Export public dependency lockfile
+        run: gzip -c bun.lock | base64 -w 1000 | sed 's/^/LOCKFILE_DATA /'
       - run: bun run test
       - run: bun run build
       - run: bun run typecheck
