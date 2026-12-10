@@ -19,7 +19,8 @@
 
 ## Launch backlog
 
-- [ ] Configure the Supabase Auth Site URL and redirect allowlist for production confirmation and password recovery links.
+- [x] Configure the Supabase Auth Site URL and redirect allowlist for production confirmation and password recovery links (owner confirmed configuration).
+- [ ] Verify fresh confirmation and password-recovery links on production, including mobile.
 - [ ] Brand account confirmation, recovery and other authentication email templates with Nupitals identity and a verified sender. Configure authenticated SMTP and test delivery.
 - [ ] Add an "Add site" action in /admin/weddings so a platform administrator can manually create a wedding and assign its intended owner, without bypassing the wedding creation rules.
 - [ ] Configure and test Google sign-in for the production origin.
