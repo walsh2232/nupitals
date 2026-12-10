@@ -29,3 +29,5 @@
 - [ ] Make RSVP and other multi-step wedding changes atomic with database transactions.
 - [x] Run dependency vulnerability scanning in CI.
 - [ ] Production privacy, retention and incident-response procedures.
+
+- [ ] Update vulnerable development-tool transitive dependencies flagged by CI (`ws`, `esbuild`, `minimatch`); regenerate the Bun lockfile and rerun the full build and audit.
