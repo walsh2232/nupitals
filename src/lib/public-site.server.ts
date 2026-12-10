@@ -8,10 +8,27 @@ import { effectiveTheme, findHouseholdIdsByName, hasCompleteRsvp, isWeddingPhoto
 
 const BUCKET = "wedding-photos";
 
+function hex(bytes: Uint8Array): string {
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const PASSWORD_ITERATIONS = 600_000;
+
+async function deriveGuestPassword(weddingId: string, password: string, salt: Uint8Array<ArrayBuffer>): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(`${weddingId}:${password.trim()}`), "PBKDF2", false, ["deriveBits"]);
+  const digest = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PASSWORD_ITERATIONS, hash: "SHA-256" }, key, 256);
+  return hex(new Uint8Array(digest));
+}
+
 export async function hashGuestPassword(weddingId: string, password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2-sha256$${hex(salt)}$${await deriveGuestPassword(weddingId, password, salt)}`;
+}
+
+async function legacyGuestPassword(weddingId: string, password: string): Promise<string> {
   const bytes = new TextEncoder().encode(`${weddingId}:${password.trim()}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hex(new Uint8Array(digest));
 }
 
 async function signPaths(weddingId: string, paths: string[]): Promise<Map<string, string>> {
@@ -39,7 +56,14 @@ async function hasPremium(weddingId: string): Promise<boolean> {
 async function passwordOk(wedding: { id: string; privacy: string; guest_password_hash: string | null }, password: string | undefined) {
   if (wedding.privacy !== "password") return true;
   if (!password || !wedding.guest_password_hash) return false;
-  return (await hashGuestPassword(wedding.id, password)) === wedding.guest_password_hash;
+  const stored = wedding.guest_password_hash;
+  const modern = /^pbkdf2-sha256\$([0-9a-f]{32})\$([0-9a-f]{64})$/.exec(stored);
+  if (modern?.[1] && modern[2]) {
+    const salt = Uint8Array.from(modern[1].match(/../g) ?? [], (pair) => parseInt(pair, 16));
+    return (await deriveGuestPassword(wedding.id, password, salt)) === modern[2];
+  }
+  // Existing sites retain access until the couple sets a new password.
+  return /^[0-9a-f]{64}$/.test(stored) && (await legacyGuestPassword(wedding.id, password)) === stored;
 }
 
 export type PublicSiteResult =

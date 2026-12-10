@@ -9,7 +9,14 @@ import {
   mapGuestCsv,
   selectAudience,
   suggestSlug,
+  toCsv,
 } from "@/lib/wedding-rules";
+
+describe("CSV exports", () => {
+  it("neutralizes spreadsheet formulas while retaining numeric values", () => {
+    expect(toCsv([["=1+1", "  @SUM(A1)", "-1", -1, "Jane, Doe"]])).toBe("'=1+1,'  @SUM(A1),'-1,-1,\"Jane, Doe\"");
+  });
+});
 
 describe("web address", () => {
   it("suggests first names joined by -and-", () => {

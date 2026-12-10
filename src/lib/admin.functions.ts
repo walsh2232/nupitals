@@ -85,7 +85,8 @@ export const getAdminAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    return { isAdmin: !error && data === true };
+    if (error) throw new Error("Unable to determine account access.");
+    return { isAdmin: data === true };
   });
 
 export const getAdminOverview = createServerFn({ method: "POST" })
@@ -280,10 +281,10 @@ export const grantAdminAccess = createServerFn({ method: "POST" })
     for (let page = 1; page <= 50 && !userId; page += 1) {
       const { data: users, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
       if (error) throw new Error(error.message);
-      userId = users.users.find((user) => user.email?.toLowerCase() === email)?.id ?? null;
+      userId = users.users.find((user) => user.email_confirmed_at && user.email?.toLowerCase() === email)?.id ?? null;
       if (users.users.length < 200) break;
     }
-    if (!userId) return { ok: false as const, error: "That person needs an Everly account before you can grant admin access." };
+    if (!userId) return { ok: false as const, error: "That person needs a verified Everly account before you can grant admin access." };
     const { error } = await admin.from("user_roles").insert({ user_id: userId, role: "admin" });
     if (error && error.code !== "23505") throw new Error(error.message);
     return { ok: true as const, userId };
@@ -297,6 +298,7 @@ export const revokeAdminAccess = createServerFn({ method: "POST" })
     if (!canRevokeAdmin(context.userId, data.userId)) return { ok: false as const, error: "You can't remove your own admin access." };
     const { supabaseAdmin: admin } = await import("@/integrations/supabase/admin.server");
     const { error } = await admin.from("user_roles").delete().eq("user_id", data.userId).eq("role", "admin");
+    if (error?.message === "platform_owner_protected") return { ok: false as const, error: "The platform owner's access cannot be removed." };
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });

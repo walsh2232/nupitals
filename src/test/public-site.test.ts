@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { supabaseAdmin } from "@/integrations/supabase/admin.server";
-import { loadPublicSite, lookupByName } from "@/lib/public-site.server";
+import { hashGuestPassword, loadPublicSite, lookupByName } from "@/lib/public-site.server";
 
 vi.mock("@/integrations/supabase/admin.server", () => ({ supabaseAdmin: { from: vi.fn() } }));
 
@@ -30,6 +30,14 @@ describe("public wedding access", () => {
     stubReads({ id: "w", privacy: "password", guest_password_hash: null });
     expect((await loadPublicSite("test", "guess")).status).toBe("locked");
     expect(await lookupByName("test", "Anna Muller", undefined)).toEqual({ status: "locked" });
+  });
+
+  it("uses a fresh salt for new guest passwords and rejects incorrect guesses", async () => {
+    const hash = await hashGuestPassword("w", "correct password");
+    expect(hash).toMatch(/^pbkdf2-sha256\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+    expect(await hashGuestPassword("w", "correct password")).not.toBe(hash);
+    stubReads({ id: "w", privacy: "password", guest_password_hash: hash });
+    expect((await loadPublicSite("test", "wrong password")).status).toBe("locked");
   });
 
   it("requires a personal link for identical names in different households across pages", async () => {

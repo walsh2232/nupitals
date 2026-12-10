@@ -15,4 +15,17 @@
 - [ ] Premium ($9 per month): Premium designs, no Everly line on the guest site, seating chart, pricing page, upgrade page
 - [ ] Admins can give or remove Premium for a wedding
 - [ ] Revolut checkout: written plan plus switched-off checkout code — waiting on the owner's Revolut Business merchant keys before it can be turned on
-- [ ] Publish the standalone app from walsh2232/nupitals and verify the nupitals.com cutover.
+- [x] Publish the standalone app from walsh2232/nupitals and verify HTTPS on nupitals.com.
+
+## Launch backlog
+
+- [ ] Configure the Supabase Auth Site URL and redirect allowlist for production confirmation and password recovery links.
+- [ ] Brand account confirmation, recovery and other authentication email templates with Nupitals identity and a verified sender. Configure authenticated SMTP and test delivery.
+- [ ] Add an "Add site" action in /admin/weddings so a platform administrator can manually create a wedding and assign its intended owner, without bypassing the wedding creation rules.
+- [ ] Configure and test Google sign-in for the production origin.
+- [x] Protect the platform owner's administrator role from delegated admin revocation. Require verified accounts before granting admin.
+- [ ] Require multi-factor authentication for privileged staff.
+- [ ] Require stronger proof of invitation ownership for name-based RSVP access, and rate-limit public guest password and RSVP lookups.
+- [ ] Make RSVP and other multi-step wedding changes atomic with database transactions.
+- [x] Run dependency vulnerability scanning in CI.
+- [ ] Production privacy, retention and incident-response procedures.

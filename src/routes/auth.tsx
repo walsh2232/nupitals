@@ -50,7 +50,11 @@ function AuthPage() {
     }
     void getAdminAccess()
       .then(({ isAdmin }) => { if (!cancelled) void navigate({ to: isAdmin ? "/admin" : "/dashboard", replace: true }); })
-      .catch(() => { if (!cancelled) void navigate({ to: "/dashboard", replace: true }); });
+      .catch(() => {
+        if (!cancelled) {
+          setNotice("You're signed in, but we couldn't check your account access. Refresh this page to try again.");
+        }
+      });
     return () => { cancelled = true; };
   }, [signedIn, navigate]);
 

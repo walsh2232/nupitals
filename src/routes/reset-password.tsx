@@ -45,7 +45,7 @@ function ResetPassword() {
       return;
     }
     toast.success("Your password has been changed.");
-    void navigate({ to: "/dashboard", replace: true });
+    void navigate({ to: "/auth", replace: true });
   }
 
   return (

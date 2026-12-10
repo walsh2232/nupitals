@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
@@ -80,6 +80,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "referrer", content: "no-referrer" },
       { title: "Everly — Wedding websites, guest lists and RSVPs" },
       { name: "description", content: "Build your wedding website, manage your guest list, collect RSVPs and send invitations, all in one place." },
       { name: "author", content: "Everly" },
@@ -126,11 +127,17 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const identity = useRef<string | null>(null);
 
   // The app's only auth listener: keeps the header in step with the session and refreshes data on identity changes.
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       setSignedIn(Boolean(session));
+      const nextIdentity = session?.user.id ?? null;
+      if (identity.current !== nextIdentity) {
+        identity.current = nextIdentity;
+        queryClient.clear();
+      }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();

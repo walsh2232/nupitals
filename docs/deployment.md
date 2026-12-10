@@ -4,7 +4,7 @@ The intended repository is [walsh2232/nupitals](https://github.com/walsh2232/nup
 
 ## 1. Prepare the backend
 
-1. Create a new Supabase project you control. To generate the complete installation SQL from the repository root, run `node scripts/bootstrap-db.mjs > bootstrap.sql`. In Windows PowerShell 5 use `node scripts/bootstrap-db.mjs | Out-File bootstrap.sql -Encoding utf8`. Run the generated transaction in that new project's SQL Editor. It applies the six migrations without pre-seeded admin accounts and records the baseline in the Drizzle journal. Keep generated SQL outside Git.
+1. Create a new Supabase project you control. To generate the complete installation SQL from the repository root, run `node scripts/bootstrap-db.mjs > bootstrap.sql`. In Windows PowerShell 5 use `node scripts/bootstrap-db.mjs | Out-File bootstrap.sql -Encoding utf8`. Run the generated transaction in that new project's SQL Editor. It applies the migrations without pre-seeded admin accounts and records the baseline in the Drizzle journal. Keep generated SQL outside Git.
 2. In Storage, create the private bucket `wedding-photos`. The migrations install policies for that exact name and wedding-prefixed paths.
 3. In Auth Ã¢â€ â€™ URL Configuration, set Site URL to `https://nupitals.com`. Add `https://nupitals.com/auth` and `https://nupitals.com/reset-password` to the redirect list. During staging, add the corresponding HTTPS paths on the host-assigned domain and remove those entries after testing if staging is retired.
 4. In Google Cloud, create a web OAuth client. Add the exact callback shown in Supabase's Google provider settings, normally `https://<project-ref>.supabase.co/auth/v1/callback`. Set the client ID and secret in that Supabase provider and enable it. For public email signup and recovery, configure Auth SMTP and verify delivery to an external account. Guest invitations use copyable links.
@@ -16,6 +16,12 @@ select id, 'admin'::public.app_role
 from auth.users
 where id = '<verified-owner-user-uuid>'::uuid
 on conflict (user_id, role) do nothing;
+
+-- Protect the verified owner from delegated administrator revocation.
+insert into nupitals_private.platform_owners (user_id)
+select id from auth.users
+where id = '<verified-owner-user-uuid>'::uuid and email_confirmed_at is not null
+on conflict do nothing;
 ```
 
 [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) Ã‚Â· [Google OAuth setup](https://supabase.com/docs/guides/auth/social-login/auth-google) Ã‚Â· [Authentication email delivery](https://supabase.com/docs/guides/auth/auth-smtp)

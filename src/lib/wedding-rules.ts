@@ -237,7 +237,9 @@ export function mapGuestCsv(text: string): ImportedGuest[] {
 
 export function toCsv(rows: (string | number | null | undefined)[][]): string {
   const cell = (v: string | number | null | undefined) => {
-    const s = v == null ? "" : String(v);
+    const raw = v == null ? "" : String(v);
+    // Spreadsheet applications may interpret user-supplied strings as formulas.
+    const s = typeof v === "string" && /^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(raw) ? `'${raw}` : raw;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return rows.map((r) => r.map(cell).join(",")).join("\r\n");

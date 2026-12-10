@@ -61,7 +61,7 @@ function WeddingLayout() {
   const initial = Route.useLoaderData();
   const { slug } = Route.useParams();
   const unlock = useServerFn(getPublicSite);
-  const [unlocked, setUnlocked] = useState<{ site: SiteData; password: string } | null>(null);
+  const [unlocked, setUnlocked] = useState<{ slug: string; site: SiteData; password: string } | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +72,7 @@ function WeddingLayout() {
     try {
       const res = await unlock({ data: { slug, password: value } });
       if (res.status === "ok") {
-        setUnlocked({ site: res.site, password: value });
+        setUnlocked({ slug, site: res.site, password: value });
         window.sessionStorage.setItem(`guest-password:${slug}`, value);
       } else if (!silent) setError("That password isn't right. Check your invitation and try again.");
     } catch {
@@ -90,7 +90,8 @@ function WeddingLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, initial.status]);
 
-  const site = initial.status === "ok" ? initial.site : unlocked?.site;
+  const currentUnlock = unlocked?.slug === slug ? unlocked : null;
+  const site = initial.status === "ok" ? initial.site : currentUnlock?.site;
 
   if (!site) {
     if (initial.status !== "locked") return null;
@@ -145,7 +146,7 @@ function WeddingLayout() {
     );
 
   return (
-    <SiteContext.Provider value={unlocked ? { site, password: unlocked.password } : { site }}>
+    <SiteContext.Provider value={currentUnlock ? { site, password: currentUnlock.password } : { site }}>
       <SiteFrame site={site} current={current} renderLink={renderLink} className="min-h-screen">
         <Outlet />
       </SiteFrame>

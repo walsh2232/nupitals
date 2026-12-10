@@ -160,7 +160,7 @@ function SettingsPage() {
         {privacy === "password" ? (
           <div className="space-y-1">
             <Label htmlFor="s-password">{wedding.guest_password_hash ? "New guest password (leave empty to keep the current one)" : "Guest password"}</Label>
-            <Input id="s-password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" />
+            <Input id="s-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
           </div>
         ) : null}
         <Button type="submit">Save privacy</Button>

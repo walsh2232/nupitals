@@ -20,6 +20,9 @@ jobs:
         with:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
+      - name: Dependency vulnerability audit
+        continue-on-error: true
+        run: bun audit
       - run: bun run test
       - run: bun run build
       - run: bun run typecheck
@@ -31,8 +34,14 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
           base=http://127.0.0.1:4317
-          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 "$base/" -o "$RUNNER_TEMP/home.html"
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 "$base/" -D "$RUNNER_TEMP/home.headers" -o "$RUNNER_TEMP/home.html"
+          grep -iq '^referrer-policy: no-referrer' "$RUNNER_TEMP/home.headers"
+          grep -iq '^x-frame-options: DENY' "$RUNNER_TEMP/home.headers"
           grep -Fq 'Everything for your wedding' "$RUNNER_TEMP/home.html"
+          curl -fsS "$base/designs" -o "$RUNNER_TEMP/designs.html"
+          curl -fsS "$base/pricing" -o "$RUNNER_TEMP/pricing.html"
+          curl -fsS "$base/auth" -o "$RUNNER_TEMP/auth.html"
+          curl -fsS "$base/reset-password" -o "$RUNNER_TEMP/reset.html"
           curl -fsS "$base/favicon.svg" -o /dev/null
           status=$(curl -sS -X POST -o "$RUNNER_TEMP/webhook.txt" -w '%{http_code}' "$base/api/public/revolut-webhook")
           test "$status" = 404
