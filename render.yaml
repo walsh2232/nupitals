@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: nupitals
+    runtime: node
+    plan: free
+    repo: https://github.com/walsh2232/nupitals
+    branch: main
+    buildCommand: bun install --frozen-lockfile && bun run build
+    startCommand: node .output/server/index.mjs
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
+    domains:
+      - nupitals.com
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: BUN_VERSION
+        value: "1.3.14"
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: REVOLUT_CHECKOUT_ENABLED
+        value: "false"

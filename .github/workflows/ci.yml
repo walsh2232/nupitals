@@ -1,0 +1,39 @@
+name: Nupitals CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_only
+      REVOLUT_CHECKOUT_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - run: bun run build
+      - run: bun run typecheck
+      - name: Smoke-test the production server
+        shell: bash
+        run: |
+          set -euo pipefail
+          PORT=4317 node .output/server/index.mjs &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          base=http://127.0.0.1:4317
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 "$base/" -o "$RUNNER_TEMP/home.html"
+          grep -Fq 'Everything for your wedding' "$RUNNER_TEMP/home.html"
+          curl -fsS "$base/favicon.svg" -o /dev/null
+          status=$(curl -sS -X POST -o "$RUNNER_TEMP/webhook.txt" -w '%{http_code}' "$base/api/public/revolut-webhook")
+          test "$status" = 404
+          test "$(cat "$RUNNER_TEMP/webhook.txt")" = 'Not found'

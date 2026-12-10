@@ -1,0 +1,496 @@
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, Monitor, Smartphone, Trash2, Upload } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import { ListEditor } from "@/components/ListEditor";
+import { SiteFrame, SitePageView, type RenderLink } from "@/components/site/WeddingSite";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { usePremium, useWedding, weddingQuery } from "@/hooks/use-wedding";
+import { guestDataQuery, pagesQuery } from "@/hooks/use-wedding-data";
+import { supabase } from "@/integrations/supabase/browser";
+import { signPhotoPaths, uploadPhoto } from "@/lib/photos";
+import { contentForSave, isPageType, parseContent, type PageContent, type PageType, type SiteData } from "@/lib/site-types";
+import { ACCENTS, FONT_PAIRS, THEMES, getTheme } from "@/lib/themes";
+
+export const Route = createFileRoute("/_authenticated/dashboard/website")({
+  head: () => ({ meta: [
+    { title: "Website — Everly" },
+    { name: "description", content: "Edit and preview your wedding website." },
+    { property: "og:title", content: "Website — Everly" },
+    { property: "og:description", content: "Edit and preview your wedding website." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex" },
+  ] }),
+  component: WebsiteEditor,
+});
+
+interface DraftPage {
+  id: string;
+  type: PageType;
+  title: string;
+  visible: boolean;
+  content: PageContent;
+}
+
+const selectClass = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
+const COVER_LAYOUTS: { id: PageContent["coverLayout"]; name: string }[] = [
+  { id: "theme", name: "Design default" },
+  { id: "overlay", name: "Names over the photo" },
+  { id: "split", name: "Photo beside the names" },
+  { id: "stacked", name: "Photo below the names" },
+];
+
+function WebsiteEditor() {
+  const wedding = useWedding();
+  const queryClient = useQueryClient();
+  const premium = usePremium(wedding.id);
+  const { data: pageRows } = useSuspenseQuery(pagesQuery(wedding.id));
+  const { data: guestData } = useSuspenseQuery(guestDataQuery(wedding.id));
+
+  const [theme, setTheme] = useState(wedding.theme);
+  const [accent, setAccent] = useState(wedding.accent);
+  const [fontPair, setFontPair] = useState(wedding.font_pair);
+  const [hero, setHero] = useState<string | null>(wedding.hero_image_url);
+  const [pages, setPages] = useState<DraftPage[]>(() =>
+    pageRows.flatMap((p) => (isPageType(p.type) ? [{ id: p.id, type: p.type, title: p.title, visible: p.visible, content: parseContent(p.content) }] : [])),
+  );
+  const [selected, setSelected] = useState<PageType>("home");
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [view, setView] = useState<"edit" | "preview">("edit");
+  const [device, setDevice] = useState<"phone" | "desktop">("desktop");
+
+  // Stored photos are private; fetch viewing links for the ones this site uses.
+  useEffect(() => {
+    const paths = [wedding.hero_image_url ?? "", ...pageRows.flatMap((p) => parseContent(p.content).photos.map((ph) => ph.path))];
+    signPhotoPaths(paths)
+      .then((signed) => setUrls((prev) => ({ ...signed, ...prev })))
+      .catch(() => toast.error("Some photos couldn't be loaded."));
+  }, [wedding.hero_image_url, pageRows]);
+
+  const page = pages.find((p) => p.type === selected) ?? pages[0];
+  const touch = () => setDirty(true);
+  const patchPage = (type: PageType, patch: Partial<DraftPage>) => {
+    setPages((prev) => prev.map((p) => (p.type === type ? { ...p, ...patch } : p)));
+    touch();
+  };
+  const patchContent = (patch: Partial<PageContent>) => {
+    if (page) patchPage(page.type, { content: { ...page.content, ...patch } });
+  };
+  const move = (index: number, by: number) => {
+    setPages((prev) => {
+      const next = [...prev];
+      const a = next[index];
+      const b = next[index + by];
+      if (!a || !b) return prev;
+      next[index] = b;
+      next[index + by] = a;
+      return next;
+    });
+    touch();
+  };
+
+  async function onUpload(files: FileList | null, target: "hero" | "gallery") {
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      const paths: string[] = [];
+      for (const file of Array.from(files)) paths.push(await uploadPhoto(wedding.id, file));
+      const signed = await signPhotoPaths(paths);
+      setUrls((prev) => ({ ...prev, ...signed }));
+      if (target === "hero") setHero(paths[0] ?? null);
+      else {
+        const photosPage = pages.find((p) => p.type === "photos");
+        if (photosPage) patchPage("photos", { content: { ...photosPage.content, photos: [...photosPage.content.photos, ...paths.map((path) => ({ path, url: "", caption: "" }))] } });
+      }
+      touch();
+    } catch {
+      toast.error("That photo couldn't be uploaded. Photos can be up to 8 MB.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const lockedDesign = !premium && getTheme(theme).premium === true;
+
+  async function save() {
+    if (lockedDesign) {
+      toast.error(`${getTheme(theme).name} is a Premium design. Upgrade or pick another design to save.`);
+      return;
+    }
+    setSaving(true);
+    try {
+      const { error } = await supabase.from("weddings").update({ theme, accent, font_pair: fontPair, hero_image_url: hero }).eq("id", wedding.id);
+      if (error) throw error;
+      const results = await Promise.all(
+        pages.map((p, i) => supabase.from("site_pages").update({ title: p.title.trim() || p.type, visible: p.visible, position: i, content: contentForSave(p.content) }).eq("id", p.id)),
+      );
+      const failed = results.find((r) => r.error);
+      if (failed?.error) throw failed.error;
+      await Promise.all([queryClient.invalidateQueries({ queryKey: weddingQuery.queryKey }), queryClient.invalidateQueries({ queryKey: pagesQuery(wedding.id).queryKey })]);
+      setDirty(false);
+      toast.success("Your website is saved");
+    } catch {
+      toast.error("We couldn't save your changes. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function setPublished(published: boolean) {
+    const { error } = await supabase.from("weddings").update({ published }).eq("id", wedding.id);
+    if (error) {
+      toast.error("We couldn't change that. Please try again.");
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: weddingQuery.queryKey });
+    toast.success(published ? "Your site is live" : "Your site is hidden from guests");
+  }
+
+  const site: SiteData = useMemo(() => {
+    const homeContent = pages.find((p) => p.type === "home")?.content;
+    return {
+      slug: wedding.slug,
+      partnerOne: wedding.partner_one,
+      partnerTwo: wedding.partner_two,
+      weddingDate: wedding.wedding_date,
+      location: wedding.location,
+      theme,
+      accent,
+      fontPair,
+      heroImageUrl: hero ? (urls[hero] ?? null) : null,
+      coverLayout: homeContent && homeContent.coverLayout !== "theme" ? homeContent.coverLayout : null,
+      showCountdown: homeContent?.showCountdown ?? true,
+      showBranding: !premium,
+      rsvpDeadline: wedding.rsvp_deadline,
+      pages: pages
+        .filter((p) => p.visible)
+        .map((p) => ({ type: p.type, title: p.title, content: { ...p.content, photos: p.content.photos.map((ph) => ({ ...ph, url: urls[ph.path] ?? "" })).filter((ph) => ph.url) } })),
+      events: guestData.events.map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
+    };
+  }, [wedding, theme, accent, fontPair, hero, urls, pages, guestData.events, premium]);
+
+  const previewPage: PageType = site.pages.some((p) => p.type === selected) ? selected : "home";
+  const renderLink: RenderLink = (type, label, className) => (
+    <button key={type} type="button" className={className} onClick={() => setSelected(type)}>
+      {label}
+    </button>
+  );
+
+  return (
+    <div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <h1 className="truncate text-4xl">Website</h1>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={wedding.published} onCheckedChange={setPublished} aria-label="Published" />
+            <span className="hidden sm:inline">{wedding.published ? "Published" : "Not published"}</span>
+          </label>
+          <Button onClick={save} disabled={!dirty || saving}>
+            {saving ? "Saving…" : dirty ? "Save changes" : "Saved"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-4 flex gap-1 rounded-full border bg-card p-1 lg:hidden" role="tablist" aria-label="Editor view">
+        {(["edit", "preview"] as const).map((v) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex-1 rounded-full py-1.5 text-sm ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+            {v === "edit" ? "Edit" : "Preview"}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
+        <div className={`space-y-6 ${view === "preview" ? "hidden lg:block" : ""}`}>
+          <section className="rounded-lg border bg-card p-4">
+            <h2 className="text-2xl">Design</h2>
+            <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Design">
+              {THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={theme === t.id}
+                  onClick={() => {
+                    setTheme(t.id);
+                    touch();
+                  }}
+                  className={`rounded-md border p-2 text-left ${theme === t.id ? "border-primary ring-1 ring-primary" : ""}`}
+                >
+                  <span className="flex h-8 overflow-hidden rounded-sm border" aria-hidden="true">
+                    <span className="flex-1" style={{ background: t.vars.bg }} />
+                    <span className="flex-1" style={{ background: t.vars.accent }} />
+                    <span className="flex-1" style={{ background: t.vars.fg }} />
+                  </span>
+                  <span className="mt-1.5 flex items-center justify-between gap-1 text-sm font-medium">
+                    {t.name}
+                    {t.premium ? <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-normal tracking-wide uppercase text-muted-foreground">Premium</span> : null}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {lockedDesign ? (
+              <p className="mt-3 rounded-md border bg-secondary/60 p-3 text-sm" role="status">
+                {getTheme(theme).name} is a Premium design. Preview it here as long as you like;{" "}
+                <Link to="/dashboard/premium" className="text-primary underline underline-offset-4">
+                  upgrade to use it
+                </Link>
+                .
+              </p>
+            ) : null}
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="accent">Color</Label>
+                <select
+                  id="accent"
+                  className={selectClass}
+                  value={accent}
+                  onChange={(e) => {
+                    setAccent(e.target.value);
+                    touch();
+                  }}
+                >
+                  {ACCENTS.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="fonts">Fonts</Label>
+                <select
+                  id="fonts"
+                  className={selectClass}
+                  value={fontPair}
+                  onChange={(e) => {
+                    setFontPair(e.target.value);
+                    touch();
+                  }}
+                >
+                  {FONT_PAIRS.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="mt-4 space-y-1">
+              <Label htmlFor="hero-upload">Cover photo</Label>
+              <div className="flex items-center gap-2">
+                <Input id="hero-upload" type="file" accept="image/*" disabled={uploading} onChange={(e) => void onUpload(e.target.files, "hero")} />
+                {hero ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Remove cover photo"
+                    onClick={() => {
+                      setHero(null);
+                      touch();
+                    }}
+                  >
+                    <Trash2 />
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground">{hero ? "Your own photo is in use." : "A sample photo shows until you add your own."}</p>
+            </div>
+          </section>
+
+          <section className="rounded-lg border bg-card p-4">
+            <h2 className="text-2xl">Pages</h2>
+            <ul className="mt-3 space-y-1">
+              {pages.map((p, i) => (
+                <li key={p.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-1 ${selected === p.type ? "bg-secondary" : ""}`}>
+                  <button type="button" className="truncate py-1 text-left text-sm font-medium" aria-current={selected === p.type} onClick={() => setSelected(p.type)}>
+                    {p.title}
+                  </button>
+                  <div className="flex items-center gap-0.5">
+                    <Button type="button" variant="ghost" size="icon" className="size-7" disabled={i === 0} aria-label={`Move ${p.title} up`} onClick={() => move(i, -1)}>
+                      <ArrowUp />
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon" className="size-7" disabled={i === pages.length - 1} aria-label={`Move ${p.title} down`} onClick={() => move(i, 1)}>
+                      <ArrowDown />
+                    </Button>
+                    <Switch checked={p.visible} disabled={p.type === "home"} aria-label={`Show ${p.title}`} onCheckedChange={(v) => patchPage(p.type, { visible: v })} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {page ? (
+            <section className="space-y-4 rounded-lg border bg-card p-4">
+              <h2 className="text-2xl">Edit: {page.title}</h2>
+              {page.type !== "home" ? (
+                <div className="space-y-1">
+                  <Label htmlFor="page-title">Page name</Label>
+                  <Input id="page-title" value={page.title} onChange={(e) => patchPage(page.type, { title: e.target.value })} />
+                </div>
+              ) : null}
+              {page.type === "home" ? (
+                <>
+                  <div className="space-y-1">
+                    <Label htmlFor="welcome">Welcome message</Label>
+                    <Textarea id="welcome" rows={4} value={page.content.welcome} onChange={(e) => patchContent({ welcome: e.target.value })} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="cover-layout">Cover layout</Label>
+                    <select id="cover-layout" className={selectClass} value={page.content.coverLayout} onChange={(e) => patchContent({ coverLayout: e.target.value as PageContent["coverLayout"] })}>
+                      {COVER_LAYOUTS.map((layout) => (
+                        <option key={layout.id} value={layout.id}>{layout.name}</option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-muted-foreground">Choose how your names, wedding details and cover photo are arranged.</p>
+                  </div>
+                  <label className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <span>
+                      <span className="block text-sm font-medium">Wedding countdown</span>
+                      <span className="block text-xs text-muted-foreground">Show the days to go on your homepage.</span>
+                    </span>
+                    <Switch checked={page.content.showCountdown} onCheckedChange={(showCountdown) => patchContent({ showCountdown })} aria-label="Show wedding countdown" />
+                  </label>
+                </>
+              ) : null}
+              {page.type === "story" ? (
+                <div className="space-y-1">
+                  <Label htmlFor="story">Your story</Label>
+                  <Textarea id="story" rows={10} value={page.content.body} onChange={(e) => patchContent({ body: e.target.value })} />
+                </div>
+              ) : null}
+              {page.type === "schedule" ? (
+                <>
+                  <div className="space-y-1">
+                    <Label htmlFor="schedule-note">Note above the schedule (optional)</Label>
+                    <Textarea id="schedule-note" rows={3} value={page.content.note} onChange={(e) => patchContent({ note: e.target.value })} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    The schedule lists your events.{" "}
+                    <Link to="/dashboard/events" className="text-primary underline underline-offset-4">
+                      Edit events
+                    </Link>
+                  </p>
+                </>
+              ) : null}
+              {page.type === "travel" ? (
+                <>
+                  <div className="space-y-1">
+                    <Label htmlFor="travel">Getting there</Label>
+                    <Textarea id="travel" rows={4} value={page.content.body} onChange={(e) => patchContent({ body: e.target.value })} />
+                  </div>
+                  <ListEditor
+                    id="hotel"
+                    items={page.content.hotels}
+                    empty={{ name: "", address: "", url: "", note: "" }}
+                    addLabel="Add a place to stay"
+                    fields={[
+                      { key: "name", label: "Hotel name" },
+                      { key: "address", label: "Address" },
+                      { key: "url", label: "Booking link" },
+                      { key: "note", label: "Note (room block, discount code)", multiline: true },
+                    ]}
+                    onChange={(hotels) => patchContent({ hotels })}
+                  />
+                </>
+              ) : null}
+              {page.type === "party" ? (
+                <ListEditor
+                  id="member"
+                  items={page.content.members}
+                  empty={{ name: "", role: "", bio: "" }}
+                  addLabel="Add a person"
+                  fields={[
+                    { key: "name", label: "Name" },
+                    { key: "role", label: "Role (Maid of honor, Best man)" },
+                    { key: "bio", label: "A few words", multiline: true },
+                  ]}
+                  onChange={(members) => patchContent({ members })}
+                />
+              ) : null}
+              {page.type === "faq" ? (
+                <ListEditor
+                  id="faq"
+                  items={page.content.items}
+                  empty={{ q: "", a: "" }}
+                  addLabel="Add a question"
+                  fields={[
+                    { key: "q", label: "Question" },
+                    { key: "a", label: "Answer", multiline: true },
+                  ]}
+                  onChange={(items) => patchContent({ items })}
+                />
+              ) : null}
+              {page.type === "rsvp" ? (
+                <>
+                  <div className="space-y-1">
+                    <Label htmlFor="rsvp-intro">Message above the RSVP form</Label>
+                    <Textarea id="rsvp-intro" rows={3} value={page.content.intro} onChange={(e) => patchContent({ intro: e.target.value })} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Deadline and questions are set under{" "}
+                    <Link to="/dashboard/rsvps" className="text-primary underline underline-offset-4">
+                      RSVPs
+                    </Link>
+                    .
+                  </p>
+                </>
+              ) : null}
+              {page.type === "photos" ? (
+                <div className="space-y-3">
+                  <Label htmlFor="gallery-upload" className="flex items-center gap-2">
+                    <Upload className="size-4" aria-hidden="true" /> Add photos
+                  </Label>
+                  <Input id="gallery-upload" type="file" accept="image/*" multiple disabled={uploading} onChange={(e) => void onUpload(e.target.files, "gallery")} />
+                  {uploading ? <p className="text-sm text-muted-foreground">Uploading…</p> : null}
+                  <ul className="space-y-2">
+                    {page.content.photos.map((ph, i) => (
+                      <li key={ph.path} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+                        {urls[ph.path] ? <img src={urls[ph.path]} alt="" className="size-12 rounded-sm object-cover" /> : <span className="size-12 rounded-sm bg-muted" />}
+                        <Input aria-label={`Caption for photo ${i + 1}`} placeholder="Caption (optional)" value={ph.caption} onChange={(e) => patchContent({ photos: page.content.photos.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x)) })} />
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Remove photo ${i + 1}`} onClick={() => patchContent({ photos: page.content.photos.filter((_, j) => j !== i) })}>
+                          <Trash2 />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+
+        <div className={view === "edit" ? "hidden lg:block" : ""}>
+          <div className="mb-2 hidden items-center justify-end gap-1 lg:flex">
+            <Button type="button" variant={device === "desktop" ? "secondary" : "ghost"} size="sm" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")}>
+              <Monitor aria-hidden="true" /> Computer
+            </Button>
+            <Button type="button" variant={device === "phone" ? "secondary" : "ghost"} size="sm" aria-pressed={device === "phone"} onClick={() => setDevice("phone")}>
+              <Smartphone aria-hidden="true" /> Phone
+            </Button>
+          </div>
+          <div className={`mx-auto overflow-hidden rounded-lg border shadow-soft ${device === "phone" ? "lg:max-w-[390px]" : ""}`} aria-label="Website preview">
+            <SiteFrame site={site} current={previewPage} renderLink={renderLink}>
+              <SitePageView
+                site={site}
+                page={previewPage}
+                renderLink={renderLink}
+                rsvp={<p className="rounded-sm border border-w-border bg-w-card p-6 text-center text-sm text-w-muted">Guests find their invitation by name here and reply for their household.</p>}
+              />
+            </SiteFrame>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,142 @@
+// Shapes shared by the public wedding site, the editor preview and the server code that feeds them.
+import type { CoverLayout } from "./themes";
+
+export const PAGE_TYPES = ["home", "story", "schedule", "travel", "party", "photos", "faq", "rsvp"] as const;
+export type PageType = (typeof PAGE_TYPES)[number];
+
+export function isPageType(value: string): value is PageType {
+  return (PAGE_TYPES as readonly string[]).includes(value);
+}
+
+export type Hotel = {
+  name: string;
+  address: string;
+  url: string;
+  note: string;
+};
+export type PartyMember = {
+  name: string;
+  role: string;
+  bio: string;
+};
+export type Photo = {
+  path: string;
+  url: string;
+  caption: string;
+};
+export type FaqItem = {
+  q: string;
+  a: string;
+};
+
+export type CoverLayoutChoice = CoverLayout | "theme";
+
+export interface PageContent {
+  welcome: string;
+  body: string;
+  note: string;
+  intro: string;
+  coverLayout: CoverLayoutChoice;
+  showCountdown: boolean;
+  hotels: Hotel[];
+  members: PartyMember[];
+  photos: Photo[];
+  items: FaqItem[];
+}
+
+function str(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+function list(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.filter((v): v is Record<string, unknown> => typeof v === "object" && v !== null) : [];
+}
+
+/** Page content is stored as loose JSON; this gives every field a safe default. */
+export function parseContent(raw: unknown): PageContent {
+  const c = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  return {
+    welcome: str(c["welcome"]),
+    body: str(c["body"]),
+    note: str(c["note"]),
+    intro: str(c["intro"]),
+    coverLayout: c["coverLayout"] === "overlay" || c["coverLayout"] === "split" || c["coverLayout"] === "stacked" ? c["coverLayout"] : "theme",
+    showCountdown: c["showCountdown"] !== false,
+    hotels: list(c["hotels"]).map((h) => ({ name: str(h["name"]), address: str(h["address"]), url: str(h["url"]), note: str(h["note"]) })),
+    members: list(c["members"]).map((m) => ({ name: str(m["name"]), role: str(m["role"]), bio: str(m["bio"]) })),
+    photos: list(c["photos"]).map((p) => ({ path: str(p["path"]), url: str(p["url"]), caption: str(p["caption"]) })),
+    items: list(c["items"]).map((i) => ({ q: str(i["q"]), a: str(i["a"]) })),
+  };
+}
+
+/** What gets saved: photo URLs are temporary, so only the stored path is kept. */
+export function contentForSave(content: PageContent) {
+  return { ...content, photos: content.photos.map((p) => ({ path: p.path, caption: p.caption })) };
+}
+
+export interface SiteEvent {
+  id: string;
+  name: string;
+  startsAt: string | null;
+  venue: string;
+  address: string;
+  description: string;
+}
+
+export interface SitePage {
+  type: PageType;
+  title: string;
+  content: PageContent;
+}
+
+export interface SiteData {
+  slug: string;
+  partnerOne: string;
+  partnerTwo: string;
+  weddingDate: string | null;
+  location: string;
+  theme: string;
+  accent: string;
+  fontPair: string;
+  heroImageUrl: string | null;
+  coverLayout: CoverLayout | null;
+  showCountdown: boolean;
+  /** Free sites carry a small "Made with Everly" line; Premium removes it. */
+  showBranding: boolean;
+  rsvpDeadline: string | null;
+  pages: SitePage[];
+  events: SiteEvent[];
+}
+
+export interface RsvpParty {
+  token: string;
+  householdName: string;
+  note: string;
+  open: boolean;
+  deadline: string | null;
+  guests: { id: string; firstName: string; lastName: string; isPlusOne: boolean; isChild: boolean; dietary: string }[];
+  events: { id: string; name: string; startsAt: string | null; venue: string; mealOptions: string[]; guestIds: string[] }[];
+  responses: { eventId: string; guestId: string; response: "attending" | "declined"; mealChoice: string | null }[];
+  questions: { id: string; prompt: string; answer: string }[];
+}
+
+// Event times are wall-clock times at the venue, stored as if UTC and always shown in UTC.
+export function formatEventTime(iso: string | null): string {
+  if (!iso) return "Time to be announced";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Time to be announced";
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(d);
+}
+
+export function formatWeddingDate(date: string | null): string {
+  if (!date) return "Date to be announced";
+  const d = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "Date to be announced";
+  return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(d);
+}
+
+export function toLocalInput(iso: string | null): string {
+  return iso ? iso.slice(0, 16) : "";
+}
+export function fromLocalInput(value: string): string | null {
+  return value ? `${value}:00Z` : null;
+}

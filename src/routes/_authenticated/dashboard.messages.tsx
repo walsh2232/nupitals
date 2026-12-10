@@ -1,0 +1,208 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { Copy } from "lucide-react";
+import { useState, type CSSProperties, type FormEvent } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useWedding } from "@/hooks/use-wedding";
+import { guestDataQuery, messagesQuery } from "@/hooks/use-wedding-data";
+import { supabase } from "@/integrations/supabase/browser";
+import { formatWeddingDate } from "@/lib/site-types";
+import { themeStyle } from "@/lib/themes";
+import { selectAudience } from "@/lib/wedding-rules";
+
+export const Route = createFileRoute("/_authenticated/dashboard/messages")({
+  head: () => ({ meta: [
+    { title: "Invites — Everly" },
+    { name: "description", content: "Prepare wedding save the dates, invitations and personal RSVP links." },
+    { property: "og:title", content: "Invites — Everly" },
+    { property: "og:description", content: "Prepare wedding save the dates, invitations and personal RSVP links." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex" },
+  ] }),
+  component: MessagesPage,
+});
+
+type Kind = "save_the_date" | "invitation" | "update";
+
+const KINDS: { id: Kind; label: string; heading: string }[] = [
+  { id: "save_the_date", label: "Save the date", heading: "Save the date" },
+  { id: "invitation", label: "Invitation", heading: "You're invited" },
+  { id: "update", label: "Update", heading: "A note from us" },
+];
+
+function MessagesPage() {
+  const wedding = useWedding();
+  const queryClient = useQueryClient();
+  const { data } = useSuspenseQuery(guestDataQuery(wedding.id));
+  const { data: history } = useSuspenseQuery(messagesQuery(wedding.id));
+  const names = `${wedding.partner_one} & ${wedding.partner_two}`;
+  const defaults: Record<Kind, { subject: string; body: string }> = {
+    save_the_date: { subject: `Save the date: ${names}`, body: `We're getting married! Please save ${formatWeddingDate(wedding.wedding_date)}. A formal invitation will follow.` },
+    invitation: { subject: `You're invited to the wedding of ${names}`, body: "Together with our families, we invite you to celebrate our wedding. Please reply using your personal link below." },
+    update: { subject: `An update from ${names}`, body: "" },
+  };
+  const [kind, setKind] = useState<Kind>("save_the_date");
+  const [subject, setSubject] = useState(defaults.save_the_date.subject);
+  const [body, setBody] = useState(defaults.save_the_date.body);
+  const [audience, setAudience] = useState("all");
+  const [busy, setBusy] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const tags = [...new Set(data.guests.flatMap((g) => g.tags))].sort();
+  const recipients = selectAudience(audience, data.households, data.guests);
+  const heading = KINDS.find((k) => k.id === kind)?.heading ?? "";
+  const linkFor = (token: string) => `${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`;
+
+  function pickKind(next: Kind) {
+    setKind(next);
+    setSubject(defaults[next].subject);
+    setBody(defaults[next].body);
+  }
+
+  async function onPrepare(e: FormEvent) {
+    e.preventDefault();
+    if (recipients.length === 0) {
+      toast.error("No households match this audience yet.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data: message, error } = await supabase.from("messages").insert({ wedding_id: wedding.id, kind, subject: subject.trim(), body: body.trim(), audience }).select("id").single();
+      if (error) throw error;
+      const rows = recipients.map((household_id) => {
+        const email = data.guests.find((g) => g.household_id === household_id && g.email)?.email ?? null;
+        return { wedding_id: wedding.id, message_id: message.id, household_id, email, status: email ? "ready" : "no_email" };
+      });
+      for (let i = 0; i < rows.length; i += 500) {
+        const { error: e2 } = await supabase.from("message_recipients").insert(rows.slice(i, i + 500));
+        if (e2) throw e2;
+      }
+      await queryClient.invalidateQueries({ queryKey: messagesQuery(wedding.id).queryKey });
+      setOpenId(message.id);
+      toast.success(`Prepared for ${rows.length} households. Copy each personal link below.`);
+    } catch {
+      toast.error("We couldn't prepare this message. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function copyText(householdId: string, message: { subject: string; body: string }) {
+    const h = data.households.find((x) => x.id === householdId);
+    if (!h) return;
+    void navigator.clipboard.writeText(`${message.subject}\n\n${message.body}\n\nRSVP: ${linkFor(h.rsvp_token)}`);
+    toast.success(`Message for ${h.name} copied`);
+  }
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-4xl">Invites and messages</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Write a save the date, invitation or update. Each household gets a personal link that opens their own RSVP. Sending by email isn't switched on yet, so for now copy each message and send it yourself.
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <form onSubmit={onPrepare} className="space-y-4 rounded-lg border bg-card p-4">
+          <div className="flex gap-1 rounded-full border p-1" role="radiogroup" aria-label="Message type">
+            {KINDS.map((k) => (
+              <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => pickKind(k.id)} className={`flex-1 rounded-full py-1.5 text-sm ${kind === k.id ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                {k.label}
+              </button>
+            ))}
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="msg-subject">Subject</Label>
+            <Input id="msg-subject" required value={subject} onChange={(e) => setSubject(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="msg-body">Message</Label>
+            <Textarea id="msg-body" rows={5} required value={body} onChange={(e) => setBody(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="msg-audience">Who is it for?</Label>
+            <select id="msg-audience" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={audience} onChange={(e) => setAudience(e.target.value)}>
+              <option value="all">All guests</option>
+              <option value="pending">Guests who haven't replied</option>
+              {tags.map((t) => (
+                <option key={t} value={`tag:${t}`}>
+                  Label: {t}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground" role="status">
+              {recipients.length} {recipients.length === 1 ? "household" : "households"}
+            </p>
+          </div>
+          <Button type="submit" disabled={busy}>
+            {busy ? "Preparing…" : "Prepare personal links"}
+          </Button>
+        </form>
+
+        <div aria-label="Message preview" style={themeStyle(wedding.theme, wedding.accent, wedding.font_pair) as CSSProperties} className="rounded-lg border border-w-border bg-w-bg p-8 text-center font-w-body text-w-fg">
+          <p className="text-xs tracking-[0.3em] uppercase text-w-accent">{heading}</p>
+          <p className="mt-4 font-w-display text-5xl leading-none">{names}</p>
+          <p className="mt-4 text-xs tracking-[0.25em] uppercase text-w-muted">
+            {formatWeddingDate(wedding.wedding_date)}
+            {wedding.location ? ` · ${wedding.location}` : ""}
+          </p>
+          <p className="mx-auto mt-6 max-w-sm whitespace-pre-line">{body}</p>
+          <span className="mt-6 inline-block rounded-full bg-w-accent px-6 py-2 text-xs tracking-[0.2em] uppercase text-w-accent-fg">{kind === "save_the_date" ? "View our website" : "RSVP"}</span>
+        </div>
+      </div>
+
+      <section>
+        <h2 className="text-3xl">Prepared messages</h2>
+        {history.messages.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nothing prepared yet.</p> : null}
+        <ul className="mt-3 space-y-3">
+          {history.messages.map((m) => {
+            const rows = history.recipients.filter((r) => r.message_id === m.id);
+            const opened = rows.filter((r) => data.households.find((h) => h.id === r.household_id)?.link_opened_at).length;
+            const open = openId === m.id;
+            return (
+              <li key={m.id} className="rounded-lg border bg-card p-4">
+                <button type="button" className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-left" aria-expanded={open} onClick={() => setOpenId(open ? null : m.id)}>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{m.subject}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {new Date(m.created_at).toLocaleDateString()} · {rows.length} households · {opened} opened their link
+                    </span>
+                  </span>
+                  <span className="text-sm text-primary underline underline-offset-4">{open ? "Hide" : "Show"}</span>
+                </button>
+                {open ? (
+                  <ul className="mt-3 divide-y border-t">
+                    {rows.map((r) => {
+                      const h = data.households.find((x) => x.id === r.household_id);
+                      if (!h) return null;
+                      return (
+                        <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm">
+                          <span className="min-w-0">
+                            <span className="block truncate">{h.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {r.email ?? "No email on file"} · {h.responded_at ? "Replied" : h.link_opened_at ? "Opened" : "Not opened"}
+                            </span>
+                          </span>
+                          <Button variant="outline" size="sm" onClick={() => copyText(h.id, m)}>
+                            <Copy aria-hidden="true" /> Copy message
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}

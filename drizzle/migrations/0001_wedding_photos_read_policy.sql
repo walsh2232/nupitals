@@ -1,0 +1,2 @@
+CREATE POLICY "Members read wedding photos" ON storage.objects FOR SELECT TO authenticated
+  USING (bucket_id = 'wedding-photos' AND (storage.foldername(name))[1] ~ '^[0-9a-f-]{36}$' AND public.is_wedding_member(((storage.foldername(name))[1])::uuid));

@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796814706578,
+      "tag": "0000_wedding_platform_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796814735826,
+      "tag": "0001_wedding_photos_read_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796819495225,
+      "tag": "0002_keep_wedding_children_consistent",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796843815422,
+      "tag": "0003_create_owner_admin_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796851480704,
+      "tag": "0004_premium_plans_and_seating",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796851636701,
+      "tag": "0005_premium_subscription_status",
+      "breakpoints": true
+    }
+  ]
+}

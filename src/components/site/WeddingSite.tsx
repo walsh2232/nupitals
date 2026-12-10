@@ -1,0 +1,314 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
+
+import defaultHeroAsset from "@/assets/hero-couple.asset.json";
+import { getTheme, themeStyle } from "@/lib/themes";
+import { formatEventTime, formatWeddingDate, type PageType, type SiteData } from "@/lib/site-types";
+import { directionsUrl, eventCalendar } from "@/lib/wedding-rules";
+
+const defaultHero = defaultHeroAsset.url;
+
+export type RenderLink = (type: PageType, label: ReactNode, className: string) => ReactNode;
+
+function Countdown({ date }: { date: string | null }) {
+  // Computed after mount: the server and the visitor may be on different days.
+  const [days, setDays] = useState<number | null>(null);
+  useEffect(() => {
+    if (!date) return;
+    const target = new Date(`${date}T00:00:00`).getTime();
+    setDays(Math.ceil((target - Date.now()) / 86_400_000));
+  }, [date]);
+  if (days === null) return null;
+  if (days < 0) return <p className="text-sm tracking-[0.2em] uppercase text-w-muted">Just married</p>;
+  if (days === 0) return <p className="text-sm tracking-[0.2em] uppercase text-w-accent">Today is the day</p>;
+  return (
+    <p className="text-sm tracking-[0.2em] uppercase text-w-muted">
+      <span className="text-w-accent">{days}</span> {days === 1 ? "day" : "days"} to go
+    </p>
+  );
+}
+
+function Names({ site, className }: { site: SiteData; className?: string }) {
+  return (
+    <h1 className={`font-w-display leading-[0.95] ${className ?? ""}`}>
+      {site.partnerOne} <span className="italic opacity-70">&amp;</span> {site.partnerTwo}
+    </h1>
+  );
+}
+
+function Cover({ site, renderLink, hasRsvp }: { site: SiteData; renderLink: RenderLink; hasRsvp: boolean }) {
+  const layout = site.coverLayout ?? getTheme(site.theme).cover;
+  const image = site.heroImageUrl ?? defaultHero;
+  const meta = (
+    <p className="mt-5 text-sm tracking-[0.25em] uppercase">
+      {formatWeddingDate(site.weddingDate)}
+      {site.location ? <span> · {site.location}</span> : null}
+    </p>
+  );
+  const cta = hasRsvp
+    ? renderLink("rsvp", "RSVP", "mt-8 inline-flex items-center justify-center rounded-full bg-w-accent px-8 py-3 text-sm tracking-[0.2em] uppercase text-w-accent-fg transition-opacity hover:opacity-90")
+    : null;
+
+  if (layout === "overlay") {
+    return (
+      <section className="relative isolate flex min-h-[70vh] items-end justify-center overflow-hidden px-6 pb-16 pt-32 text-center">
+        <img src={image} alt="" fetchPriority="high" width={1536} height={1024} className="absolute inset-0 -z-20 size-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-w-bg via-w-bg/60 to-transparent" />
+        <div>
+          <Names site={site} className="text-5xl @xl:text-7xl" />
+          {meta}
+          {cta}
+        </div>
+      </section>
+    );
+  }
+  if (layout === "split") {
+    return (
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-12 @3xl:grid-cols-2 @3xl:py-20">
+        <div className="text-center @3xl:text-left">
+          <Names site={site} className="text-5xl @xl:text-7xl" />
+          {meta}
+          {cta}
+        </div>
+        <img src={image} alt={`${site.partnerOne} and ${site.partnerTwo}`} fetchPriority="high" width={1536} height={1024} className="aspect-[4/5] w-full rounded-t-full object-cover" />
+      </section>
+    );
+  }
+  return (
+    <section className="mx-auto max-w-5xl px-6 py-12 text-center @3xl:py-16">
+      <Names site={site} className="text-5xl @xl:text-7xl" />
+      {meta}
+      <img src={image} alt={`${site.partnerOne} and ${site.partnerTwo}`} fetchPriority="high" width={1536} height={1024} className="mt-10 aspect-[16/9] w-full rounded-sm object-cover" />
+      {cta}
+    </section>
+  );
+}
+
+const eventLink = "text-w-accent underline underline-offset-4";
+
+/** Calendar and map links for one event; shown on the schedule and after a guest replies. */
+export function EventLinks({ site, event }: { site: SiteData; event: SiteData["events"][number] }) {
+  const cal = eventCalendar(event, `${site.partnerOne} & ${site.partnerTwo}`);
+  const map = directionsUrl(event.venue, event.address);
+  if (!cal && !map) return null;
+  return (
+    <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      {cal ? (
+        <>
+          <a href={cal.google} target="_blank" rel="noreferrer" className={eventLink}>
+            Add to Google Calendar
+          </a>
+          <a href={cal.ics} download={cal.filename} className={eventLink}>
+            Apple or Outlook calendar
+          </a>
+        </>
+      ) : null}
+      {map ? (
+        <a href={map} target="_blank" rel="noreferrer" className={eventLink}>
+          Get directions
+        </a>
+      ) : null}
+    </p>
+  );
+}
+
+function PageHeading({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <header className="mx-auto max-w-2xl px-6 pt-14 pb-8 text-center">
+      <h1 className="font-w-display text-4xl @xl:text-5xl">{title}</h1>
+      <div className="mx-auto mt-5 h-px w-16 bg-w-accent" />
+      {sub ? <p className="mt-5 whitespace-pre-line text-w-muted">{sub}</p> : null}
+    </header>
+  );
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="text-center text-w-muted">{children}</p>;
+}
+
+export function SitePageView({ site, page, renderLink, rsvp }: { site: SiteData; page: PageType; renderLink: RenderLink; rsvp: ReactNode }) {
+  const current = site.pages.find((p) => p.type === page);
+  if (!current) return <div className="px-6 py-24 text-center text-w-muted">This page isn't available.</div>;
+  const c = current.content;
+  const hasRsvp = site.pages.some((p) => p.type === "rsvp");
+
+  if (page === "home") {
+    return (
+      <>
+        <Cover site={site} renderLink={renderLink} hasRsvp={hasRsvp} />
+        <section className="mx-auto max-w-2xl px-6 py-14 text-center">
+          {site.showCountdown ? <Countdown date={site.weddingDate} /> : null}
+          {c.welcome ? <p className="mt-6 whitespace-pre-line font-w-display text-2xl leading-relaxed @xl:text-3xl">{c.welcome}</p> : null}
+        </section>
+        {site.events.length > 0 ? (
+          <section className="mx-auto max-w-3xl px-6 pb-20">
+            <div className="grid gap-4 @xl:grid-cols-2">
+              {site.events.slice(0, 2).map((e) => (
+                <div key={e.id} className="rounded-sm border border-w-border bg-w-card p-6 text-center">
+                  <h2 className="font-w-display text-2xl">{e.name}</h2>
+                  <p className="mt-2 text-sm text-w-muted">{formatEventTime(e.startsAt)}</p>
+                  {e.venue ? <p className="mt-1 text-sm text-w-muted">{e.venue}</p> : null}
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <div className="pb-20">
+      {page === "story" ? (
+        <>
+          <PageHeading title={current.title} />
+          <div className="mx-auto max-w-2xl px-6">
+            {c.body ? <p className="whitespace-pre-line text-lg leading-relaxed">{c.body}</p> : <Empty>Our story is coming soon.</Empty>}
+          </div>
+        </>
+      ) : null}
+
+      {page === "schedule" ? (
+        <>
+          <PageHeading title={current.title} sub={c.note} />
+          <div className="mx-auto max-w-2xl space-y-4 px-6">
+            {site.events.length === 0 ? <Empty>The schedule is coming soon.</Empty> : null}
+            {site.events.map((e) => (
+              <article key={e.id} className="rounded-sm border border-w-border bg-w-card p-6">
+                <h2 className="font-w-display text-2xl">{e.name}</h2>
+                <p className="mt-3 flex items-start gap-2 text-sm text-w-muted">
+                  <CalendarDays className="mt-0.5 size-4 shrink-0 text-w-accent" aria-hidden="true" />
+                  {formatEventTime(e.startsAt)}
+                </p>
+                {e.venue || e.address ? (
+                  <p className="mt-2 flex items-start gap-2 text-sm text-w-muted">
+                    <MapPin className="mt-0.5 size-4 shrink-0 text-w-accent" aria-hidden="true" />
+                    <span>
+                      {e.venue}
+                      {e.venue && e.address ? ", " : ""}
+                      {e.address}
+                    </span>
+                  </p>
+                ) : null}
+                {e.description ? <p className="mt-4 whitespace-pre-line">{e.description}</p> : null}
+                <EventLinks site={site} event={e} />
+              </article>
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      {page === "travel" ? (
+        <>
+          <PageHeading title={current.title} sub={c.body} />
+          <div className="mx-auto grid max-w-3xl gap-4 px-6 @xl:grid-cols-2">
+            {c.hotels.map((h, i) => (
+              <article key={i} className="rounded-sm border border-w-border bg-w-card p-6">
+                <h2 className="font-w-display text-2xl">{h.name}</h2>
+                {h.address ? <p className="mt-2 text-sm text-w-muted">{h.address}</p> : null}
+                {h.note ? <p className="mt-3 whitespace-pre-line text-sm">{h.note}</p> : null}
+                {/^https?:\/\//.test(h.url) ? (
+                  <a href={h.url} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm text-w-accent underline underline-offset-4">
+                    Book a room <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </a>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      {page === "party" ? (
+        <>
+          <PageHeading title={current.title} />
+          <div className="mx-auto grid max-w-3xl gap-4 px-6 @xl:grid-cols-2">
+            {c.members.length === 0 ? <div className="@xl:col-span-2"><Empty>Meet the wedding party soon.</Empty></div> : null}
+            {c.members.map((m, i) => (
+              <article key={i} className="rounded-sm border border-w-border bg-w-card p-6 text-center">
+                <h2 className="font-w-display text-2xl">{m.name}</h2>
+                {m.role ? <p className="mt-1 text-xs tracking-[0.2em] uppercase text-w-accent">{m.role}</p> : null}
+                {m.bio ? <p className="mt-3 whitespace-pre-line text-sm text-w-muted">{m.bio}</p> : null}
+              </article>
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      {page === "photos" ? (
+        <>
+          <PageHeading title={current.title} />
+          <div className="mx-auto max-w-5xl px-6">
+            {c.photos.length === 0 ? <Empty>Photos are coming soon.</Empty> : null}
+            <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3">
+              {c.photos.map((p, i) => (
+                <figure key={i}>
+                  <img src={p.url} alt={p.caption || "Wedding photo"} loading="lazy" className="aspect-square w-full rounded-sm object-cover" />
+                  {p.caption ? <figcaption className="mt-1.5 text-center text-xs text-w-muted">{p.caption}</figcaption> : null}
+                </figure>
+              ))}
+            </div>
+          </div>
+        </>
+      ) : null}
+
+      {page === "faq" ? (
+        <>
+          <PageHeading title={current.title} />
+          <dl className="mx-auto max-w-2xl divide-y divide-w-border px-6">
+            {c.items.length === 0 ? <Empty>Questions and answers are coming soon.</Empty> : null}
+            {c.items.map((item, i) => (
+              <div key={i} className="py-6">
+                <dt className="font-w-display text-2xl">{item.q}</dt>
+                <dd className="mt-2 whitespace-pre-line text-w-muted">{item.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : null}
+
+      {page === "rsvp" ? (
+        <>
+          <PageHeading title={current.title} sub={c.intro} />
+          <div className="mx-auto max-w-xl px-6">{rsvp}</div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+export function SiteFrame({ site, current, renderLink, children, className }: { site: SiteData; current: PageType; renderLink: RenderLink; children: ReactNode; className?: string }) {
+  return (
+    <div style={themeStyle(site.theme, site.accent, site.fontPair) as CSSProperties} className={`@container min-h-full bg-w-bg font-w-body text-w-fg ${className ?? ""}`}>
+      <header className="border-b border-w-border">
+        <div className="mx-auto max-w-6xl px-4 pt-5 text-center">
+          {renderLink("home", <span className="font-w-display text-2xl">{site.partnerOne} &amp; {site.partnerTwo}</span>, "inline-block")}
+        </div>
+        <nav aria-label="Wedding site" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-3 @xl:justify-center">
+          {site.pages.map((p) =>
+            renderLink(
+              p.type,
+              p.title,
+              `shrink-0 rounded-full px-3 py-1.5 text-xs tracking-[0.15em] uppercase transition-colors ${p.type === current ? "bg-w-accent text-w-accent-fg" : "text-w-muted hover:text-w-fg"}`,
+            ),
+          )}
+        </nav>
+      </header>
+      <main>{children}</main>
+      <footer className="border-t border-w-border px-6 py-10 text-center">
+        <p className="font-w-display text-2xl">
+          {site.partnerOne} &amp; {site.partnerTwo}
+        </p>
+        <p className="mt-1 text-xs tracking-[0.2em] uppercase text-w-muted">{formatWeddingDate(site.weddingDate)}</p>
+        {site.showBranding ? (
+          <p className="mt-6 text-xs text-w-muted">
+            Made with{" "}
+            <a href="/" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+              Everly
+            </a>{" "}
+            · free wedding websites and RSVPs
+          </p>
+        ) : null}
+      </footer>
+    </div>
+  );
+}

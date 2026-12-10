@@ -38,4 +38,3 @@ bun run start
 Three stock photo URLs in `src/assets/*.asset.json` provide the marketing and theme images. Replace their `url` fields with your own CDN URLs to restore the original artwork. Couples' uploads use private Supabase Storage.
 
 [Deployment, DNS and review findings](docs/deployment.md) · [Product roadmap](roadmap.md) · [Billing setup](docs/revolut-payments.md)
-
