@@ -12,7 +12,7 @@ Source review of the application route inventory, auth and guest-facing server f
 | High | Name-only public RSVP lookup discloses household details and grants a submission token to someone who knows a guest's full name. | Duplicate-name handling already protects ambiguous matches. Require a personal invitation link or a stronger secondary check before collecting real sensitive guest data. |
 | High | Public guest password and RSVP lookup endpoints have no durable rate limit. Name search scans every guest page and password checks are computationally expensive. | Backlog. Add abuse controls with per-client and per-wedding limits, monitor failures, and bound query cost. |
 | High | RSVP submission and some dashboard bulk operations span multiple database writes. A partial failure can leave incomplete data. | Backlog. Transactional RPCs with validation and idempotent retries are needed. |
-| High | Authentication emails may link to localhost until the Supabase Site URL and redirect allowlist are configured. | Production URLs documented. Auth dashboard configuration and email delivery must be verified before public onboarding. |
+| High | Authentication emails may link to localhost until the Supabase Site URL and redirect allowlist are configured. | Owner confirmed production Site URL and redirect allowlist configured; fresh confirmation/recovery links and mobile email delivery must be tested before public onboarding. |
 | Medium | A delegated admin could revoke the platform owner's role. Unconfirmed accounts could be granted admin. | Production owner protected using a private database table and trigger. The protected owner identifier is assigned outside the public repository. Verified accounts required for new admin grants. |
 | Medium | Guest site passwords used a fast SHA-256 hash. | New passwords use randomly salted PBKDF2-SHA256 at 600,000 iterations. Existing hashes are supported until reset. Durable online attempt limits remain required. |
 | Medium | A protected wedding's unlocked content could remain in component state when navigating to another slug; account changes could leave cached authenticated queries. | Bind the unlocked state to its wedding slug and clear the query cache when identity changes. |
@@ -33,10 +33,14 @@ Source review of the application route inventory, auth and guest-facing server f
 - Owner account confirmation and administrator role verified. Role lookup and owner revocation protection tested without revealing its UUID.
 - Six SECURITY DEFINER RPC advisory warnings are expected for callable operations (wedding creation, accepting invites, member/role/plan checks and slug availability). Keep grants narrowly scoped and review each change.
 
-## Verification
+## Verification (last application audit: 2026-12-10)
 
-The build pipeline runs the Vitest suite, TypeScript, production build, dependency audit and smoke tests for public marketing pages, sign-in, password reset, asset serving and the disabled billing endpoint. Dependency audit results need separate review even if the build succeeds.
+The build pipeline runs the Vitest suite, TypeScript, production build, dependency audit and smoke tests for public marketing pages, sign-in, password reset, asset serving and the disabled billing endpoint. Dependency audit results need separate review even if the build succeeds. CI run 48628350922 passed 33 tests in six files, build, typecheck and public smoke checks. Non-blocking Bun audit reported three development-tool transitive advisories: ws (high), esbuild (moderate), minimatch (low). Patch compatible dependencies, regenerate the lockfile and rerun audit plus CI; these findings are not closed.
 
 The signed-in page inventory includes onboarding, dashboard overview, website, guests, events, RSVPs, seating, invitations, settings, premium, admin overview, site list, site detail, message activity and team. Guest routes include the published wedding and page variants, personal invitation, and password-protected flow.
 
 Outstanding test matrix: use owner and separate ordinary couple accounts, verify direct access to all admin server endpoints is denied for the couple, exercise each dashboard page and wedding preview on desktop/mobile, verify photo upload and cross-tenant denial, publish and submit a guest RSVP, test recovery and confirmation on a second device, and download CSV exports in Excel. Test real email and payment flows only after their provider configurations are complete.
+
+## Launch gates and follow-up
+
+See [roadmap.md](../roadmap.md) for prioritized remediation; [status.md](status.md) tracks evidence. No commercial launch or real sensitive guest data until the P0 guest privacy, rate-limit, transaction and cross-tenant gates are accepted. Review public repository history for leaked credentials without copying any secrets into documentation; rotate any exposed credentials and coordinate history changes with owner. Verify backups, restore, logging/alerting and retention/deletion policies. Keep checkout disabled and do not promise email functionality not yet configured.
