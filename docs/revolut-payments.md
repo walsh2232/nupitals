@@ -1,6 +1,6 @@
 # Revolut payments for Premium — plan
 
-Status: **built but switched off.** Nothing is charged and no checkout button works until the switch below is turned on.
+Status: **built but switched off.** Nothing is charged while checkout is disabled. Do not activate it solely by changing the switch: complete merchant configuration, sandbox workflow tests, idempotency/concurrency fixes, webhook verification, lifecycle/reconciliation and launch approval first. The [roadmap](../roadmap.md) and [security audit](security-audit.md) track remaining readiness.
 
 ## What couples pay for
 

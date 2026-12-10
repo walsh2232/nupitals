@@ -1,4 +1,6 @@
-# Wedding website platform (Joy-style)
+# Original wedding platform product brief
+
+**Historical requirements, not current implementation or launch status.** Refer to [roadmap](../roadmap.md), [status](status.md) and [architecture](architecture.md) for current facts. Domain and hosting are configured; guest email, Google provider verification and payment activation remain pending. Seating and premium code have since been added, with acceptance testing outstanding.
 
 ## Overview
 

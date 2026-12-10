@@ -1,40 +1,36 @@
 # Nupitals
 
-Nupitals is the source project for the Everly wedding planner. Couples create wedding sites and manage guest lists in a private dashboard. Guests visit `/w/<slug>` and reply through the same site. The marketing pages, dashboard, guest sites and API run together as one TanStack Start application.
+Wedding website and planning SaaS: couples build a wedding site, manage guests and collect RSVPs through a private dashboard. Guests visit `/w/<slug>` and reply without an account. React/TanStack Start, Nitro Node server, Supabase and Render. Some existing UI still uses the inherited Everly name.
 
-Production domain: `nupitals.com` · Repository: [walsh2232/nupitals](https://github.com/walsh2232/nupitals)
+[Production](https://nupitals.com) · [Login](https://nupitals.com/auth) · [GitHub Actions](https://github.com/walsh2232/nupitals/actions)
+
+## Start here
+
+| Document | Purpose |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Required engineering instructions |
+| [Project status](docs/status.md) | Current checkpoint, verified milestones and next work |
+| [Roadmap](roadmap.md) | Prioritized feature and launch backlog |
+| [Architecture](docs/architecture.md) | Runtime, route and source file map |
+| [Deployment](docs/deployment.md) | Local environments, hosting, DNS, auth and migration runbook |
+| [Security audit](docs/security-audit.md) | Security findings and acceptance gates |
+| [Decisions](docs/decisions.md) | Rationale for architectural choices |
+
+For a new development session, read AGENTS.md, status and the relevant roadmap section; consult other documents only where useful. The historical [product brief](docs/product-brief.md) describes original scope, not current implementation status. See [billing plan](docs/revolut-payments.md) for later payment activation.
 
 ## Local development
 
-Use Node.js 24 and the Bun version in `.bun-version`. Copy `.env.example` to `.env.local` and supply the values from your own Supabase project. The Vite public URL and publishable key must belong to the same project as the server-side secret.
+Use Node.js 24 and the Bun version in .bun-version. Copy .env.example to an ignored .env.local with credentials for your development Supabase project; use the same project for publishable and server-side configuration. Never commit secrets.
 
 ```sh
 bun install --frozen-lockfile
 bun run dev
-```
-
-Open the local URL printed by Vite. Add its exact `/auth` and `/reset-password` URLs to the development project's Auth redirect list. Production builds embed the two public settings. Rebuild when either changes. The server reads its privileged key from its runtime environment.
-
-```sh
 bun run test
 bun run build
 bun run typecheck
-bun run start
+bun audit
 ```
 
-## Where to work
+Open the URL printed by Vite. Configure exact local /auth and /reset-password redirects in development Auth. Public build-time settings require rebuilds when changed; the privileged key is runtime-only. Run `bun run start` after build for a production-like server.
 
-| Area | Source | Responsibility |
-| --- | --- | --- |
-| Routing | `src/routes/`, `src/router.tsx` | File-based marketing, dashboard and wedding routes. Each server request gets its own query cache. |
-| Wedding sites | `src/components/site/`, `src/lib/themes.ts` | Shared rendering for the editor preview and published sites. |
-| Business rules | `src/lib/wedding-rules.ts`, `src/test/` | Invitations, dates, RSVP totals and guest imports. |
-| Supabase | `src/integrations/supabase/` | Browser session, verified server requests, typed database clients. |
-| Guest and admin access | `src/lib/public-site.server.ts`, `src/lib/admin.functions.ts` | Publication checks, household access, signed photo URLs and staff roles. |
-| Billing | `src/lib/billing.server.ts`, `src/routes/api/public/revolut-webhook.ts` | Server-side Revolut subscription handling. Checkout defaults to off. |
-| Database | `drizzle/migrations/`, `scripts/bootstrap-db.mjs` | Versioned SQL and fresh-project installation. The exported `drizzle/schema.ts` is empty. Use the SQL history as the schema reference. |
-| Hosting | `.github/workflows/ci.yml`, `render.yaml` | Tests, build, type check, server smoke test and Node hosting configuration. |
-
-Three stock photo URLs in `src/assets/*.asset.json` provide the marketing and theme images. Replace their `url` fields with your own CDN URLs to restore the original artwork. Couples' uploads use private Supabase Storage.
-
-[Deployment, DNS and review findings](docs/deployment.md) · [Product roadmap](roadmap.md) · [Billing setup](docs/revolut-payments.md)
+Drizzle SQL migrations are the database source of truth; drizzle/schema.ts is intentionally empty. Bootstrap is only for fresh projects. Billing and guest email sending remain disabled pending provider configuration and launch verification. See the runbook for operations.

@@ -42,7 +42,7 @@ Root: __root.tsx; authenticated layout: _authenticated/route.tsx. File-based rou
 | --- | --- |
 | Routing/runtime | src/router.tsx, src/start.ts, src/server.ts, vite.config.ts |
 | Auth/session | src/integrations/supabase/{browser,session,config,admin.server}.ts, src/hooks/use-signed-in.tsx, auth/reset routes |
-| Wedding data | src/hooks/use-wedding.ts, use-wedding-data.ts; drizzle/schema.ts; src/integrations/supabase/types.ts |
+| Wedding data | src/hooks/use-wedding.ts, use-wedding-data.ts; drizzle/migrations/; src/integrations/supabase/types.ts |
 | Guest access | src/lib/public-site.functions.ts, public-site.server.ts |
 | Shared wedding renderer | src/components/site/{WeddingSite,RsvpForm,site-context}.tsx, src/lib/site-types.ts, themes.ts, wedding-head.ts |
 | Pure business logic | src/lib/wedding-rules.ts, admin-rules.ts, billing-rules.ts, plans.ts |
@@ -56,6 +56,6 @@ Root: __root.tsx; authenticated layout: _authenticated/route.tsx. File-based rou
 
 Auth: /auth handles sign-in/signup/recovery request, pending partner invite takes precedence, otherwise role routes admin or dashboard. New couples proceed to onboarding. Recovery returns through shared auth. Supabase handles email confirmation; provider configuration and verification are outstanding where documented.
 
-Data schema: weddings, memberships, guest/household/event/RSVP data, invitations/messages, plans/seating and user roles; inspect drizzle/schema.ts and migrations for authoritative columns and policies. Do not infer permissions from UI. Production baseline through migration 0007.
+Data schema: weddings, memberships, guest/household/event/RSVP data, invitations/messages, plans/seating and user roles; inspect the SQL migrations for authoritative columns and policies; generated Supabase types describe the client schema. drizzle/schema.ts is intentionally empty. Do not infer permissions from UI. Production baseline through migration 0007.
 
 Current limitations: default Supabase email branding, unverified production email links after URL fix, Google and billing provider setup incomplete, free Render cold starts, no scheduled jobs, inherited Everly text, no comprehensive authenticated E2E suite. See roadmap and audit rather than re-discovering these each session.
