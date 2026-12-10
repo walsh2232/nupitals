@@ -19,9 +19,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
-      - run: bun install
-      - name: Export public dependency lockfile
-        run: gzip -c bun.lock | base64 -w 1000 | sed 's/^/LOCKFILE_DATA /'
+      - run: bun install --frozen-lockfile
       - run: bun run test
       - run: bun run build
       - run: bun run typecheck
