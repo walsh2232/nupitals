@@ -213,6 +213,19 @@ describe("plans, calendar and seating", () => {
     expect(map.searchParams.get("query")).toBe("1 Vine Rd, São Paulo & Co.");
   });
 
+  it("folds long calendar lines by UTF-8 bytes and escapes all newline forms", () => {
+    const description = "🌿".repeat(40);
+    const calendar = eventCalendar({
+      id: "e1", name: "Ceremony", startsAt: "2027-06-12T16:30:00Z",
+      venue: "", address: "", description: `${description}\rFirst\r\nSecond\nThird`,
+    }, "Emma & Noah")!;
+    const ics = decodeURIComponent(calendar.ics.split(",")[1]!);
+    const encoder = new TextEncoder();
+    expect(ics.split("\r\n").every((line) => encoder.encode(line).length <= 75)).toBe(true);
+    expect(ics.replace(/\r\n /g, "")).toContain(`DESCRIPTION:${description}\\nFirst\\nSecond\\nThird\r\n`);
+    expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+  });
+
   it("leaves declined guests out of the seating chart and flags full tables", () => {
     const responses = [
       { guest_id: "a", response: "attending" },

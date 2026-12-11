@@ -327,7 +327,25 @@ export function calendarStamp(iso: string, addHours = 0): string | null {
 }
 
 function icsText(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/([;,])/g, "\\$1").replace(/\r?\n/g, "\\n");
+  return value.replace(/\\/g, "\\\\").replace(/([;,])/g, "\\$1").replace(/\r\n|\r|\n/g, "\\n");
+}
+
+function foldCalendarLine(line: string, encoder: TextEncoder): string {
+  const chunks: string[] = [];
+  let chunk = "";
+  let bytes = 0;
+  for (const character of line) {
+    const size = encoder.encode(character).length;
+    if (bytes + size > 75) {
+      chunks.push(chunk);
+      chunk = " ";
+      bytes = 1;
+    }
+    chunk += character;
+    bytes += size;
+  }
+  chunks.push(chunk);
+  return chunks.join("\r\n");
 }
 
 export interface CalendarEvent {
@@ -364,7 +382,9 @@ export function eventCalendar(event: CalendarEvent, title: string): { google: st
     "END:VCALENDAR",
   ];
   const filename = `${event.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event"}.ics`;
-  return { google, ics: `data:text/calendar;charset=utf-8,${encodeURIComponent(lines.join("\r\n"))}`, filename };
+  const encoder = new TextEncoder();
+  const ics = lines.map((line) => foldCalendarLine(line, encoder)).join("\r\n") + "\r\n";
+  return { google, ics: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`, filename };
 }
 
 export function directionsUrl(venue: string, address: string): string | null {

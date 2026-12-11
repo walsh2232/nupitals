@@ -4,7 +4,8 @@
 
 - Verified GitHub CI run [48631899509](https://github.com/walsh2232/nupitals/actions/runs/48631899509) and the successful deployment recorded for main at `4b58ab6`. The public home page returned HTTP 200.
 - Branch `codex/rsvp-dashboard-polish` updates RSVP summaries to reflect current invitations and fixes misleading clipboard success feedback. Map links trim whitespace before generating a directions query.
-- Local verification passed under Node 24 and Bun 1.3.14. All 36 tests, the production build, type checking and the public-server smoke checks passed.
+- Calendar downloads now fold long UTF-8 lines and escape multiline descriptions. Imports in Apple Calendar and Outlook still need device testing.
+- Local verification passed under Node 24 and Bun 1.3.14. All 37 tests, the production build, type checking and the public-server smoke checks passed.
 - `bun audit` reported zero advisories after updating `ws`, `esbuild` and `minimatch`. Drizzle's migration check passed and a sample TypeScript schema generated identical SQL before and after the update.
 - Production auth, guest RSVP changes, cross-tenant isolation and authenticated desktop/mobile acceptance remain open. Production auth verification needs isolated test accounts with independently accessible inboxes.
 

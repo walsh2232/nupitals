@@ -34,7 +34,7 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [ ] Configure and test Google OAuth; align login UI with enabled providers.
 - [ ] Guest invitation/update email sending only after verified sender setup (copyable personal links work today).
 - [ ] Verify and polish calendar/map links, RSVP reply progress, dietary summary and follow-up lists.
-  - RSVP totals, progress, follow-ups and dietary summaries now use current event invitations. Clipboard feedback reflects copy success or failure. Regression tests cover repeat invitations, outstanding replies, removed invitations and map URL encoding. Calendar imports on devices and authenticated desktop/mobile checks remain open.
+  - RSVP totals, progress, follow-ups and dietary summaries now use current event invitations. Clipboard feedback reflects copy success or failure. Calendar downloads fold long UTF-8 lines and escape multiline text. Regression tests cover outstanding replies, removed invitations, calendar serialization and map URL encoding. Calendar imports on devices and authenticated desktop/mobile checks remain open.
 - [ ] Finish premium feature acceptance: premium designs, remove guest-site branding, seating, pricing/upgrade and admin plan controls; code exists, production workflow not fully verified.
 - [ ] Enable Revolut checkout only after configured merchant credentials, sandbox testing, idempotency/concurrency, verified webhooks, subscription lifecycle and reconciliation.
 - [ ] Confirm commercial pricing (existing proposed $9/month), hosting capacity and operating readiness.
