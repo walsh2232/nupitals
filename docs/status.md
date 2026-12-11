@@ -1,5 +1,13 @@
 # Project status — 2026-12-10
 
+## Development checkpoint — 2026-12-11
+
+- Verified GitHub CI run [48631899509](https://github.com/walsh2232/nupitals/actions/runs/48631899509) and the successful deployment recorded for main at `4b58ab6`. The public home page returned HTTP 200.
+- Branch `codex/rsvp-dashboard-polish` updates RSVP summaries to reflect current invitations and fixes misleading clipboard success feedback. Map links trim whitespace before generating a directions query.
+- Local verification passed under Node 24 and Bun 1.3.14. All 36 tests, the production build, type checking and the public-server smoke checks passed.
+- The `ws` lockfile update clears its advisory. `bun audit` still reports the development-tool advisories for `esbuild` and `minimatch`.
+- Production auth, guest RSVP changes, cross-tenant isolation and authenticated desktop/mobile acceptance remain open. Production auth verification needs isolated test accounts with independently accessible inboxes.
+
 This is a handover checkpoint, not a live monitoring report. For the next session, check actual GitHub/Render status before code changes. Read AGENTS.md and relevant roadmap items; no need to repeat the migration or paste a long chat history.
 
 ## Completed milestones

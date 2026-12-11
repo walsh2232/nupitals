@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeTotals,
+  directionsUrl,
   findHouseholdIdsByName,
   isInvited,
   isRsvpOpen,
@@ -9,6 +10,7 @@ import {
   mapGuestCsv,
   selectAudience,
   suggestSlug,
+  summarizeRsvp,
   toCsv,
 } from "@/lib/wedding-rules";
 
@@ -86,6 +88,40 @@ describe("invitations and totals", () => {
     expect(totals).toMatchObject({ invited: 4, attending: 2, declined: 1, awaiting: 1 });
     expect(totals.byEvent[0]).toMatchObject({ invited: 4, attending: 2, declined: 1, awaiting: 1, meals: { Fish: 2 } });
     expect(totals.byEvent[1]).toMatchObject({ invited: 1, attending: 0, declined: 1, awaiting: 0 });
+  });
+
+  it("counts only current invitations and keeps a partial decline outstanding", () => {
+    const dinner = events[1]!;
+    const brunch = { id: "brunch", invite_all: false };
+    const totals = computeTotals(
+      ["g1", "g2"], [dinner, brunch], [...invites, { event_id: "brunch", guest_id: "g1" }],
+      [
+        { event_id: "dinner", guest_id: "g1", response: "declined", meal_choice: null },
+        { event_id: "dinner", guest_id: "g2", response: "attending", meal_choice: null },
+      ],
+    );
+    expect(totals).toMatchObject({ invited: 1, attending: 0, declined: 0, awaiting: 1 });
+  });
+
+  it("tracks outstanding invitations and dietary needs using current event membership", () => {
+    const summary = summarizeRsvp(
+      [
+        { id: "g1", household_id: "h1", dietary: "Gluten-free" },
+        { id: "g2", household_id: "h1", dietary: "" },
+        { id: "g3", household_id: "h2", dietary: "Dairy-free" },
+        { id: "g4", household_id: "h3", dietary: "Nut allergy" },
+      ],
+      [events[1]!],
+      [...invites, { event_id: "dinner", guest_id: "g2" }, { event_id: "dinner", guest_id: "g3" }],
+      [
+        { event_id: "dinner", guest_id: "g1", response: "attending", meal_choice: null },
+        { event_id: "dinner", guest_id: "g3", response: "declined", meal_choice: null },
+        { event_id: "dinner", guest_id: "g4", response: "attending", meal_choice: null },
+      ],
+    );
+    expect(summary.invitedHouseholds).toEqual(new Set(["h1", "h2"]));
+    expect(summary.waitingHouseholds).toEqual(new Set(["h1"]));
+    expect(summary.dietaryGuestIds).toEqual(new Set(["g1"]));
   });
 });
 
@@ -168,6 +204,13 @@ describe("plans, calendar and seating", () => {
     expect(ics).toContain("LOCATION:Olive Grove\\, 1 Vine Rd\\, Sonoma");
     expect(ics).toContain("DESCRIPTION:Dress: formal\\; no heels");
     expect(eventCalendar({ id: "e2", name: "Brunch", startsAt: null, venue: "", address: "", description: "" }, "Emma & Noah")).toBeNull();
+  });
+
+  it("builds directions from a nonblank venue or address and encodes special characters", () => {
+    expect(directionsUrl("  ", " ")).toBeNull();
+    const map = new URL(directionsUrl("  ", "  1 Vine Rd, São Paulo & Co.  ")!);
+    expect(map.origin).toBe("https://www.google.com");
+    expect(map.searchParams.get("query")).toBe("1 Vine Rd, São Paulo & Co.");
   });
 
   it("leaves declined guests out of the seating chart and flags full tables", () => {

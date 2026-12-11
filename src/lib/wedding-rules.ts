@@ -77,6 +77,34 @@ export interface ResponseRow {
   meal_choice: string | null;
 }
 
+/** Summarize replies against current invitations, including guests added after a reply. */
+export function summarizeRsvp(
+  guests: { id: string; household_id: string; dietary: string }[],
+  events: InviteEvent[],
+  invites: Parameters<typeof isInvited>[2],
+  responses: ResponseRow[],
+) {
+  const repliesByEvent = new Map<string, Map<string, ResponseRow>>();
+  for (const response of responses) {
+    const replies = repliesByEvent.get(response.event_id) ?? new Map<string, ResponseRow>();
+    replies.set(response.guest_id, response);
+    repliesByEvent.set(response.event_id, replies);
+  }
+  const invitedHouseholds = new Set<string>();
+  const waitingHouseholds = new Set<string>();
+  const dietaryGuestIds = new Set<string>();
+  for (const guest of guests) {
+    for (const event of events) {
+      if (!isInvited(event, guest.id, invites)) continue;
+      invitedHouseholds.add(guest.household_id);
+      const reply = repliesByEvent.get(event.id)?.get(guest.id);
+      if (!reply) waitingHouseholds.add(guest.household_id);
+      if (reply?.response === "attending" && guest.dietary.trim()) dietaryGuestIds.add(guest.id);
+    }
+  }
+  return { invitedHouseholds, waitingHouseholds, dietaryGuestIds };
+}
+
 export interface EventTotals {
   eventId: string;
   invited: number;
@@ -95,8 +123,8 @@ export interface Totals {
 }
 
 /**
- * Headline totals count each guest once: attending if they said yes to any event,
- * declined if they replied and said yes to none, awaiting if they have not replied.
+ * Headline totals count each invited guest once. A guest is attending after any
+ * yes, awaiting if they still owe a reply, and declined after declining every invitation.
  */
 export function computeTotals(
   guestIds: string[],
@@ -110,30 +138,31 @@ export function computeTotals(
     list.push(r);
     byGuest.set(r.guest_id, list);
   }
-  let attending = 0;
-  let declined = 0;
-  for (const id of guestIds) {
-    const rows = byGuest.get(id) ?? [];
-    if (rows.length === 0) continue;
-    if (rows.some((r) => r.response === "attending")) attending += 1;
-    else declined += 1;
-  }
+  const invited = new Set<string>();
+  const attending = new Set<string>();
+  const outstanding = new Set<string>();
   const byEvent = events.map((event): EventTotals => {
     const invitedIds = guestIds.filter((id) => isInvited(event, id, invites));
     const meals: Record<string, number> = {};
     let yes = 0;
     let no = 0;
     for (const id of invitedIds) {
+      invited.add(id);
       const row = (byGuest.get(id) ?? []).find((r) => r.event_id === event.id);
-      if (!row) continue;
+      if (!row) {
+        outstanding.add(id);
+        continue;
+      }
       if (row.response === "attending") {
+        attending.add(id);
         yes += 1;
         if (row.meal_choice) meals[row.meal_choice] = (meals[row.meal_choice] ?? 0) + 1;
       } else no += 1;
     }
     return { eventId: event.id, invited: invitedIds.length, attending: yes, declined: no, awaiting: invitedIds.length - yes - no, meals };
   });
-  return { invited: guestIds.length, attending, declined, awaiting: guestIds.length - attending - declined, byEvent };
+  const awaiting = [...outstanding].filter((id) => !attending.has(id)).length;
+  return { invited: invited.size, attending: attending.size, declined: invited.size - attending.size - awaiting, awaiting, byEvent };
 }
 
 // ---- Spreadsheets ----
@@ -339,7 +368,7 @@ export function eventCalendar(event: CalendarEvent, title: string): { google: st
 }
 
 export function directionsUrl(venue: string, address: string): string | null {
-  const place = [venue, address].filter(Boolean).join(", ");
+  const place = [venue.trim(), address.trim()].filter(Boolean).join(", ");
   return place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null;
 }
 

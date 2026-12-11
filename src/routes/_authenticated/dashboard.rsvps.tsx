@@ -12,7 +12,7 @@ import { useWedding, weddingQuery } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { formatWeddingDate } from "@/lib/site-types";
-import { computeTotals, isInvited, toCsv } from "@/lib/wedding-rules";
+import { computeTotals, isInvited, summarizeRsvp, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/rsvps")({
   head: () => ({ meta: [
@@ -73,14 +73,21 @@ function RsvpsPage() {
     await refresh();
   }
 
-  const replied = data.households.filter((h) => h.responded_at).length;
-  const waiting = data.households.filter((h) => !h.responded_at);
-  const replyRate = data.households.length ? Math.round((replied / data.households.length) * 100) : 0;
-  const dietary = data.guests.filter((g) => g.dietary.trim() && data.responses.some((r) => r.guest_id === g.id && r.response === "attending"));
+  const { invitedHouseholds, waitingHouseholds, dietaryGuestIds } = summarizeRsvp(
+    data.guests, data.events, data.invites, data.responses,
+  );
+  const waiting = data.households.filter((h) => waitingHouseholds.has(h.id));
+  const replied = invitedHouseholds.size - waitingHouseholds.size;
+  const replyRate = invitedHouseholds.size ? Math.round((replied / invitedHouseholds.size) * 100) : 0;
+  const dietary = data.guests.filter((g) => dietaryGuestIds.has(g.id));
 
-  function copyLink(householdName: string, token: string) {
-    void navigator.clipboard.writeText(`${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`);
-    toast.success(`RSVP link for ${householdName} copied`);
+  async function copyLink(householdName: string, token: string) {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`);
+      toast.success(`RSVP link for ${householdName} copied`);
+    } catch {
+      toast.error("Couldn't copy the RSVP link. Check your browser's clipboard permissions and try again.");
+    }
   }
 
   function replyFor(guestId: string, eventId: string) {
@@ -124,11 +131,11 @@ function RsvpsPage() {
         <Stat label="Awaiting reply" value={totals.awaiting} />
       </section>
 
-      {data.households.length > 0 ? (
+      {invitedHouseholds.size > 0 ? (
         <section aria-label="Reply progress" className="rounded-lg border bg-card p-4">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2">
             <p className="text-sm font-medium">
-              {replied} of {data.households.length} {data.households.length === 1 ? "invitation has" : "invitations have"} replied
+              {replied} of {invitedHouseholds.size} households have completed their RSVP
             </p>
             <p className="text-sm text-muted-foreground">{replyRate}%</p>
           </div>
@@ -205,7 +212,7 @@ function RsvpsPage() {
         <section className="rounded-lg border bg-card p-4" aria-label="Still waiting on">
           <h2 className="text-2xl">Still waiting on</h2>
           <p className="mt-1 text-sm text-muted-foreground">Copy a personal RSVP link to send a nudge by text or email.</p>
-          {waiting.length === 0 ? <p className="mt-3 text-sm">{data.households.length === 0 ? "Add guests to start collecting replies." : "Everyone has replied."}</p> : null}
+          {waiting.length === 0 ? <p className="mt-3 text-sm">{invitedHouseholds.size === 0 ? "Invite guests to an event to start collecting replies." : "Everyone has replied."}</p> : null}
           <ul className="mt-3 max-h-72 space-y-1 overflow-y-auto">
             {waiting.map((h) => (
               <li key={h.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
@@ -213,7 +220,7 @@ function RsvpsPage() {
                   <span className="block truncate font-medium">{h.name}</span>
                   <span className="block text-xs text-muted-foreground">{h.link_opened_at ? "Opened their link" : "Hasn't opened their link"}</span>
                 </span>
-                <Button variant="ghost" size="sm" aria-label={`Copy RSVP link for ${h.name}`} onClick={() => copyLink(h.name, h.rsvp_token)}>
+                <Button variant="ghost" size="sm" aria-label={`Copy RSVP link for ${h.name}`} onClick={() => void copyLink(h.name, h.rsvp_token)}>
                   <Copy aria-hidden="true" /> Copy link
                 </Button>
               </li>
@@ -241,6 +248,13 @@ function RsvpsPage() {
         <ul className="mt-3 space-y-3">
           {data.households.map((h) => {
             const guests = data.guests.filter((g) => g.household_id === h.id);
+            const status = !invitedHouseholds.has(h.id)
+              ? "No event invitations"
+              : !waitingHouseholds.has(h.id)
+                ? "Replied"
+                : h.responded_at
+                  ? "Replies outstanding"
+                  : h.link_opened_at ? "Opened their link" : "Awaiting reply";
             const answers = data.questions.flatMap((q) => {
               const a = data.answers.find((x) => x.question_id === q.id && x.household_id === h.id)?.answer;
               return a ? [{ prompt: q.prompt, answer: a }] : [];
@@ -249,7 +263,7 @@ function RsvpsPage() {
               <li key={h.id} className="rounded-lg border bg-card p-4">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                   <h3 className="truncate font-sans text-base font-semibold">{h.name}</h3>
-                  <span className="text-xs text-muted-foreground">{h.responded_at ? "Replied" : h.link_opened_at ? "Opened their link" : "Awaiting reply"}</span>
+                  <span className="text-xs text-muted-foreground">{status}</span>
                 </div>
                 <ul className="mt-2 space-y-1 text-sm">
                   {guests.map((g) => (
