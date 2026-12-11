@@ -1,5 +1,15 @@
 # Project status — 2026-12-10
 
+## Small planning features
+
+All 25 changes are on `codex/rsvp-dashboard-polish`.
+
+- **Guests (9)** — Accent-insensitive search, email search, guest-type filter, household sorting, clear filters, live result counts, visible-household CSV, duplicate label cleanup on save, and clipboard feedback.
+- **Events (9)** — Schedule CSV, calendar download, venue map, duplicate-event draft, invitation search, select shown guests, clear shown guests, selected count, and duplicate meal choice cleanup on save.
+- **RSVPs (7)** — Follow-up search, link-open filter, follow-up CSV, dietary filter by event, dietary CSV, meal-count CSV, and outstanding reply counts by household.
+
+All 47 tests passed, including 10 route tests that exercise the controls with seeded data, check CSV contents, and verify guest and event save payloads. The build, public-server smoke checks, and dependency audit passed. Production authenticated acceptance remains open.
+
 ## Development checkpoint — 2026-12-11
 
 - Verified GitHub CI run [48631899509](https://github.com/walsh2232/nupitals/actions/runs/48631899509) and the successful deployment recorded for main at `4b58ab6`. The public home page returned HTTP 200.

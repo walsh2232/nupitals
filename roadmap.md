@@ -44,6 +44,7 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [x] Marketing, signup/sign-in/reset UI, onboarding and couple dashboard.
 - [x] Shared wedding site and editor: six free designs, colors/fonts/photos, privacy, cover layouts and optional countdown.
 - [x] Guests, households, plus-ones/children, events and CSV import/export.
+- [x] Organizer search, filters, schedule exports, invitation selection tools and RSVP reporting from the [25-feature development batch](docs/status.md#small-planning-features).
 - [x] RSVP UI: meals, dietary needs, custom questions, deadlines and totals.
 - [x] Save-the-date/invitations/updates with copyable personal links.
 - [x] Partner invitation flow with confirmed-recipient validation and atomic redemption.

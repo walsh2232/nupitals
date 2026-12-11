@@ -38,6 +38,23 @@ export function normalizeName(value: string): string {
   return stripAccents(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+/** Search organizer lists without changing the stricter guest RSVP name lookup. */
+export function matchesSearch(value: string, query: string): boolean {
+  const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ");
+  return fold(value).includes(fold(query));
+}
+
+/** Keep the first spelling of each label or meal option. */
+export function parseUniqueOptions(value: string): string[] {
+  const options = new Map<string, string>();
+  for (const item of value.split(",")) {
+    const label = item.trim();
+    const key = label.toLowerCase();
+    if (label && !options.has(key)) options.set(key, label);
+  }
+  return [...options.values()];
+}
+
 export interface NamedGuest {
   household_id: string;
   first_name: string;
@@ -91,18 +108,18 @@ export function summarizeRsvp(
     repliesByEvent.set(response.event_id, replies);
   }
   const invitedHouseholds = new Set<string>();
-  const waitingHouseholds = new Set<string>();
+  const outstandingByHousehold = new Map<string, number>();
   const dietaryGuestIds = new Set<string>();
   for (const guest of guests) {
     for (const event of events) {
       if (!isInvited(event, guest.id, invites)) continue;
       invitedHouseholds.add(guest.household_id);
       const reply = repliesByEvent.get(event.id)?.get(guest.id);
-      if (!reply) waitingHouseholds.add(guest.household_id);
+      if (!reply) outstandingByHousehold.set(guest.household_id, (outstandingByHousehold.get(guest.household_id) ?? 0) + 1);
       if (reply?.response === "attending" && guest.dietary.trim()) dietaryGuestIds.add(guest.id);
     }
   }
-  return { invitedHouseholds, waitingHouseholds, dietaryGuestIds };
+  return { invitedHouseholds, waitingHouseholds: new Set(outstandingByHousehold.keys()), outstandingByHousehold, dietaryGuestIds };
 }
 
 export interface EventTotals {

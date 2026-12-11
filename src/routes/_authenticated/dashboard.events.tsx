@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -13,9 +13,10 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useWedding } from "@/hooks/use-wedding";
-import { guestDataQuery, guestFullName } from "@/hooks/use-wedding-data";
+import { downloadCsv, guestDataQuery, guestFullName } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { formatEventTime, fromLocalInput, toLocalInput } from "@/lib/site-types";
+import { directionsUrl, eventCalendar, matchesSearch, parseUniqueOptions, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/events")({
   head: () => ({ meta: [
@@ -48,7 +49,28 @@ function EventsPage() {
   const { data } = useSuspenseQuery(guestDataQuery(wedding.id));
   const [draft, setDraft] = useState<EventDraft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [guestSearch, setGuestSearch] = useState("");
+  const matchingGuests = data.guests.filter((g) => matchesSearch(guestFullName(g), guestSearch));
   const refresh = () => queryClient.invalidateQueries({ queryKey: guestDataQuery(wedding.id).queryKey });
+
+  function openDraft(next: EventDraft) {
+    setGuestSearch("");
+    setDraft(next);
+  }
+
+  function selectMatchingGuests(selected: boolean) {
+    if (!draft) return;
+    const matchingIds = new Set(matchingGuests.map((g) => g.id));
+    const guestIds = selected ? [...new Set([...draft.guestIds, ...matchingIds])] : draft.guestIds.filter((id) => !matchingIds.has(id));
+    setDraft({ ...draft, guestIds });
+  }
+
+  function exportSchedule() {
+    downloadCsv("event-schedule.csv", toCsv([
+      ["Event", "Venue date and time", "Venue", "Address", "Details", "Meal choices"],
+      ...data.events.map((ev) => [ev.name, formatEventTime(ev.starts_at), ev.venue, ev.address, ev.description, ev.meal_options.join(", ")]),
+    ]));
+  }
 
   async function onSave(e: FormEvent) {
     e.preventDefault();
@@ -61,10 +83,7 @@ function EventsPage() {
         venue: draft.venue.trim(),
         address: draft.address.trim(),
         description: draft.description.trim(),
-        meal_options: draft.meals
-          .split(",")
-          .map((m) => m.trim())
-          .filter(Boolean),
+        meal_options: parseUniqueOptions(draft.meals),
         invite_all: draft.inviteAll,
       };
       let eventId = draft.id;
@@ -112,14 +131,26 @@ function EventsPage() {
           <h1 className="truncate text-4xl">Events</h1>
           <p className="text-sm text-muted-foreground">Events appear on your Schedule page and in your guests' RSVP.</p>
         </div>
-        <Button onClick={() => setDraft(blank)}>
+        <Button onClick={() => openDraft(blank)}>
           <Plus aria-hidden="true" /> Add event
         </Button>
       </div>
+      {data.events.length > 0 ? <Button className="mt-4" variant="outline" size="sm" onClick={exportSchedule}>
+        <Download aria-hidden="true" /> Export schedule
+      </Button> : null}
 
       <ul className="mt-6 space-y-3">
         {data.events.map((ev) => {
           const invited = ev.invite_all ? data.guests.length : data.invites.filter((i) => i.event_id === ev.id).length;
+          const eventDraft: EventDraft = {
+            id: ev.id, name: ev.name, startsAt: toLocalInput(ev.starts_at), venue: ev.venue,
+            address: ev.address, description: ev.description, meals: ev.meal_options.join(", "), inviteAll: ev.invite_all,
+            guestIds: data.invites.filter((i) => i.event_id === ev.id).map((i) => i.guest_id),
+          };
+          const calendar = eventCalendar({
+            id: ev.id, name: ev.name, startsAt: ev.starts_at, venue: ev.venue, address: ev.address, description: ev.description,
+          }, `${wedding.partner_one} & ${wedding.partner_two}`);
+          const map = directionsUrl(ev.venue, ev.address);
           return (
             <li key={ev.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-lg border bg-card p-4">
               <div className="min-w-0">
@@ -130,25 +161,20 @@ function EventsPage() {
                   {ev.invite_all ? "All guests invited" : `${invited} guests invited`}
                   {ev.meal_options.length > 0 ? ` · Meals: ${ev.meal_options.join(", ")}` : ""}
                 </p>
+                {calendar || map ? <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  {calendar ? <a className="underline" href={calendar.ics} download={calendar.filename}>Download calendar event</a> : null}
+                  {map ? <a className="underline" href={map} target="_blank" rel="noreferrer">Open venue map</a> : null}
+                </div> : null}
               </div>
               <div className="flex shrink-0 gap-0.5">
+                <Button variant="ghost" size="icon" aria-label={`Duplicate ${ev.name}`} onClick={() => openDraft({ ...eventDraft, id: null, name: `${ev.name} (copy)` })}>
+                  <Copy />
+                </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   aria-label={`Edit ${ev.name}`}
-                  onClick={() =>
-                    setDraft({
-                      id: ev.id,
-                      name: ev.name,
-                      startsAt: toLocalInput(ev.starts_at),
-                      venue: ev.venue,
-                      address: ev.address,
-                      description: ev.description,
-                      meals: ev.meal_options.join(", "),
-                      inviteAll: ev.invite_all,
-                      guestIds: data.invites.filter((i) => i.event_id === ev.id).map((i) => i.guest_id),
-                    })
-                  }
+                  onClick={() => openDraft(eventDraft)}
                 >
                   <Pencil />
                 </Button>
@@ -202,18 +228,29 @@ function EventsPage() {
                 <Switch checked={draft.inviteAll} onCheckedChange={(v) => setDraft({ ...draft, inviteAll: v })} /> Invite all guests
               </label>
               {!draft.inviteAll ? (
-                <fieldset className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-3">
+                <fieldset className="space-y-2 rounded-md border p-3">
                   <legend className="px-1 text-sm font-medium">Who is invited?</legend>
                   {data.guests.length === 0 ? <p className="text-sm text-muted-foreground">Add guests first, then choose who is invited.</p> : null}
-                  {data.guests.map((g) => (
-                    <label key={g.id} className="flex items-center gap-2 text-sm">
-                      <Checkbox
-                        checked={draft.guestIds.includes(g.id)}
-                        onCheckedChange={(v) => setDraft({ ...draft, guestIds: v === true ? [...draft.guestIds, g.id] : draft.guestIds.filter((id) => id !== g.id) })}
-                      />
-                      {guestFullName(g)}
-                    </label>
-                  ))}
+                  {data.guests.length > 0 ? <>
+                    <Input aria-label="Find guests to invite" placeholder="Find guests by name" value={guestSearch} onChange={(e) => setGuestSearch(e.target.value)} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" variant="outline" size="sm" disabled={matchingGuests.length === 0} onClick={() => selectMatchingGuests(true)}>Select shown</Button>
+                      <Button type="button" variant="outline" size="sm" disabled={matchingGuests.length === 0} onClick={() => selectMatchingGuests(false)}>Clear shown</Button>
+                      <p role="status" className="text-sm text-muted-foreground">{draft.guestIds.length} selected</p>
+                    </div>
+                    {matchingGuests.length === 0 ? <p className="text-sm text-muted-foreground">No guests match your search.</p> : null}
+                  </> : null}
+                  <div className="max-h-44 space-y-1 overflow-y-auto">
+                    {matchingGuests.map((g) => (
+                      <label key={g.id} className="flex items-center gap-2 text-sm">
+                        <Checkbox
+                          checked={draft.guestIds.includes(g.id)}
+                          onCheckedChange={(v) => setDraft({ ...draft, guestIds: v === true ? [...draft.guestIds, g.id] : draft.guestIds.filter((id) => id !== g.id) })}
+                        />
+                        {guestFullName(g)}
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
               ) : null}
               <DialogFooter>

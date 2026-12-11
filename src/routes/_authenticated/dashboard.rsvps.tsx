@@ -12,7 +12,7 @@ import { useWedding, weddingQuery } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { formatWeddingDate } from "@/lib/site-types";
-import { computeTotals, isInvited, summarizeRsvp, toCsv } from "@/lib/wedding-rules";
+import { computeTotals, isInvited, matchesSearch, summarizeRsvp, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/rsvps")({
   head: () => ({ meta: [
@@ -33,6 +33,9 @@ function RsvpsPage() {
   const { data } = useSuspenseQuery(guestDataQuery(wedding.id));
   const [deadline, setDeadline] = useState(wedding.rsvp_deadline ?? "");
   const [question, setQuestion] = useState("");
+  const [followUpSearch, setFollowUpSearch] = useState("");
+  const [linkStatus, setLinkStatus] = useState("all");
+  const [dietaryEventId, setDietaryEventId] = useState("");
   const refresh = () => queryClient.invalidateQueries({ queryKey: guestDataQuery(wedding.id).queryKey });
 
   const totals = computeTotals(
@@ -73,13 +76,36 @@ function RsvpsPage() {
     await refresh();
   }
 
-  const { invitedHouseholds, waitingHouseholds, dietaryGuestIds } = summarizeRsvp(
-    data.guests, data.events, data.invites, data.responses,
+  const summary = summarizeRsvp(data.guests, data.events, data.invites, data.responses);
+  const { invitedHouseholds, waitingHouseholds, outstandingByHousehold } = summary;
+  const waiting = data.households.filter((h) =>
+    waitingHouseholds.has(h.id) && matchesSearch(h.name, followUpSearch) &&
+    (linkStatus === "all" || (linkStatus === "opened") === Boolean(h.link_opened_at)),
   );
-  const waiting = data.households.filter((h) => waitingHouseholds.has(h.id));
   const replied = invitedHouseholds.size - waitingHouseholds.size;
   const replyRate = invitedHouseholds.size ? Math.round((replied / invitedHouseholds.size) * 100) : 0;
+  const dietaryEvent = data.events.find((event) => event.id === dietaryEventId);
+  const { dietaryGuestIds } = dietaryEvent
+    ? summarizeRsvp(data.guests, [dietaryEvent], data.invites, data.responses)
+    : summary;
   const dietary = data.guests.filter((g) => dietaryGuestIds.has(g.id));
+  const mealRows = totals.byEvent.flatMap((event, index) =>
+    Object.entries(event.meals).map(([meal, count]) => [data.events[index]!.name, meal, count]),
+  );
+
+  function exportFollowUps() {
+    downloadCsv("rsvp-follow-ups.csv", toCsv([
+      ["Household", "Link opened", "Outstanding replies"],
+      ...waiting.map((h) => [h.name, h.link_opened_at ? "Yes" : "No", outstandingByHousehold.get(h.id)]),
+    ]));
+  }
+
+  function exportDietary() {
+    downloadCsv("dietary-needs.csv", toCsv([
+      ["Guest", "Dietary needs", "Event"],
+      ...dietary.map((g) => [guestFullName(g), g.dietary.trim(), dietaryEvent?.name ?? "All events"]),
+    ]));
+  }
 
   async function copyLink(householdName: string, token: string) {
     try {
@@ -146,7 +172,13 @@ function RsvpsPage() {
       ) : null}
 
       <section>
-        <h2 className="text-3xl">By event</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-3xl">By event</h2>
+          <Button variant="outline" size="sm" disabled={mealRows.length === 0}
+            onClick={() => downloadCsv("meal-counts.csv", toCsv([["Event", "Meal", "Count"], ...mealRows]))}>
+            Export meal counts
+          </Button>
+        </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {data.events.map((e) => {
             const t = totals.byEvent.find((x) => x.eventId === e.id);
@@ -212,25 +244,45 @@ function RsvpsPage() {
         <section className="rounded-lg border bg-card p-4" aria-label="Still waiting on">
           <h2 className="text-2xl">Still waiting on</h2>
           <p className="mt-1 text-sm text-muted-foreground">Copy a personal RSVP link to send a nudge by text or email.</p>
-          {waiting.length === 0 ? <p className="mt-3 text-sm">{invitedHouseholds.size === 0 ? "Invite guests to an event to start collecting replies." : "Everyone has replied."}</p> : null}
+          {waitingHouseholds.size > 0 ? <div className="mt-3 flex flex-wrap gap-2">
+            <Input aria-label="Search follow-ups" placeholder="Find a household" value={followUpSearch} onChange={(e) => setFollowUpSearch(e.target.value)} />
+            <select aria-label="Filter follow-ups by link status" className="h-9 rounded-md border bg-background px-3 text-sm" value={linkStatus} onChange={(e) => setLinkStatus(e.target.value)}>
+              <option value="all">Any link status</option>
+              <option value="opened">Opened link</option>
+              <option value="unopened">Unopened link</option>
+            </select>
+            <Button variant="outline" size="sm" disabled={waiting.length === 0} onClick={exportFollowUps}>Export follow-ups</Button>
+          </div> : null}
+          {waiting.length === 0 ? <p className="mt-3 text-sm">{waitingHouseholds.size > 0 ? "No households match these filters." : invitedHouseholds.size === 0 ? "Invite guests to an event to start collecting replies." : "Everyone has replied."}</p> : null}
           <ul className="mt-3 max-h-72 space-y-1 overflow-y-auto">
-            {waiting.map((h) => (
-              <li key={h.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{h.name}</span>
-                  <span className="block text-xs text-muted-foreground">{h.link_opened_at ? "Opened their link" : "Hasn't opened their link"}</span>
-                </span>
-                <Button variant="ghost" size="sm" aria-label={`Copy RSVP link for ${h.name}`} onClick={() => void copyLink(h.name, h.rsvp_token)}>
-                  <Copy aria-hidden="true" /> Copy link
-                </Button>
-              </li>
-            ))}
+            {waiting.map((h) => {
+              const outstanding = outstandingByHousehold.get(h.id);
+              return (
+                <li key={h.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{h.name}</span>
+                    <span className="block text-xs text-muted-foreground">{h.link_opened_at ? "Opened their link" : "Hasn't opened their link"}</span>
+                    <span className="block text-xs text-muted-foreground">{outstanding} {outstanding === 1 ? "reply" : "replies"} outstanding</span>
+                  </span>
+                  <Button variant="ghost" size="sm" aria-label={`Copy RSVP link for ${h.name}`} onClick={() => void copyLink(h.name, h.rsvp_token)}>
+                    <Copy aria-hidden="true" /> Copy link
+                  </Button>
+                </li>
+              );
+            })}
           </ul>
         </section>
 
         <section className="rounded-lg border bg-card p-4" aria-label="Dietary needs">
           <h2 className="text-2xl">Dietary needs</h2>
           <p className="mt-1 text-sm text-muted-foreground">From guests who are attending, ready for your caterer.</p>
+          {data.events.length > 0 ? <div className="mt-3 flex flex-wrap gap-2">
+            <select aria-label="Filter dietary needs by event" className="h-9 rounded-md border bg-background px-3 text-sm" value={dietaryEvent?.id ?? ""} onChange={(e) => setDietaryEventId(e.target.value)}>
+              <option value="">All events</option>
+              {data.events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}
+            </select>
+            <Button variant="outline" size="sm" disabled={dietary.length === 0} onClick={exportDietary}>Export dietary needs</Button>
+          </div> : null}
           {dietary.length === 0 ? <p className="mt-3 text-sm">No dietary needs so far.</p> : null}
           <ul className="mt-3 max-h-72 space-y-1 overflow-y-auto text-sm">
             {dietary.map((g) => (

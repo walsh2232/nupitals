@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { useWedding } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
-import { mapGuestCsv, toCsv } from "@/lib/wedding-rules";
+import { mapGuestCsv, matchesSearch, parseUniqueOptions, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/guests")({
   head: () => ({ meta: [
@@ -46,11 +46,6 @@ interface HouseholdDraft {
 }
 
 const emptyGuest = (): GuestDraft => ({ id: null, firstName: "", lastName: "", email: "", tags: "", isChild: false, isPlusOne: false });
-const parseTags = (value: string) =>
-  value
-    .split(",")
-    .map((t) => t.trim())
-    .filter(Boolean);
 
 function GuestsPage() {
   const wedding = useWedding();
@@ -60,18 +55,27 @@ function GuestsPage() {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [tag, setTag] = useState("");
+  const [kind, setKind] = useState("all");
+  const [sort, setSort] = useState("name");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: guestDataQuery(wedding.id).queryKey });
   const allTags = [...new Set(data.guests.flatMap((g) => g.tags))].sort();
-  const q = search.trim().toLowerCase();
+  const filtered = Boolean(search.trim() || tag || kind !== "all");
   const households = data.households
     .map((h) => ({ household: h, guests: data.guests.filter((g) => g.household_id === h.id) }))
     .filter(({ household, guests }) => {
-      if (tag && !guests.some((g) => g.tags.includes(tag))) return false;
-      if (!q) return true;
-      return household.name.toLowerCase().includes(q) || guests.some((g) => guestFullName(g).toLowerCase().includes(q));
-    });
+      if (!filtered) return true;
+      const matchesHousehold = matchesSearch(household.name, search);
+      if (matchesHousehold && !tag && kind === "all") return true;
+      return guests.some((g) => {
+        const matchesKind = kind === "all" || (kind === "child" && g.is_child) ||
+          (kind === "plus-one" && g.is_plus_one) || (kind === "adult" && !g.is_child);
+        return matchesKind && (!tag || g.tags.includes(tag)) &&
+          (matchesHousehold || matchesSearch(guestFullName(g), search) || (g.email && matchesSearch(g.email, search)));
+      });
+    })
+    .sort((a, b) => (sort === "size" ? b.guests.length - a.guests.length : 0) || a.household.name.localeCompare(b.household.name, "en"));
 
   async function onSave(e: FormEvent) {
     e.preventDefault();
@@ -101,7 +105,7 @@ function GuestsPage() {
         if (error) throw error;
       }
       for (const g of rows) {
-        const values = { first_name: g.firstName.trim(), last_name: g.lastName.trim(), email: g.email.trim() || null, tags: parseTags(g.tags), is_child: g.isChild, is_plus_one: g.isPlusOne };
+        const values = { first_name: g.firstName.trim(), last_name: g.lastName.trim(), email: g.email.trim() || null, tags: parseUniqueOptions(g.tags), is_child: g.isChild, is_plus_one: g.isPlusOne };
         const { error } = g.id ? await supabase.from("guests").update(values).eq("id", g.id) : await supabase.from("guests").insert({ ...values, wedding_id: wedding.id, household_id: householdId });
         if (error) throw error;
       }
@@ -153,18 +157,22 @@ function GuestsPage() {
     }
   }
 
-  function onExport() {
+  function onExport(visibleOnly = false) {
     const rows: (string | null)[][] = [["First name", "Last name", "Email", "Household", "Tags", "Child", "Plus-one"]];
-    for (const g of data.guests) {
+    for (const g of visibleOnly ? households.flatMap((group) => group.guests) : data.guests) {
       const h = data.households.find((x) => x.id === g.household_id);
       rows.push([g.first_name, g.last_name, g.email, h?.name ?? "", g.tags.join(";"), g.is_child ? "yes" : "", g.is_plus_one ? "yes" : ""]);
     }
-    downloadCsv("guest-list.csv", toCsv(rows));
+    downloadCsv(visibleOnly ? "visible-households.csv" : "guest-list.csv", toCsv(rows));
   }
 
-  function copyLink(token: string) {
-    void navigator.clipboard.writeText(`${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`);
-    toast.success("Personal RSVP link copied");
+  async function copyLink(token: string) {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`);
+      toast.success("Personal RSVP link copied");
+    } catch {
+      toast.error("Couldn't copy the RSVP link. Check your browser's clipboard permissions and try again.");
+    }
   }
 
   const patchGuest = (i: number, patch: Partial<GuestDraft>) => setDraft((d) => (d ? { ...d, guests: d.guests.map((g, j) => (j === i ? { ...g, ...patch } : g)) } : d));
@@ -184,7 +192,7 @@ function GuestsPage() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Input aria-label="Search guests" placeholder="Search by name" className="w-full sm:w-64" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input aria-label="Search guests" placeholder="Search by name or email" className="w-full sm:w-64" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select aria-label="Filter by label" className="h-9 rounded-md border border-input bg-background px-3 text-sm" value={tag} onChange={(e) => setTag(e.target.value)}>
           <option value="">All labels</option>
           {allTags.map((t) => (
@@ -193,14 +201,27 @@ function GuestsPage() {
             </option>
           ))}
         </select>
+        <select aria-label="Filter by guest type" className="h-9 rounded-md border bg-background px-3 text-sm" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="all">All guest types</option>
+          <option value="adult">Adults</option>
+          <option value="child">Children</option>
+          <option value="plus-one">Plus-ones</option>
+        </select>
+        <select aria-label="Sort households" className="h-9 rounded-md border bg-background px-3 text-sm" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="name">Household name</option>
+          <option value="size">Largest household</option>
+        </select>
+        {filtered ? <Button variant="ghost" size="sm" onClick={() => { setSearch(""); setTag(""); setKind("all"); }}>Clear filters</Button> : null}
         <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Import a guest spreadsheet (CSV)" onChange={(e) => void onImport(e.target.files?.[0])} />
         <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
           <Upload aria-hidden="true" /> Import spreadsheet
         </Button>
-        <Button variant="outline" size="sm" onClick={onExport} disabled={data.guests.length === 0}>
+        <Button variant="outline" size="sm" onClick={() => onExport()} disabled={data.guests.length === 0}>
           <Download aria-hidden="true" /> Export
         </Button>
+        {filtered ? <Button variant="outline" size="sm" onClick={() => onExport(true)} disabled={!households.some((group) => group.guests.length)}>Export shown households</Button> : null}
       </div>
+      {filtered ? <p role="status" className="mt-2 text-sm text-muted-foreground">Showing {households.length} of {data.households.length} households</p> : null}
 
       {data.households.length === 0 ? (
         <div className="mt-8 rounded-lg border border-dashed p-10 text-center">
@@ -217,7 +238,7 @@ function GuestsPage() {
                   <p className="text-xs text-muted-foreground">{household.responded_at ? "Replied" : household.link_opened_at ? "Opened their link" : "Awaiting reply"}</p>
                 </div>
                 <div className="flex shrink-0 gap-0.5">
-                  <Button variant="ghost" size="icon" aria-label={`Copy RSVP link for ${household.name}`} onClick={() => copyLink(household.rsvp_token)}>
+                  <Button variant="ghost" size="icon" aria-label={`Copy RSVP link for ${household.name}`} onClick={() => void copyLink(household.rsvp_token)}>
                     <Link2 />
                   </Button>
                   <Button
