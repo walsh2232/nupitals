@@ -25,8 +25,7 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [ ] Server-enforced photo type/size/content checks and orphan cleanup.
 - [ ] Restrictive CSP tested against required asset and auth flows.
 - [x] Dependency vulnerability scanning in CI.
-- [x] Update the transitive `ws` dependency to clear its high-severity advisory.
-- [ ] Resolve the remaining `esbuild` and `minimatch` advisories, regenerate the lockfile and retest.
+- [x] Resolve the flagged `ws`, `esbuild` and `minimatch` development-tool advisories.
 - [ ] Review public Git history for credentials; establish monitoring, backups/restore drills, incident response, privacy retention and deletion procedures.
 - [ ] Replace inherited Everly branding consistently after confirming desired brand.
 
