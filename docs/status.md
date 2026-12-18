@@ -23,6 +23,11 @@ This is a handover checkpoint, not a live monitoring report. For the next sessio
 | Subsequent docs checkpoint | [64c32e3](https://github.com/walsh2232/nupitals/commit/64c32e3531bd9cb16e6b8e935e162d5380881eba), Auth URL configuration recorded |
 | Remaining validation | Full authenticated, independent-account desktop/mobile E2E not completed; commercial readiness not certified |
 
+## Password recovery follow-up — 2026-12-18
+
+- The reset screen waits for Supabase callback and session checks. A failed callback does not fall back to a stored session, and a stale link can open the reset request form directly.
+- Component regression tests use a mocked provider. Fresh signup/recovery email delivery and real mobile link handling are still pending; use an authorized non-admin test inbox and verify the configured sender first.
+
 ## Next coherent work units
 
 1. Verify live authentication including recovery/confirmation on mobile and role-based routing; use authorized isolated test accounts, not owner's password.
