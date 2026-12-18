@@ -23,29 +23,64 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPassword,
 });
 
+type ResetState = "checking" | "ready" | "invalid" | "unavailable";
+
 function ResetPassword() {
   const navigate = useNavigate();
-  const [ready, setReady] = useState<boolean | null>(null);
+  const [state, setState] = useState<ResetState>("checking");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // The emailed link signs the visitor in with a recovery session; without one the form can't work.
   useEffect(() => {
-    const isRecovery = window.location.hash.includes("type=recovery");
-    void supabase.auth.getSession().then(({ data }) => setReady(isRecovery || Boolean(data.session)));
+    let active = true;
+    const finish = (next: ResetState) => { if (active) setState(next); };
+
+    async function checkLink() {
+      const url = new URL(window.location.href);
+      const fragment = new URLSearchParams(url.hash.slice(1));
+      if ([url.searchParams, fragment].some((params) =>
+        ["error", "error_code", "error_description"].some((key) => params.has(key)),
+      )) {
+        finish("invalid");
+        return;
+      }
+
+      try {
+        // Wait for the SDK to process the callback before trusting the session.
+        // On a failed callback it can still retain an existing visitor's session.
+        const { error: callbackError } = await supabase.auth.initialize();
+        if (callbackError) {
+          finish("invalid");
+          return;
+        }
+        const { data, error } = await supabase.auth.getSession();
+        finish(error ? "unavailable" : data.session ? "ready" : "invalid");
+      } catch {
+        finish("unavailable");
+      }
+    }
+
+    void checkLink();
+    return () => { active = false; };
   }, []);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (state !== "ready" || busy) return;
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setBusy(false);
-    if (error) {
-      toast.error(error.message);
-      return;
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success("Your password has been changed.");
+      void navigate({ to: "/auth", replace: true });
+    } catch {
+      toast.error("We couldn't save your password. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    toast.success("Your password has been changed.");
-    void navigate({ to: "/auth", replace: true });
   }
 
   return (
@@ -55,11 +90,17 @@ function ResetPassword() {
       </Link>
       <div className="mt-8 w-full max-w-sm rounded-lg border bg-card p-6 shadow-soft sm:p-8">
         <h1 className="text-center text-3xl">Choose a new password</h1>
-        {ready === false ? (
+        {state === "checking" ? (
+          <p role="status" className="mt-6 text-center text-sm text-muted-foreground">
+            Checking your reset link…
+          </p>
+        ) : state !== "ready" ? (
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            This reset link has expired or was already used.{" "}
-            <Link to="/auth" className="text-primary underline underline-offset-4">
-              Request a new one
+            {state === "invalid"
+              ? "This reset link is invalid, expired or already used."
+              : "We couldn't check your reset link. Refresh to try again, or request a new link."}{" "}
+            <Link to="/auth" search={{ mode: "forgot" }} className="text-primary underline underline-offset-4">
+              Request a new reset link
             </Link>
             .
           </p>
@@ -69,7 +110,7 @@ function ResetPassword() {
               <Label htmlFor="new-password">New password</Label>
               <Input id="new-password" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
-            <Button type="submit" className="w-full" disabled={busy || ready === null}>
+            <Button type="submit" className="w-full" disabled={busy}>
               {busy ? "Saving…" : "Save password"}
             </Button>
           </form>
