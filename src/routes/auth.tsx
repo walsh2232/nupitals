@@ -98,7 +98,7 @@ function AuthPage() {
         ) : (
           <>
             {mode !== "forgot" ? (
-              <>
+              import.meta.env["VITE_GOOGLE_OAUTH_ENABLED"] === "true" && <>
                 <div className="mt-6">
                   <GoogleButton />
                 </div>

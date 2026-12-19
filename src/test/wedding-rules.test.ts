@@ -217,3 +217,15 @@ describe("automatic seating", () => {
     expect(placed).toEqual([{ table_id: "t1", guest_id: "y" }]);
   });
 });
+
+import { invitationToken } from "@/lib/wedding-rules";
+
+it("accepts only personal links for the current wedding and origin", () => {
+  const origin = "https://nupitals.com";
+  const token = "00000000-0000-4000-8000-000000000001";
+  const link = origin + "/w/anna/rsvp?t=" + token;
+  expect(invitationToken(link, "anna", origin)).toBe(token);
+  expect(invitationToken(link, "other", origin)).toBeNull();
+  expect(invitationToken(link, "anna", "https://other.example")).toBeNull();
+  expect(invitationToken("Anna Muller", "anna", origin)).toBeNull();
+});

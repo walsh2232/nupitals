@@ -11,7 +11,7 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [x] Unified login with role-based routing.
 - [x] Configure production Supabase Site URL and redirect allowlist (owner confirmed).
 - [ ] Verify fresh signup/confirmation, recovery, mobile links, admin/customer routing, logout and onboarding.
-- [ ] Require stronger invitation ownership proof for guest RSVP; preserve accessible guest experience.
+- [x] Require a personal RSVP link, including a paste option. Verify end-to-end with separate households.
 - [ ] Add durable rate limits and bound expensive public guest lookup/password operations.
 - [ ] Make RSVP and other multi-step writes transactional, with validation and retry safety.
 - [ ] Test tenant isolation, admin server endpoints and private photo access with independent accounts.
@@ -25,7 +25,7 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [ ] Server-enforced photo type/size/content checks and orphan cleanup.
 - [ ] Restrictive CSP tested against required asset and auth flows.
 - [x] Dependency vulnerability scanning in CI.
-- [ ] Resolve flagged dev-tool transitive dependencies (ws, esbuild, minimatch); regenerate lockfile and retest.
+- [x] Update ws, esbuild, minimatch and semver and check the frozen lockfile.
 - [ ] Review public Git history for credentials; establish monitoring, backups/restore drills, incident response, privacy retention and deletion procedures.
 - [ ] Replace inherited Everly branding consistently after confirming desired brand.
 

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/session";
-import { hashGuestPassword, loadPublicSite, lookupByName, lookupByToken, submitRsvp } from "./public-site.server";
+import { hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
 
 const slug = z.string().min(1).max(60);
 const password = z.string().max(200).optional();
@@ -12,13 +12,8 @@ export const getPublicSite = createServerFn({ method: "POST" })
   .handler(async ({ data }) => loadPublicSite(data.slug, data.password));
 
 export const findRsvpParty = createServerFn({ method: "POST" })
-  .inputValidator((d) =>
-    z.object({ slug, password, name: z.string().max(200).optional(), token: z.string().uuid().optional() }).parse(d),
-  )
-  .handler(async ({ data }) => {
-    if (data.token) return lookupByToken(data.slug, data.token);
-    return lookupByName(data.slug, data.name ?? "", data.password);
-  });
+  .inputValidator((d) => z.object({ slug, token: z.string().uuid() }).strict().parse(d))
+  .handler(async ({ data }) => lookupByToken(data.slug, data.token));
 
 const text = (max: number) => z.string().max(max);
 

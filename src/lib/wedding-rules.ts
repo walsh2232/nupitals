@@ -413,3 +413,15 @@ export function autoSeat(
   }
   return out;
 }
+
+/** Never navigate to a pasted URL. Only use the invitation for this site. */
+export function invitationToken(value: string, slug: string, origin: string) {
+  try {
+    const url = new URL(value.trim());
+    const token = url.searchParams.get("t");
+    return url.origin === origin && url.pathname === `/w/${slug}/rsvp` &&
+      token && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(token) ? token : null;
+  } catch {
+    return null;
+  }
+}

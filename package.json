@@ -17,6 +17,8 @@
     "db:bootstrap": "node scripts/bootstrap-db.mjs"
   },
   "overrides": {
+    "esbuild": "0.28.2",
+    "ws": "^8.23.0",
     "rolldown": "1.2.1",
     "shell-quote": ">=1.11.0",
     "cross-spawn": "7.1.2"

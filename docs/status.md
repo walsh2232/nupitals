@@ -32,3 +32,7 @@ This is a handover checkpoint, not a live monitoring report. For the next sessio
 5. Finish full end-to-end suite, remaining security findings and commercial launch readiness.
 
 See [roadmap](../roadmap.md) for all priorities, [architecture](architecture.md) for file map, [deployment](deployment.md) for operations, [security audit](security-audit.md) for remediation, and [decisions](decisions.md) for rationale. Update this checkpoint after meaningful milestones: record commit, CI/deploy evidence, applied migrations and next actionable task; distinguish configured from tested.
+
+## December 19 implementation checkpoint
+
+Based on main 4b58ab6. Personal links now gate household replies. Invitation-only events stay off public schedules and appear with maps and calendar links on the household form. Home supports multiple named external gift registries and funds. Google sign-in stays hidden unless VITE_GOOGLE_OAUTH_ENABLED=true at build time. No migration required. See [Joy comparison](joy.md). Local verification covers 39 tests, production build, type checking, smoke checks and dependency audit. CI and live acceptance are separate.

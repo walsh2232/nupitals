@@ -110,7 +110,7 @@ function EventsPage() {
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-4xl">Events</h1>
-          <p className="text-sm text-muted-foreground">Events appear on your Schedule page and in your guests' RSVP.</p>
+          <p className="text-sm text-muted-foreground">Events for everyone appear on the schedule. Private events appear only in invited households’ personal RSVP links.</p>
         </div>
         <Button onClick={() => setDraft(blank)}>
           <Plus aria-hidden="true" /> Add event

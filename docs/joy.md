@@ -1,0 +1,18 @@
+# Joy comparison, December 19
+
+The [Joy product menu](https://withjoy.com/) provides the benchmark. This comparison uses Nupitals source and local checks. It does not certify live workflows.
+
+| Workflow | Available in Nupitals | Remaining work |
+| --- | --- | --- |
+| Website and travel | Shared editor and guest pages, themes, photos, FAQ, accommodation links | Hotel block booking and event finder with opt-in discovery |
+| Guest list and RSVP | CSV, households, children, plus-ones, custom questions, event invitations, meals, personal links, reply tracking | Contact collection, conditional questions, atomic saves, durable throttling |
+| Invitations | Save-the-date, invitation and update drafts, manual link sharing | Verified sender, delivery tracking and automated reminders, printed cards |
+| Registry | Named external registries and fund links on Home | Integrated catalog, gift tracking, contributions and reconciliation |
+| Planning | Partner access, seating and exports | Mobile apps and shared guest uploads |
+| Launch | Email login, admin controls, premium entitlement | Live account isolation tests, MFA, verified OAuth and SMTP, billing lifecycle |
+
+## Acceptance checks
+
+Create two households, invite only one to a rehearsal, and verify the rehearsal is absent from the editor’s public preview, home and schedule. Open each personal link in a separate browser. Only the invited household should see the rehearsal address, directions and calendar links. Repeat with a protected site. Try an unrelated wedding link and an expired deadline. Save replies and verify dietary reports, progress, follow-up lists and seating.
+
+Add two registry links on Home. Confirm invalid URLs prevent saving, and verify the published destination hostname and note match the preview. Remove both and confirm the section disappears.

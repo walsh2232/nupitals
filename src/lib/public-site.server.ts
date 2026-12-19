@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/integrations/supabase/admin.server";
 import { isPageType, parseContent, type RsvpParty, type SiteData } from "./site-types";
 import { isPremiumStatus } from "./billing-rules";
 import { THEMES } from "./themes";
-import { effectiveTheme, findHouseholdIdsByName, hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, todayIso } from "./wedding-rules";
+import { effectiveTheme, hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, todayIso } from "./wedding-rules";
 
 const BUCKET = "wedding-photos";
 
@@ -89,7 +89,7 @@ export async function loadPublicSite(slug: string, password: string | undefined)
   }
   const [{ data: pages }, { data: events }] = await Promise.all([
     supabaseAdmin.from("site_pages").select("type,title,position,content").eq("wedding_id", wedding.id).eq("visible", true).order("position"),
-    supabaseAdmin.from("events").select("id,name,starts_at,venue,address,description,position").eq("wedding_id", wedding.id).order("position"),
+    supabaseAdmin.from("events").select("id,name,starts_at,venue,address,description,position").eq("wedding_id", wedding.id).eq("invite_all", true).order("position"),
   ]);
   const parsed = (pages ?? []).flatMap((p) => (isPageType(p.type) ? [{ type: p.type, title: p.title, content: parseContent(p.content) }] : []));
   const homeContent = parsed.find((p) => p.type === "home")?.content;
@@ -140,6 +140,8 @@ async function buildParty(wedding: { id: string; rsvp_deadline: string | null },
       name: e.name,
       startsAt: e.starts_at,
       venue: e.venue,
+      address: e.address,
+      description: e.description,
       mealOptions: e.meal_options,
       guestIds: guestIds.filter((id) => isInvited(e, id, invites ?? [])),
     }))
@@ -157,33 +159,7 @@ async function buildParty(wedding: { id: string; rsvp_deadline: string | null },
   };
 }
 
-export type LookupResult = { status: "not_found" } | { status: "locked" } | { status: "use_link" } | { status: "ok"; parties: RsvpParty[] };
-
-/** Finds the caller's own household by exact full name. Never returns anyone else's. */
-export async function lookupByName(slug: string, name: string, password: string | undefined): Promise<LookupResult> {
-  const wedding = await getPublishedWedding(slug);
-  if (!wedding) return { status: "not_found" };
-  if (!(await passwordOk(wedding, password))) return { status: "locked" };
-  const matches = new Set<string>();
-  let after: string | undefined;
-  // Check every page before releasing a household's credentials. Duplicate names
-  // can occur on different pages, including beyond the API's row limit.
-  while (true) {
-    let query = supabaseAdmin.from("guests").select("id,household_id,first_name,last_name")
-      .eq("wedding_id", wedding.id).order("id").limit(500);
-    if (after) query = query.gt("id", after);
-    const { data: guests, error } = await query;
-    if (error) throw new Error("Unable to look up the invitation.");
-    const last = guests.at(-1);
-    if (!last) break;
-    for (const id of findHouseholdIdsByName(guests, name)) matches.add(id);
-    if (matches.size > 1) return { status: "use_link" };
-    after = last.id;
-  }
-  const [id] = matches;
-  const party = id ? await buildParty(wedding, id) : null;
-  return { status: "ok", parties: party ? [party] : [] };
-}
+export type LookupResult = { status: "not_found" } | { status: "ok"; parties: RsvpParty[] };
 
 /** A personal link: the token is the credential, so no guest password is asked. */
 export async function lookupByToken(slug: string, token: string): Promise<LookupResult> {

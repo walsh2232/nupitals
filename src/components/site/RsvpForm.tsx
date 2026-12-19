@@ -1,3 +1,4 @@
+import { invitationToken } from "@/lib/wedding-rules";
 import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -17,11 +18,12 @@ function guestName(g: { firstName: string; lastName: string; isPlusOne: boolean 
   return name || (g.isPlusOne ? "Your guest" : "Guest");
 }
 
-export function RsvpForm({ slug, password, token }: { slug: string; password?: string; token?: string }) {
+export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: string }) {
   const { site } = usePublicSite();
+  const [token, setToken] = useState(initialToken);
+  const [attempt, setAttempt] = useState(0);
   const find = useServerFn(findRsvpParty);
   const send = useServerFn(sendRsvp);
-  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [party, setParty] = useState<RsvpParty | null>(null);
@@ -55,7 +57,7 @@ export function RsvpForm({ slug, password, token }: { slug: string; password?: s
       .then((res) => {
         if (cancelled) return;
         if (res.status === "ok" && res.parties[0]) open(res.parties[0]);
-        else setMessage("This invitation link isn't valid. Find your invitation by name instead.");
+        else setMessage("This invitation link isn't valid. Ask the couple for a new personal link.");
       })
       .catch(() => !cancelled && setMessage("Something went wrong. Please try again."))
       .finally(() => !cancelled && setBusy(false));
@@ -63,24 +65,7 @@ export function RsvpForm({ slug, password, token }: { slug: string; password?: s
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, slug]);
-
-  async function onFind(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setMessage(null);
-    try {
-      const res = await find({ data: password ? { slug, name, password } : { slug, name } });
-      if (res.status === "use_link") setMessage("Please use your personal RSVP link or ask the couple for a copy.");
-      else if (res.status !== "ok") setMessage("This wedding site isn't available right now.");
-      else if (res.parties.length === 0) setMessage("We couldn't find that name. Please enter your first and last name as they appear on your invitation.");
-      else if (res.parties[0]) open(res.parties[0]);
-    } catch {
-      setMessage("Something went wrong. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  }, [token, slug, attempt]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -121,8 +106,8 @@ export function RsvpForm({ slug, password, token }: { slug: string; password?: s
       <div className="rounded-sm border border-w-border bg-w-card p-8 text-center" role="status">
         <h2 className="font-w-display text-3xl">Thank you!</h2>
         <p className="mt-3 text-w-muted">{anyYes ? "Your reply is saved. We can't wait to celebrate with you." : "Your reply is saved. We'll miss you!"}</p>
-        {site.events
-          .filter((e) => party.events.some((pe) => pe.id === e.id && pe.guestIds.some((id) => choices[`${e.id}:${id}`]?.response === "attending")))
+        {party.events
+          .filter((e) => e.guestIds.some((id) => choices[`${e.id}:${id}`]?.response === "attending"))
           .map((e) => (
             <div key={e.id} className="mt-6 border-t border-w-border pt-5 text-left">
               <h3 className="font-w-display text-2xl">{e.name}</h3>
@@ -159,6 +144,9 @@ export function RsvpForm({ slug, password, token }: { slug: string; password?: s
               {formatEventTime(ev.startsAt)}
               {ev.venue ? ` · ${ev.venue}` : ""}
             </p>
+            {ev.address && <p className="text-sm text-w-muted">{ev.address}</p>}
+            {ev.description && <p className="mt-2 whitespace-pre-line">{ev.description}</p>}
+            <EventLinks site={site} event={ev} />
             <div className="mt-4 space-y-4">
               {ev.guestIds.map((id) => {
                 const g = guests.find((x) => x.id === id);
@@ -260,21 +248,26 @@ export function RsvpForm({ slug, password, token }: { slug: string; password?: s
   }
 
   return (
-    <form onSubmit={onFind} className="space-y-4">
-      <div>
-        <label className={label} htmlFor="rsvp-name">
-          Your first and last name
-        </label>
-        <input id="rsvp-name" className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
-      </div>
-      {message ? (
-        <p className="text-sm text-w-accent" role="alert">
-          {message}
-        </p>
-      ) : null}
-      <button type="submit" className={primary} disabled={busy}>
-        {busy ? "Searching…" : "Find my invitation"}
-      </button>
-    </form>
+    <div className="space-y-4 text-center" role="status">
+      <h2 className="font-w-display text-3xl">Your invitation</h2>
+      <p className="text-w-muted">
+        {message ?? (token ? "Opening your invitation…" : "Open the personal RSVP link the couple shared with you. If you need another copy, please ask them to resend it.")}
+      </p>
+      {(!token || message) && (
+        <form className="space-y-3" onSubmit={(event) => {
+          event.preventDefault();
+          const value = new FormData(event.currentTarget).get("link");
+          const next = invitationToken(String(value), slug, window.location.origin);
+          if (!next) return setMessage("Paste the complete personal RSVP link for this wedding.");
+          setMessage(null);
+          setToken(next);
+          setAttempt((n) => n + 1);
+        }}>
+          <label className={label} htmlFor="personal-link">Paste your personal RSVP link</label>
+          <input className={input} id="personal-link" name="link" type="url" autoComplete="off" required />
+          <button className={primary} disabled={busy}>Open invitation</button>
+        </form>
+      )}
+    </div>
   );
 }

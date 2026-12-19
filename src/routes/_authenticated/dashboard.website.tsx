@@ -15,7 +15,7 @@ import { usePremium, useWedding, weddingQuery } from "@/hooks/use-wedding";
 import { guestDataQuery, pagesQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { signPhotoPaths, uploadPhoto } from "@/lib/photos";
-import { contentForSave, isPageType, parseContent, type PageContent, type PageType, type SiteData } from "@/lib/site-types";
+import { validRegistry, contentForSave, isPageType, parseContent, type PageContent, type PageType, type SiteData } from "@/lib/site-types";
 import { ACCENTS, FONT_PAIRS, THEMES, getTheme } from "@/lib/themes";
 
 export const Route = createFileRoute("/_authenticated/dashboard/website")({
@@ -123,6 +123,10 @@ function WebsiteEditor() {
   const lockedDesign = !premium && getTheme(theme).premium === true;
 
   async function save() {
+    if (pages.find((p) => p.type === "home")?.content.registries.some((r) => !validRegistry(r))) {
+      toast.error("Give each registry on Home a name and an https:// link, or remove it.");
+      return;
+    }
     if (lockedDesign) {
       toast.error(`${getTheme(theme).name} is a Premium design. Upgrade or pick another design to save.`);
       return;
@@ -175,7 +179,7 @@ function WebsiteEditor() {
       pages: pages
         .filter((p) => p.visible)
         .map((p) => ({ type: p.type, title: p.title, content: { ...p.content, photos: p.content.photos.map((ph) => ({ ...ph, url: urls[ph.path] ?? "" })).filter((ph) => ph.url) } })),
-      events: guestData.events.map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
+      events: guestData.events.filter((e) => e.invite_all).map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
     };
   }, [wedding, theme, accent, fontPair, hero, urls, pages, guestData.events, premium]);
 
@@ -345,6 +349,19 @@ function WebsiteEditor() {
                     <Label htmlFor="welcome">Welcome message</Label>
                     <Textarea id="welcome" rows={4} value={page.content.welcome} onChange={(e) => patchContent({ welcome: e.target.value })} />
                   </div>
+                  <h3 className="font-medium">Gift registries</h3>
+                  <ListEditor
+                    id="registry"
+                    items={page.content.registries}
+                    empty={{ name: "", url: "", note: "" }}
+                    addLabel="Add a registry or fund"
+                    fields={[
+                      { key: "name", label: "Registry or fund name" },
+                      { key: "url", label: "External link (https://)" },
+                      { key: "note", label: "Message for guests", multiline: true },
+                    ]}
+                    onChange={(registries) => patchContent({ registries })}
+                  />
                   <div className="space-y-1">
                     <Label htmlFor="cover-layout">Cover layout</Label>
                     <select id="cover-layout" className={selectClass} value={page.content.coverLayout} onChange={(e) => patchContent({ coverLayout: e.target.value as PageContent["coverLayout"] })}>
@@ -485,7 +502,7 @@ function WebsiteEditor() {
                 site={site}
                 page={previewPage}
                 renderLink={renderLink}
-                rsvp={<p className="rounded-sm border border-w-border bg-w-card p-6 text-center text-sm text-w-muted">Guests find their invitation by name here and reply for their household.</p>}
+                rsvp={<p className="rounded-sm border border-w-border bg-w-card p-6 text-center text-sm text-w-muted">Guests open a personal invitation link and reply for their household.</p>}
               />
             </SiteFrame>
           </div>

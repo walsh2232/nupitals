@@ -38,6 +38,7 @@ export interface PageContent {
   intro: string;
   coverLayout: CoverLayoutChoice;
   showCountdown: boolean;
+  registries: { name: string; url: string; note: string }[];
   hotels: Hotel[];
   members: PartyMember[];
   photos: Photo[];
@@ -61,6 +62,7 @@ export function parseContent(raw: unknown): PageContent {
     intro: str(c["intro"]),
     coverLayout: c["coverLayout"] === "overlay" || c["coverLayout"] === "split" || c["coverLayout"] === "stacked" ? c["coverLayout"] : "theme",
     showCountdown: c["showCountdown"] !== false,
+    registries: list(c["registries"]).map((r) => ({ name: str(r["name"]), url: str(r["url"]), note: str(r["note"]) })),
     hotels: list(c["hotels"]).map((h) => ({ name: str(h["name"]), address: str(h["address"]), url: str(h["url"]), note: str(h["note"]) })),
     members: list(c["members"]).map((m) => ({ name: str(m["name"]), role: str(m["role"]), bio: str(m["bio"]) })),
     photos: list(c["photos"]).map((p) => ({ path: str(p["path"]), url: str(p["url"]), caption: str(p["caption"]) })),
@@ -114,7 +116,7 @@ export interface RsvpParty {
   open: boolean;
   deadline: string | null;
   guests: { id: string; firstName: string; lastName: string; isPlusOne: boolean; isChild: boolean; dietary: string }[];
-  events: { id: string; name: string; startsAt: string | null; venue: string; mealOptions: string[]; guestIds: string[] }[];
+  events: (SiteEvent & { mealOptions: string[]; guestIds: string[] })[];
   responses: { eventId: string; guestId: string; response: "attending" | "declined"; mealChoice: string | null }[];
   questions: { id: string; prompt: string; answer: string }[];
 }
@@ -139,4 +141,13 @@ export function toLocalInput(iso: string | null): string {
 }
 export function fromLocalInput(value: string): string | null {
   return value ? `${value}:00Z` : null;
+}
+
+export function validRegistry(entry: PageContent["registries"][number]) {
+  try {
+    const url = new URL(entry.url);
+    return !!entry.name.trim() && url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
 }

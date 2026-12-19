@@ -3,7 +3,7 @@ import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
 
 import defaultHeroAsset from "@/assets/hero-couple.asset.json";
 import { getTheme, themeStyle } from "@/lib/themes";
-import { formatEventTime, formatWeddingDate, type PageType, type SiteData } from "@/lib/site-types";
+import { validRegistry, formatEventTime, formatWeddingDate, type PageType, type SiteData } from "@/lib/site-types";
 import { directionsUrl, eventCalendar } from "@/lib/wedding-rules";
 
 const defaultHero = defaultHeroAsset.url;
@@ -133,6 +133,7 @@ export function SitePageView({ site, page, renderLink, rsvp }: { site: SiteData;
   const hasRsvp = site.pages.some((p) => p.type === "rsvp");
 
   if (page === "home") {
+    const registries = c.registries.filter(validRegistry);
     return (
       <>
         <Cover site={site} renderLink={renderLink} hasRsvp={hasRsvp} />
@@ -140,6 +141,20 @@ export function SitePageView({ site, page, renderLink, rsvp }: { site: SiteData;
           {site.showCountdown ? <Countdown date={site.weddingDate} /> : null}
           {c.welcome ? <p className="mt-6 whitespace-pre-line font-w-display text-2xl leading-relaxed @xl:text-3xl">{c.welcome}</p> : null}
         </section>
+        {registries.length > 0 && (
+          <section className="mx-auto max-w-3xl px-6 py-10 text-center">
+            <h2 className="font-w-display text-4xl">Gift registry</h2>
+            <div className="mt-6 grid gap-4 @xl:grid-cols-2">
+              {registries.map((r, i) => (
+                <div key={i} className="rounded-sm border border-w-border bg-w-card p-6">
+                  <a className="break-words font-w-display text-2xl text-w-accent underline underline-offset-4" href={r.url} target="_blank" rel="noopener noreferrer">{r.name}</a>
+                  {r.note && <p className="mt-3 whitespace-pre-line">{r.note}</p>}
+                  <p className="mt-3 break-all text-sm text-w-muted">{new URL(r.url).hostname}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         {site.events.length > 0 ? (
           <section className="mx-auto max-w-3xl px-6 pb-20">
             <div className="grid gap-4 @xl:grid-cols-2">

@@ -20,9 +20,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Everly — Wedding websites, guest lists and RSVPs" },
-      { name: "description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and send save the dates and invitations, free." },
+      { name: "description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and share save the dates and invitations, free." },
       { property: "og:title", content: "Everly — Wedding websites, guest lists and RSVPs" },
-      { property: "og:description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and send invitations." },
+      { property: "og:description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and share invitations." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -33,13 +33,13 @@ export const Route = createFileRoute("/")({
 const FEATURES = [
   { icon: Globe, title: "A wedding website that feels like you", body: "Your story, schedule, travel tips, wedding party, photos and FAQ. Pick a design, change colors and fonts, and switch any time without losing a word." },
   { icon: Users, title: "A guest list that stays organised", body: "Group families into households, add plus-ones and children, label sides and circles, or import the spreadsheet you already have." },
-  { icon: CalendarHeart, title: "RSVPs without the chasing", body: "Guests find their invitation by name and reply for their household: every event, meal choices, dietary needs and your own questions." },
+  { icon: CalendarHeart, title: "RSVPs without the chasing", body: "Guests open a personal invitation link and reply for their household: every event, meal choices, dietary needs and your own questions." },
   { icon: Mail, title: "Save the dates and invitations", body: "Matching designs for save the dates, invitations and updates, each with a personal link that opens the guest's own RSVP." },
   { icon: Lock, title: "Private when you want it", body: "Keep your site public, protect it with a guest password, or hide it from search engines." },
 ];
 
 const STEPS = [
-  { n: "1", title: "Sign up", body: "With your email or Google. Tell us your names and date." },
+  { n: "1", title: "Sign up", body: "With your email. Tell us your names and date." },
   { n: "2", title: "Make it yours", body: "Your starter site is ready straight away. Add your details and pick a design." },
   { n: "3", title: "Invite your guests", body: "Share your web address and watch the replies come in." },
 ];
@@ -57,7 +57,7 @@ function Index() {
             <h1 className="mt-4 text-5xl leading-[1.02] sm:text-6xl lg:text-7xl">
               Everything for your wedding, <em className="text-blush">in one place</em>
             </h1>
-            <p className="mt-6 max-w-md text-lg text-muted-foreground">Build your wedding website, manage your guest list, collect RSVPs and send invitations. Free, and ready in about a minute.</p>
+            <p className="mt-6 max-w-md text-lg text-muted-foreground">Build your wedding website, manage your guest list, collect RSVPs and share invitations. Free, and ready in about a minute.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
                 <Link to="/auth" search={{ mode: "signup" }}>
