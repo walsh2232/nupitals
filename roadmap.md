@@ -23,7 +23,8 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [x] **Admin Add Site:** create a wedding from /admin/weddings, assign a verified intended owner and initial settings/publication state; reuse wedding creation validation and secure RPCs.
 - [ ] Branded account confirmation and recovery emails; verified Nupitals sender, authenticated SMTP, deliverability testing; preserve existing mail DNS.
 - [ ] Enforce administrator MFA.
-- [ ] Server-enforced photo type/size/content checks and orphan cleanup.
+- [x] Validate, resize and strip metadata from server uploads and clean up failed batches.
+- [ ] Reconcile abandoned uploads safely against saved sites.
 - [ ] Restrictive CSP tested against required asset and auth flows.
 - [x] Dependency vulnerability scanning in CI.
 - [x] Update ws, esbuild, minimatch and semver and check the frozen lockfile.

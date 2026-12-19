@@ -64,6 +64,13 @@
       "when": 1797721200000,
       "tag": "0008_guest_and_admin_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797721800000,
+      "tag": "0009_validated_photo_uploads",
+      "breakpoints": true
     }
   ]
 }

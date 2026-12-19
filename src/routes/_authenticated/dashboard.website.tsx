@@ -102,8 +102,8 @@ function WebsiteEditor() {
   async function onUpload(files: FileList | null, target: "hero" | "gallery") {
     if (!files || files.length === 0) return;
     setUploading(true);
+    const paths: string[] = [];
     try {
-      const paths: string[] = [];
       for (const file of Array.from(files)) paths.push(await uploadPhoto(wedding.id, file));
       const signed = await signPhotoPaths(paths);
       setUrls((prev) => ({ ...prev, ...signed }));
@@ -114,7 +114,8 @@ function WebsiteEditor() {
       }
       touch();
     } catch {
-      toast.error("That photo couldn't be uploaded. Photos can be up to 8 MB.");
+      if (paths.length) await supabase.storage.from("wedding-photos").remove(paths);
+      toast.error("That photo couldn't be uploaded. Choose a still JPEG, PNG or WebP up to 8 MB and 48 megapixels.");
     } finally {
       setUploading(false);
     }
@@ -292,7 +293,7 @@ function WebsiteEditor() {
             <div className="mt-4 space-y-1">
               <Label htmlFor="hero-upload">Cover photo</Label>
               <div className="flex items-center gap-2">
-                <Input id="hero-upload" type="file" accept="image/*" disabled={uploading} onChange={(e) => void onUpload(e.target.files, "hero")} />
+                <Input id="hero-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(e) => void onUpload(e.target.files, "hero")} />
                 {hero ? (
                   <Button
                     type="button"
@@ -468,7 +469,7 @@ function WebsiteEditor() {
                   <Label htmlFor="gallery-upload" className="flex items-center gap-2">
                     <Upload className="size-4" aria-hidden="true" /> Add photos
                   </Label>
-                  <Input id="gallery-upload" type="file" accept="image/*" multiple disabled={uploading} onChange={(e) => void onUpload(e.target.files, "gallery")} />
+                  <Input id="gallery-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading} onChange={(e) => void onUpload(e.target.files, "gallery")} />
                   {uploading ? <p className="text-sm text-muted-foreground">Uploading…</p> : null}
                   <ul className="space-y-2">
                     {page.content.photos.map((ph, i) => (

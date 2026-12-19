@@ -1,14 +1,15 @@
+import { storePhoto } from "./photos.functions";
 import { supabase } from "@/integrations/supabase/browser";
 
 const BUCKET = "wedding-photos";
 
 /** Uploads a photo into the wedding's own folder and returns its stored path. */
 export async function uploadPhoto(weddingId: string, file: File): Promise<string> {
-  const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const path = `${weddingId}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
-  if (error) throw new Error(error.message);
-  return path;
+  if (file.size > 8 * 1024 * 1024) throw new Error("Photo too large");
+  const data = new FormData();
+  data.set("weddingId", weddingId);
+  data.set("photo", file);
+  return storePhoto({ data });
 }
 
 /** Temporary viewing links for stored photos, keyed by path. */
