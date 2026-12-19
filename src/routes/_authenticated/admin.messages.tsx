@@ -15,10 +15,10 @@ const selectClass = "h-9 rounded-md border border-input bg-background px-3 text-
 export const Route = createFileRoute("/_authenticated/admin/messages")({
   loader: ({ context }) => context.queryClient.ensureQueryData(adminMessagesQuery({ search: "", kind: "all", page: 0 })),
   head: () => ({ meta: [
-    { title: "Message activity — Everly Admin" },
-    { name: "description", content: "Review save-the-dates, invitations and updates prepared across Everly." },
-    { property: "og:title", content: "Message activity — Everly Admin" },
-    { property: "og:description", content: "Review save-the-dates, invitations and updates prepared across Everly." },
+    { title: "Message activity — Nupitals Admin" },
+    { name: "description", content: "Review save-the-dates, invitations and updates prepared across Nupitals." },
+    { property: "og:title", content: "Message activity — Nupitals Admin" },
+    { property: "og:description", content: "Review save-the-dates, invitations and updates prepared across Nupitals." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },

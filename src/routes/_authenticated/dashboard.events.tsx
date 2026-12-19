@@ -19,9 +19,9 @@ import { formatEventTime, fromLocalInput, toLocalInput } from "@/lib/site-types"
 
 export const Route = createFileRoute("/_authenticated/dashboard/events")({
   head: () => ({ meta: [
-    { title: "Events — Everly" },
+    { title: "Events — Nupitals" },
     { name: "description", content: "Manage the time, venue and invitations for each wedding event." },
-    { property: "og:title", content: "Events — Everly" },
+    { property: "og:title", content: "Events — Nupitals" },
     { property: "og:description", content: "Manage the time, venue and invitations for each wedding event." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

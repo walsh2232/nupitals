@@ -12,6 +12,6 @@ export const FREE_FEATURES = [
 
 export const PREMIUM_FEATURES = [
   { title: "Premium designs", body: "Emerald, Noir and Lavender, on top of the six free designs." },
-  { title: "Your site, your names only", body: "The small \"Made with Everly\" line is removed from your guest site." },
+  { title: "Your site, your names only", body: "The small \"Made with Nupitals\" line is removed from your guest site." },
   { title: "Seating chart", body: "Create tables, seat guests who are coming, fill tables automatically by household and export the plan." },
 ] as const;

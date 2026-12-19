@@ -17,10 +17,10 @@ const coastImage = coastImageAsset.url;
 export const Route = createFileRoute("/designs")({
   head: () => ({
     meta: [
-      { title: "Wedding website designs — Everly" },
-      { name: "description", content: "Browse Everly's wedding website designs, from garden romantic to black tie. Change colors and fonts, and switch any time." },
-      { property: "og:title", content: "Wedding website designs — Everly" },
-      { property: "og:description", content: "Browse Everly's wedding website designs. Change colors and fonts, and switch any time." },
+      { title: "Wedding website designs — Nupitals" },
+      { name: "description", content: "Browse Nupitals's wedding website designs, from garden romantic to black tie. Change colors and fonts, and switch any time." },
+      { property: "og:title", content: "Wedding website designs — Nupitals" },
+      { property: "og:description", content: "Browse Nupitals's wedding website designs. Change colors and fonts, and switch any time." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

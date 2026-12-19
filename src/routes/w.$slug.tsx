@@ -38,7 +38,7 @@ export const Route = createFileRoute("/w/$slug")({
       <h1 className="text-4xl">We couldn't find this wedding</h1>
       <p className="mt-3 text-muted-foreground">Check the web address on your invitation, or ask the couple whether their site is published yet.</p>
       <Link to="/" className="mt-6 text-primary underline underline-offset-4">
-        Go to Everly
+        Go to Nupitals
       </Link>
     </div>
   ),

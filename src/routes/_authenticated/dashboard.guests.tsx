@@ -18,9 +18,9 @@ import { mapGuestCsv, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/guests")({
   head: () => ({ meta: [
-    { title: "Guests — Everly" },
+    { title: "Guests — Nupitals" },
     { name: "description", content: "Manage your wedding guest list and households." },
-    { property: "og:title", content: "Guests — Everly" },
+    { property: "og:title", content: "Guests — Nupitals" },
     { property: "og:description", content: "Manage your wedding guest list and households." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

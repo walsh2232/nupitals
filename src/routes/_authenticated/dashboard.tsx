@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     if (!wedding) throw redirect({ to: "/onboarding" });
     return null;
   },
-  head: () => ({ meta: [{ title: "My wedding — Everly" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "My wedding — Nupitals" }, { name: "robots", content: "noindex" }] }),
   component: DashboardLayout,
   errorComponent: DashboardError,
   notFoundComponent: () => <div className="p-10 text-center">Page not found.</div>,

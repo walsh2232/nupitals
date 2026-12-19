@@ -16,9 +16,9 @@ import { autoSeat, declinedGuestIds, seatingSummary, toCsv } from "@/lib/wedding
 
 export const Route = createFileRoute("/_authenticated/dashboard/seating")({
   head: () => ({ meta: [
-    { title: "Seating — Everly" },
+    { title: "Seating — Nupitals" },
     { name: "description", content: "Plan your tables and seat your wedding guests." },
-    { property: "og:title", content: "Seating — Everly" },
+    { property: "og:title", content: "Seating — Nupitals" },
     { property: "og:description", content: "Plan your tables and seat your wedding guests." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -114,7 +114,7 @@ function SeatingPage() {
         <section className="rounded-lg border bg-card p-6 text-center sm:p-10" aria-label="Premium feature">
           <Sparkles className="mx-auto size-7 text-primary" aria-hidden="true" />
           <h2 className="mt-3 text-3xl">The seating chart is part of Premium</h2>
-          <p className="mx-auto mt-2 max-w-lg text-muted-foreground">Create your tables, seat everyone who is coming, and let Everly fill tables by household. Your RSVPs stay free either way.</p>
+          <p className="mx-auto mt-2 max-w-lg text-muted-foreground">Create your tables, seat everyone who is coming, and let Nupitals fill tables by household. Your RSVPs stay free either way.</p>
           <Button asChild size="lg" className="mt-6">
             <Link to="/dashboard/premium">See Premium</Link>
           </Button>

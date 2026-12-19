@@ -13,7 +13,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
-        <Link to="/" aria-label="Everly home">
+        <Link to="/" aria-label="Nupitals home">
           <Brand />
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">

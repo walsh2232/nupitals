@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
     if (!access.isAdmin) throw redirect({ to: "/dashboard" });
     return null;
   },
-  head: () => ({ meta: [{ title: "Owner admin — Everly" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Owner admin — Nupitals" }, { name: "robots", content: "noindex" }] }),
   component: AdminLayout,
   errorComponent: AdminError,
   notFoundComponent: () => <div className="p-10 text-center">This admin page doesn't exist.</div>,

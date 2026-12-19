@@ -18,10 +18,10 @@ import { formatWeddingDate } from "@/lib/site-types";
 export const Route = createFileRoute("/_authenticated/admin/weddings")({
   loader: ({ context }) => context.queryClient.ensureQueryData(adminWeddingsQuery({ search: "", status: "all", page: 0 })),
   head: () => ({ meta: [
-    { title: "Wedding sites — Everly Admin" },
-    { name: "description", content: "Search and manage every couple's Everly wedding website." },
-    { property: "og:title", content: "Wedding sites — Everly Admin" },
-    { property: "og:description", content: "Search and manage every couple's Everly wedding website." },
+    { title: "Wedding sites — Nupitals Admin" },
+    { name: "description", content: "Search and manage every couple's Nupitals wedding website." },
+    { property: "og:title", content: "Wedding sites — Nupitals Admin" },
+    { property: "og:description", content: "Search and manage every couple's Nupitals wedding website." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },

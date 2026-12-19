@@ -15,9 +15,9 @@ import { isValidSlug } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/settings")({
   head: () => ({ meta: [
-    { title: "Settings — Everly" },
+    { title: "Settings — Nupitals" },
     { name: "description", content: "Manage your wedding details, privacy and partner invitation." },
-    { property: "og:title", content: "Settings — Everly" },
+    { property: "og:title", content: "Settings — Nupitals" },
     { property: "og:description", content: "Manage your wedding details, privacy and partner invitation." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

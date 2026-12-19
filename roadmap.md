@@ -28,7 +28,7 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [x] Dependency vulnerability scanning in CI.
 - [x] Update ws, esbuild, minimatch and semver and check the frozen lockfile.
 - [ ] Review public Git history for credentials; establish monitoring, backups/restore drills, incident response, privacy retention and deletion procedures.
-- [ ] Replace inherited Everly branding consistently after confirming desired brand.
+- [x] Apply the confirmed Nupitals brand to guest, customer and admin pages.
 
 ## P2 — enhancements and commercialization
 

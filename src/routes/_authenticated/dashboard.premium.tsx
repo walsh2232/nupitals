@@ -16,9 +16,9 @@ export const Route = createFileRoute("/_authenticated/dashboard/premium")({
   // checkout=done is where the payment page sends the couple back to.
   validateSearch: (s: Record<string, unknown>): { checkout?: string } => (s["checkout"] === "done" ? { checkout: "done" } : {}),
   head: () => ({ meta: [
-    { title: "Premium — Everly" },
+    { title: "Premium — Nupitals" },
     { name: "description", content: "See what Premium adds to your wedding website." },
-    { property: "og:title", content: "Premium — Everly" },
+    { property: "og:title", content: "Premium — Nupitals" },
     { property: "og:description", content: "See what Premium adds to your wedding website." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -103,7 +103,7 @@ function PremiumPage() {
           </div>
           {premium ? (
             paid && billing?.checkoutEnabled ? (
-              <ConfirmDelete title="Cancel Premium?" description="Your site goes back to a free design and the Everly line returns. Nothing is deleted." actionLabel="Cancel Premium" onConfirm={() => void stop()}>
+              <ConfirmDelete title="Cancel Premium?" description="Your site goes back to a free design and the Nupitals line returns. Nothing is deleted." actionLabel="Cancel Premium" onConfirm={() => void stop()}>
                 <Button variant="outline" disabled={busy}>
                   Cancel Premium
                 </Button>

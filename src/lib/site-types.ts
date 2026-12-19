@@ -102,7 +102,7 @@ export interface SiteData {
   heroImageUrl: string | null;
   coverLayout: CoverLayout | null;
   showCountdown: boolean;
-  /** Free sites carry a small "Made with Everly" line; Premium removes it. */
+  /** Free sites carry a small "Made with Nupitals" line; Premium removes it. */
   showBranding: boolean;
   rsvpDeadline: string | null;
   pages: SitePage[];

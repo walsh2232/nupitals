@@ -322,7 +322,7 @@ export function eventCalendar(event: CalendarEvent, title: string): { google: st
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Everly//Wedding//EN",
+    "PRODID:-//Nupitals//Wedding//EN",
     "BEGIN:VEVENT",
     `UID:${event.id}@everly`,
     `DTSTAMP:${start}Z`,

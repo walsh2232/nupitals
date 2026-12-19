@@ -284,7 +284,7 @@ export const grantAdminAccess = createServerFn({ method: "POST" })
       userId = users.users.find((user) => user.email_confirmed_at && user.email?.toLowerCase() === email)?.id ?? null;
       if (users.users.length < 200) break;
     }
-    if (!userId) return { ok: false as const, error: "That person needs a verified Everly account before you can grant admin access." };
+    if (!userId) return { ok: false as const, error: "That person needs a verified Nupitals account before you can grant admin access." };
     const { error } = await admin.from("user_roles").insert({ user_id: userId, role: "admin" });
     if (error && error.code !== "23505") throw new Error(error.message);
     return { ok: true as const, userId };

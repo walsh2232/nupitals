@@ -9,10 +9,10 @@ import { formatWeddingDate } from "@/lib/site-types";
 export const Route = createFileRoute("/_authenticated/admin/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(adminOverviewQuery),
   head: () => ({ meta: [
-    { title: "Platform overview — Everly Admin" },
-    { name: "description", content: "Overview of Everly couples, wedding websites, guests and RSVP activity." },
-    { property: "og:title", content: "Platform overview — Everly Admin" },
-    { property: "og:description", content: "Overview of Everly couples, wedding websites, guests and RSVP activity." },
+    { title: "Platform overview — Nupitals Admin" },
+    { name: "description", content: "Overview of Nupitals couples, wedding websites, guests and RSVP activity." },
+    { property: "og:title", content: "Platform overview — Nupitals Admin" },
+    { property: "og:description", content: "Overview of Nupitals couples, wedding websites, guests and RSVP activity." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
@@ -30,7 +30,7 @@ function AdminOverview() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium tracking-[0.2em] uppercase text-muted-foreground">Everly at a glance</p>
+          <p className="text-xs font-medium tracking-[0.2em] uppercase text-muted-foreground">Nupitals at a glance</p>
           <h1 className="mt-1 text-4xl sm:text-5xl">Platform overview</h1>
           <p className="mt-2 text-sm text-muted-foreground">Monitor every wedding site and jump straight into what needs attention.</p>
         </div>

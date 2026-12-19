@@ -11,11 +11,11 @@ import { supabase } from "@/integrations/supabase/browser";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Choose a new password — Everly" },
-      { name: "description", content: "Choose a new password for your Everly account." },
+      { title: "Choose a new password — Nupitals" },
+      { name: "description", content: "Choose a new password for your Nupitals account." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Choose a new password — Everly" },
-      { property: "og:description", content: "Choose a new password for your Everly account." },
+      { property: "og:title", content: "Choose a new password — Nupitals" },
+      { property: "og:description", content: "Choose a new password for your Nupitals account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -50,7 +50,7 @@ function ResetPassword() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
-      <Link to="/" aria-label="Everly home">
+      <Link to="/" aria-label="Nupitals home">
         <Brand />
       </Link>
       <div className="mt-8 w-full max-w-sm rounded-lg border bg-card p-6 shadow-soft sm:p-8">

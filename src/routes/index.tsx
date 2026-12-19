@@ -19,9 +19,9 @@ const coastImage = coastImageAsset.url;
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Everly — Wedding websites, guest lists and RSVPs" },
+      { title: "Nupitals — Wedding websites, guest lists and RSVPs" },
       { name: "description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and share save the dates and invitations, free." },
-      { property: "og:title", content: "Everly — Wedding websites, guest lists and RSVPs" },
+      { property: "og:title", content: "Nupitals — Wedding websites, guest lists and RSVPs" },
       { property: "og:description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and share invitations." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

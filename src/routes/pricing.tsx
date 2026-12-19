@@ -9,9 +9,9 @@ import { FREE_FEATURES, PREMIUM_FEATURES } from "@/lib/plans";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing — Everly" },
-      { name: "description", content: "Everly's wedding website and RSVPs are free with no guest limit. Premium adds extra designs, a seating chart and a site without our name for $9 a month." },
-      { property: "og:title", content: "Pricing — Everly" },
+      { title: "Pricing — Nupitals" },
+      { name: "description", content: "Nupitals's wedding website and RSVPs are free with no guest limit. Premium adds extra designs, a seating chart and a site without our name for $9 a month." },
+      { property: "og:title", content: "Pricing — Nupitals" },
       { property: "og:description", content: "Free wedding website and RSVPs with no guest limit. Premium is $9 a month." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/pricing")({
 
 const QUESTIONS = [
   { q: "Is the RSVP really free?", a: "Yes. There is no guest limit and nothing about collecting replies is held back: every event, meal choices, dietary needs, your own questions and the export are all included." },
-  { q: "What happens to my site if I stop Premium?", a: "Nothing is deleted. Your site switches to a free design, the Everly line returns, and your seating chart stays saved but can't be changed until you upgrade again." },
+  { q: "What happens to my site if I stop Premium?", a: "Nothing is deleted. Your site switches to a free design, the Nupitals line returns, and your seating chart stays saved but can't be changed until you upgrade again." },
   { q: "Can I try a Premium design first?", a: "Yes. You can preview every Premium design with your own content in the website editor before upgrading." },
 ];
 

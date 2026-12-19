@@ -23,7 +23,7 @@ Source review of the application route inventory, auth and guest-facing server f
 | Medium | Files are uploaded with browser-provided type and extension and no application size limit. Private storage policies constrain tenant paths. | Add server-enforced size and allowed image MIME types, verify content and handle orphaned files. |
 | Medium | No enforced MFA for platform admins, no restrictive CSP, and no automated end-to-end authorization test across two real accounts. | Backlog. |
 | Low | Marketing claims and auth button imply Google login and outbound messaging that require provider setup. | Configure Google OAuth and branded SMTP, verify delivery, and align copy with enabled capabilities. |
-| Low | Public-facing copy and metadata still say Everly; domain is Nupitals. | Branding decision remains open. |
+| Low | Brand consistency | Nupitals confirmed and applied to all public and account pages. Legacy calendar UIDs remain stable. |
 
 ## Production database checks
 

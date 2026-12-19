@@ -318,7 +318,7 @@ export function SiteFrame({ site, current, renderLink, children, className }: { 
           <p className="mt-6 text-xs text-w-muted">
             Made with{" "}
             <a href="/" target="_blank" rel="noreferrer" className="underline underline-offset-4">
-              Everly
+              Nupitals
             </a>{" "}
             · free wedding websites and RSVPs
           </p>

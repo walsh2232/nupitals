@@ -5,13 +5,13 @@ Status: **built but switched off.** Nothing is charged while checkout is disable
 ## What couples pay for
 
 - Free: wedding website, guest list, RSVP with meals and questions, calendar and map links, messages, exports.
-- Premium, $9 per month until cancelled: Premium designs, no "Made with Everly" line, seating chart.
+- Premium, $9 per month until cancelled: Premium designs, no "Made with Nupitals" line, seating chart.
 
 ## What Revolut needs from the owner
 
 1. A **Revolut Business** account with a **Merchant account** enabled (Revolut Ultra is a personal plan; the Merchant API belongs to the Business account).
 2. In the Business app: Merchant → API, the **secret key** (sandbox first, then live).
-3. A subscription plan named "Everly Premium" with one variation: one phase, `cycle_duration: P1M`, no `cycle_count`, one flat item of 900 minor units in USD. Created once with `POST /api/subscription-plans`; keep the variation id.
+3. A subscription plan named "Nupitals Premium" with one variation: one phase, `cycle_duration: P1M`, no `cycle_count`, one flat item of 900 minor units in USD. Created once with `POST /api/subscription-plans`; keep the variation id.
 4. A webhook pointing at `https://<published site>/api/public/revolut-webhook` subscribed to `SUBSCRIPTION_INITIATED`, `SUBSCRIPTION_CANCELLED`, `SUBSCRIPTION_OVERDUE`, `SUBSCRIPTION_FINISHED`; keep its signing secret.
 
 ## Settings (project secrets)

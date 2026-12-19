@@ -20,9 +20,9 @@ import { ACCENTS, FONT_PAIRS, THEMES, getTheme } from "@/lib/themes";
 
 export const Route = createFileRoute("/_authenticated/dashboard/website")({
   head: () => ({ meta: [
-    { title: "Website — Everly" },
+    { title: "Website — Nupitals" },
     { name: "description", content: "Edit and preview your wedding website." },
-    { property: "og:title", content: "Website — Everly" },
+    { property: "og:title", content: "Website — Nupitals" },
     { property: "og:description", content: "Edit and preview your wedding website." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

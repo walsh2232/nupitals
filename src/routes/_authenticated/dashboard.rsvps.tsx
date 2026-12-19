@@ -16,9 +16,9 @@ import { contactQuestions, contactSheet, computeTotals, isInvited, toCsv } from 
 
 export const Route = createFileRoute("/_authenticated/dashboard/rsvps")({
   head: () => ({ meta: [
-    { title: "RSVPs — Everly" },
+    { title: "RSVPs — Nupitals" },
     { name: "description", content: "Manage wedding RSVP replies, meals, deadlines and custom questions." },
-    { property: "og:title", content: "RSVPs — Everly" },
+    { property: "og:title", content: "RSVPs — Nupitals" },
     { property: "og:description", content: "Manage wedding RSVP replies, meals, deadlines and custom questions." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

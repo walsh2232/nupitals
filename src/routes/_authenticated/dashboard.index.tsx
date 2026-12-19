@@ -12,9 +12,9 @@ import { computeTotals } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   head: () => ({ meta: [
-    { title: "Overview — Everly" },
+    { title: "Overview — Nupitals" },
     { name: "description", content: "Your wedding overview and reply totals." },
-    { property: "og:title", content: "Overview — Everly" },
+    { property: "og:title", content: "Overview — Nupitals" },
     { property: "og:description", content: "Your wedding overview and reply totals." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

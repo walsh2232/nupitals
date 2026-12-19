@@ -19,9 +19,9 @@ export const Route = createFileRoute("/_authenticated/onboarding")({
     return null;
   },
   head: () => ({ meta: [
-    { title: "Welcome — Everly" },
+    { title: "Welcome — Nupitals" },
     { name: "description", content: "Set up your wedding website in about a minute." },
-    { property: "og:title", content: "Welcome — Everly" },
+    { property: "og:title", content: "Welcome — Nupitals" },
     { property: "og:description", content: "Set up your wedding website in about a minute." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

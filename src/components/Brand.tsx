@@ -1,4 +1,4 @@
-export const APP_NAME = "Everly";
+export const APP_NAME = "Nupitals";
 
 export function BrandMark({ className }: { className?: string }) {
   return (

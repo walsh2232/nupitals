@@ -1,6 +1,6 @@
 # Nupitals
 
-Wedding website and planning SaaS: couples build a wedding site, manage guests and collect RSVPs through a private dashboard. Guests visit `/w/<slug>` and reply without an account. React/TanStack Start, Nitro Node server, Supabase and Render. Some existing UI still uses the inherited Everly name.
+Wedding website and planning SaaS: couples build a wedding site, manage guests and collect RSVPs through a private dashboard. Guests visit `/w/<slug>` and reply with their household link without an account. React/TanStack Start, Nitro Node server, Supabase and Render.
 
 [Production](https://nupitals.com) · [Login](https://nupitals.com/auth) · [GitHub Actions](https://github.com/walsh2232/nupitals/actions)
 

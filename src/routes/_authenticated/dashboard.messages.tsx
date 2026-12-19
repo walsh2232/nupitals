@@ -17,9 +17,9 @@ import { selectAudience } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/messages")({
   head: () => ({ meta: [
-    { title: "Invites — Everly" },
+    { title: "Invites — Nupitals" },
     { name: "description", content: "Prepare wedding save the dates, invitations and personal RSVP links." },
-    { property: "og:title", content: "Invites — Everly" },
+    { property: "og:title", content: "Invites — Nupitals" },
     { property: "og:description", content: "Prepare wedding save the dates, invitations and personal RSVP links." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

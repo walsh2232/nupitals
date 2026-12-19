@@ -18,10 +18,10 @@ export const Route = createFileRoute("/auth")({
     s["mode"] === "signup" || s["mode"] === "forgot" ? { mode: s["mode"] } : {},
   head: () => ({
     meta: [
-      { title: "Sign in — Everly" },
-      { name: "description", content: "Sign in or create your free Everly account to start your wedding website." },
-      { property: "og:title", content: "Sign in — Everly" },
-      { property: "og:description", content: "Sign in or create your free Everly account to start your wedding website." },
+      { title: "Sign in — Nupitals" },
+      { name: "description", content: "Sign in or create your free Nupitals account to start your wedding website." },
+      { property: "og:title", content: "Sign in — Nupitals" },
+      { property: "og:description", content: "Sign in or create your free Nupitals account to start your wedding website." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -86,7 +86,7 @@ function AuthPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
-      <Link to="/" aria-label="Everly home">
+      <Link to="/" aria-label="Nupitals home">
         <Brand />
       </Link>
       <div className="mt-8 w-full max-w-sm rounded-lg border bg-card p-6 shadow-soft sm:p-8">

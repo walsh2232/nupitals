@@ -58,4 +58,4 @@ Auth: /auth handles sign-in/signup/recovery request, pending partner invite take
 
 Data schema: weddings, memberships, guest/household/event/RSVP data, invitations/messages, plans/seating and user roles; inspect the SQL migrations for authoritative columns and policies; generated Supabase types describe the client schema. drizzle/schema.ts is intentionally empty. Do not infer permissions from UI. Production baseline through migration 0007.
 
-Current limitations: default Supabase email branding, unverified production email links after URL fix, Google and billing provider setup incomplete, free Render cold starts, no scheduled jobs, inherited Everly text, no comprehensive authenticated E2E suite. See roadmap and audit rather than re-discovering these each session.
+Current limitations: default Supabase email branding, unverified production email links after URL fix, Google and billing provider setup incomplete, Render startup latency, no scheduled jobs, no comprehensive authenticated E2E suite. See roadmap and audit rather than re-discovering these each session.
