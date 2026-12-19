@@ -27,7 +27,7 @@ This is a handover checkpoint, not a live monitoring report. For the next sessio
 
 1. Verify live authentication including recovery/confirmation on mobile and role-based routing; use authorized isolated test accounts, not owner's password.
 2. Address P0 guest privacy, durable abuse protection and transactional writes; test cross-tenant isolation.
-3. Implement admin Add Site with validated ownership assignment, secure RPCs and regression tests.
+3. Verify the deployed Add Site screen with an authorized admin and a confirmed owner.
 4. Set up branded Auth email/SMTP, verify deliverability; keep guest sends disabled until configured.
 5. Finish full end-to-end suite, remaining security findings and commercial launch readiness.
 
@@ -42,3 +42,5 @@ Based on main 4b58ab6. Personal links now gate household replies. Invitation-onl
 GitHub 86b1420 passed CI and went live on Render. Resumed inactive Supabase and confirmed the previous eight migrations and 18 public tables. Applied and journaled 0008, regenerated types, verified nine journal entries and reran scripts/tests/guest-operations.sql with rollback. Checked role denial, owner assignment and isolation, failed writes, repeat saves and password throttling. No test weddings retained.
 
 The follow-up includes Add Site, optional contact collection and CSV, transaction-backed replies and rate limits. Local checks passed with 40 tests, build, typecheck and production smoke. Validate fresh mobile email links, MFA, photo access and full browser workflows separately. Third-party sender and payments remain disabled.
+
+8145c8a passed GitHub CI and reached Render live. Chromium at 390 and 1440 pixels verified public pages, signup and signed-out dashboard/admin redirects. A click before hydration could miss recovery. The follow-up uses URL-backed auth modes and passed local browser navigation checks at both widths with JavaScript enabled and disabled. Form submission still requires JavaScript.

@@ -14,7 +14,8 @@ import { getAdminAccess } from "@/lib/admin.functions";
 type Mode = "signin" | "signup" | "forgot";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { mode?: "signup" } => (s["mode"] === "signup" ? { mode: "signup" } : {}),
+  validateSearch: (s: Record<string, unknown>): { mode?: "signup" | "forgot" } =>
+    s["mode"] === "signup" || s["mode"] === "forgot" ? { mode: s["mode"] } : {},
   head: () => ({
     meta: [
       { title: "Sign in — Everly" },
@@ -32,7 +33,8 @@ function AuthPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const signedIn = useSignedIn();
-  const [mode, setMode] = useState<Mode>(search.mode ?? "signin");
+  const mode: Mode = search.mode ?? "signin";
+  useEffect(() => { setNotice(null); setPassword(""); }, [mode]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -111,7 +113,7 @@ function AuthPage() {
             ) : (
               <p className="mt-3 mb-5 text-center text-sm text-muted-foreground">Enter your email and we'll send you a link to choose a new password.</p>
             )}
-            <form onSubmit={onSubmit} className="space-y-4">
+            <form onSubmit={onSubmit} className="mt-5 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
                 <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -123,7 +125,7 @@ function AuthPage() {
                   {mode === "signup" ? <p className="text-xs text-muted-foreground">At least 8 characters.</p> : null}
                 </div>
               ) : null}
-              <Button type="submit" className="w-full" disabled={busy}>
+              <Button type="submit" className="w-full" disabled={busy || signedIn === null}>
                 {busy ? "One moment…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}
               </Button>
             </form>
@@ -133,29 +135,16 @@ function AuthPage() {
         <div className="mt-6 space-y-2 text-center text-sm">
           {mode === "signin" ? (
             <>
-              <button type="button" className="text-muted-foreground underline underline-offset-4" onClick={() => setMode("forgot")}>
-                Forgot your password?
-              </button>
+              <Link to="/auth" search={{ mode: "forgot" }} className="text-muted-foreground underline underline-offset-4">Forgot your password?</Link>
               <p>
                 New here?{" "}
-                <button type="button" className="font-medium text-primary underline underline-offset-4" onClick={() => setMode("signup")}>
-                  Create an account
-                </button>
+                <Link to="/auth" search={{ mode: "signup" }} className="font-medium text-primary underline underline-offset-4">Create an account</Link>
               </p>
             </>
           ) : (
             <p>
               Already have an account?{" "}
-              <button
-                type="button"
-                className="font-medium text-primary underline underline-offset-4"
-                onClick={() => {
-                  setMode("signin");
-                  setNotice(null);
-                }}
-              >
-                Sign in
-              </button>
+              <Link to="/auth" search={{}} className="font-medium text-primary underline underline-offset-4">Sign in</Link>
             </p>
           )}
         </div>
