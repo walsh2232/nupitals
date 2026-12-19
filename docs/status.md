@@ -36,3 +36,9 @@ See [roadmap](../roadmap.md) for all priorities, [architecture](architecture.md)
 ## December 19 implementation checkpoint
 
 Based on main 4b58ab6. Personal links now gate household replies. Invitation-only events stay off public schedules and appear with maps and calendar links on the household form. Home supports multiple named external gift registries and funds. Google sign-in stays hidden unless VITE_GOOGLE_OAUTH_ENABLED=true at build time. No migration required. See [Joy comparison](joy.md). Local verification covers 39 tests, production build, type checking, smoke checks and dependency audit. CI and live acceptance are separate.
+
+## December 19 database recovery and follow-up
+
+GitHub 86b1420 passed CI and went live on Render. Resumed inactive Supabase and confirmed the previous eight migrations and 18 public tables. Applied and journaled 0008, regenerated types, verified nine journal entries and reran scripts/tests/guest-operations.sql with rollback. Checked role denial, owner assignment and isolation, failed writes, repeat saves and password throttling. No test weddings retained.
+
+The follow-up includes Add Site, optional contact collection and CSV, transaction-backed replies and rate limits. Local checks passed with 40 tests, build, typecheck and production smoke. Validate fresh mobile email links, MFA, photo access and full browser workflows separately. Third-party sender and payments remain disabled.

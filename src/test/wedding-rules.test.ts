@@ -229,3 +229,15 @@ it("accepts only personal links for the current wedding and origin", () => {
   expect(invitationToken(link, "anna", "https://other.example")).toBeNull();
   expect(invitationToken("Anna Muller", "anna", origin)).toBeNull();
 });
+
+import { contactQuestions, contactSheet } from "@/lib/wedding-rules";
+
+it("exports one contact row per responding household without unrelated answers", () => {
+  const sheet = contactSheet([{ id: "a", name: "A" }, { id: "b", name: "B" }],
+    [{ id: "mail", prompt: contactQuestions[0].prompt }, { id: "song", prompt: "Song" }],
+    [{ household_id: "a", question_id: "mail", answer: "hello@example.org" },
+     { household_id: "b", question_id: "song", answer: "private" }]);
+  expect(sheet.count).toBe(1);
+  expect(sheet.csv).toContain("hello@example.org");
+  expect(sheet.csv).not.toContain("private");
+});

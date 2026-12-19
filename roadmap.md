@@ -12,14 +12,15 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [x] Configure production Supabase Site URL and redirect allowlist (owner confirmed).
 - [ ] Verify fresh signup/confirmation, recovery, mobile links, admin/customer routing, logout and onboarding.
 - [x] Require a personal RSVP link, including a paste option. Verify end-to-end with separate households.
-- [ ] Add durable rate limits and bound expensive public guest lookup/password operations.
-- [ ] Make RSVP and other multi-step writes transactional, with validation and retry safety.
+- [x] Add durable rate limits and bound expensive public guest lookup/password operations.
+- [x] Make RSVP transactional with validation and retry tests.
+- [ ] Move dashboard bulk saves to transactions.
 - [ ] Test tenant isolation, admin server endpoints and private photo access with independent accounts.
 - [ ] Complete desktop/mobile end-to-end tests across all routes; add repeatable automated coverage.
 
 ## P1 — product and hardening
 
-- [ ] **Admin Add Site:** create a wedding from /admin/weddings, assign a verified intended owner and initial settings/publication state; reuse wedding creation validation and secure RPCs.
+- [x] **Admin Add Site:** create a wedding from /admin/weddings, assign a verified intended owner and initial settings/publication state; reuse wedding creation validation and secure RPCs.
 - [ ] Branded account confirmation and recovery emails; verified Nupitals sender, authenticated SMTP, deliverability testing; preserve existing mail DNS.
 - [ ] Enforce administrator MFA.
 - [ ] Server-enforced photo type/size/content checks and orphan cleanup.

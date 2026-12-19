@@ -1,4 +1,4 @@
-import { invitationToken } from "@/lib/wedding-rules";
+import { contactQuestions, invitationToken } from "@/lib/wedding-rules";
 import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -218,14 +218,23 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
               </div>
             );
           })}
-          {party.questions.map((q) => (
+          {party.questions.map((q) => {
+            const field = contactQuestions.find((f) => f.prompt === q.prompt);
+            const props = {
+              id: "q-" + q.id, className: input, value: answers[q.id] ?? "",
+              autoComplete: field?.autoComplete, maxLength: 2000,
+              onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+                setAnswers((prev) => ({ ...prev, [q.id]: e.target.value })),
+            };
+            return (
             <div key={q.id}>
               <label className={label} htmlFor={`q-${q.id}`}>
                 {q.prompt}
               </label>
-              <input id={`q-${q.id}`} className={input} value={answers[q.id] ?? ""} onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))} />
+              {field?.type === "address" ? <textarea {...props} rows={3} /> : <input {...props} type={field?.type ?? "text"} />}
+              {field && <p className="text-xs text-w-muted">Shared with the couple and anyone with your household link.</p>}
             </div>
-          ))}
+          );})}
           <div>
             <label className={label} htmlFor="rsvp-note">
               A note for the couple (optional)

@@ -12,7 +12,7 @@ import { useWedding, weddingQuery } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { formatWeddingDate } from "@/lib/site-types";
-import { computeTotals, isInvited, toCsv } from "@/lib/wedding-rules";
+import { contactQuestions, contactSheet, computeTotals, isInvited, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/rsvps")({
   head: () => ({ meta: [
@@ -35,6 +35,7 @@ function RsvpsPage() {
   const [question, setQuestion] = useState("");
   const refresh = () => queryClient.invalidateQueries({ queryKey: guestDataQuery(wedding.id).queryKey });
 
+  const contacts = contactSheet(data.households, data.questions, data.answers);
   const totals = computeTotals(
     data.guests.map((g) => g.id),
     data.events,
@@ -56,20 +57,23 @@ function RsvpsPage() {
     toast.success(deadline ? `Guests can reply until ${formatWeddingDate(deadline)}` : "The RSVP deadline is removed");
   }
 
-  async function addQuestion(e: FormEvent) {
+  async function addQuestion(e: FormEvent, prompt = question.trim()) {
     e.preventDefault();
-    if (!question.trim()) return;
-    const { error } = await supabase.from("rsvp_questions").insert({ wedding_id: wedding.id, prompt: question.trim(), position: data.questions.length });
+    if (!prompt || data.questions.some((q) => q.prompt === prompt)) return;
+    const { error } = await supabase.from("rsvp_questions").insert({ wedding_id: wedding.id, prompt, position: data.questions.length });
     if (error) {
       toast.error("We couldn't add that question.");
       return;
     }
-    setQuestion("");
+    if (prompt === question.trim()) setQuestion("");
     await refresh();
   }
 
   async function removeQuestion(id: string) {
-    await supabase.from("rsvp_questions").delete().eq("id", id);
+    if (data.answers.some((a) => a.question_id === id && a.answer) &&
+      !window.confirm("Remove this question and permanently delete its answers?")) return;
+    const { error } = await supabase.from("rsvp_questions").delete().eq("id", id);
+    if (error) { toast.error("Could not remove that question."); return; }
     await refresh();
   }
 
@@ -192,6 +196,21 @@ function RsvpsPage() {
               </li>
             ))}
           </ul>
+          <div className="my-4 space-y-2 rounded-md border p-3">
+            <h3 className="font-medium">Collect contact details</h3>
+            <p className="text-sm text-muted-foreground">Choose optional fields to add to each household’s RSVP. Anyone with their personal link can see their answers.</p>
+            <div className="flex flex-wrap gap-2">
+              {contactQuestions.map((field) => (
+                <Button key={field.type} size="sm" variant="outline" disabled={data.questions.some((q) => q.prompt === field.prompt)}
+                  onClick={(e) => void addQuestion(e, field.prompt)}>
+                  <Plus aria-hidden="true" />{field.label}
+                </Button>
+              ))}
+            </div>
+            <Button variant="ghost" size="sm" disabled={!contacts.count} onClick={() => downloadCsv("household-contacts.csv", contacts.csv)}>
+              <Download aria-hidden="true" />Export contacts ({contacts.count})
+            </Button>
+          </div>
           <form onSubmit={addQuestion} className="mt-2 flex gap-2">
             <Input aria-label="New question" placeholder="What song gets you dancing?" value={question} onChange={(e) => setQuestion(e.target.value)} />
             <Button type="submit" variant="outline">

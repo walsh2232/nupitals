@@ -2,18 +2,24 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/session";
-import { hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
+import { checkGuestLimit, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
 
 const slug = z.string().min(1).max(60);
 const password = z.string().max(200).optional();
 
 export const getPublicSite = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ slug, password }).parse(d))
-  .handler(async ({ data }) => loadPublicSite(data.slug, data.password));
+  .handler(async ({ data }) => {
+    if (data.password) await checkGuestLimit(data.slug, "password");
+    return loadPublicSite(data.slug, data.password);
+  });
 
 export const findRsvpParty = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ slug, token: z.string().uuid() }).strict().parse(d))
-  .handler(async ({ data }) => lookupByToken(data.slug, data.token));
+  .handler(async ({ data }) => {
+    await checkGuestLimit(data.slug, "lookup");
+    return lookupByToken(data.slug, data.token);
+  });
 
 const text = (max: number) => z.string().max(max);
 
@@ -32,7 +38,10 @@ export const sendRsvp = createServerFn({ method: "POST" })
       })
       .parse(d),
   )
-  .handler(async ({ data }) => submitRsvp(data));
+  .handler(async ({ data }) => {
+    await checkGuestLimit(data.slug, "reply");
+    return submitRsvp(data);
+  });
 
 /** Sets or clears the guest password. RLS limits the update to the couple's own wedding. */
 export const setGuestPassword = createServerFn({ method: "POST" })

@@ -425,3 +425,26 @@ export function invitationToken(value: string, slug: string, origin: string) {
     return null;
   }
 }
+
+export const contactQuestions = [
+  { label: "Email", prompt: "Email for wedding updates (optional)", type: "email", autoComplete: "email" },
+  { label: "Phone", prompt: "Phone for wedding updates (optional)", type: "tel", autoComplete: "tel" },
+  { label: "Mailing address", prompt: "Full mailing address, including postal code and country (optional)", type: "address", autoComplete: "street-address" },
+] as const;
+
+export function contactSheet(
+  households: { id: string; name: string }[],
+  questions: { id: string; prompt: string }[],
+  answers: { household_id: string; question_id: string; answer: string }[],
+) {
+  const columns = contactQuestions.flatMap((field) => {
+    const question = questions.find((q) => q.prompt === field.prompt);
+    return question ? [{ id: question.id, label: field.label }] : [];
+  });
+  const values = new Map(answers.map((a) => [a.household_id + ":" + a.question_id, a.answer.trim()]));
+  const rows = households.flatMap((household) => {
+    const fields = columns.map((column) => values.get(household.id + ":" + column.id) ?? "");
+    return fields.some(Boolean) ? [[household.name, ...fields]] : [];
+  });
+  return { count: rows.length, csv: toCsv([["Household", ...columns.map((c) => c.label)], ...rows]) };
+}

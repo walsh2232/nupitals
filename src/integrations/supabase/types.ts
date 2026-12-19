@@ -766,6 +766,22 @@ export type Database = {
     }
     Functions: {
       accept_wedding_invite: { Args: { _token: string }; Returns: string }
+      admin_create_site: {
+        Args: {
+          first_partner: string
+          owner_email: string
+          publish_now: boolean
+          second_partner: string
+          site_date: string
+          site_location: string
+          site_slug: string
+        }
+        Returns: string
+      }
+      allow_guest_request: {
+        Args: { action: string; client: string; site: string }
+        Returns: boolean
+      }
       create_wedding: {
         Args: {
           _location: string
@@ -785,6 +801,10 @@ export type Database = {
       }
       is_premium: { Args: { _wedding_id: string }; Returns: boolean }
       is_wedding_member: { Args: { _wedding_id: string }; Returns: boolean }
+      save_household_reply: {
+        Args: { invitation: string; payload: Json; site_id: string }
+        Returns: undefined
+      }
       slug_available: { Args: { _slug: string }; Returns: boolean }
     }
     Enums: {
@@ -920,3 +940,4 @@ export const Constants = {
     },
   },
 } as const
+

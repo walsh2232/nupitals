@@ -6,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/session";
 import type { Database } from "@/integrations/supabase/types";
 import { canRevokeAdmin } from "./admin-rules";
 import { isPremiumStatus } from "./billing-rules";
-import { todayIso } from "./wedding-rules";
+import { isValidSlug, todayIso } from "./wedding-rules";
 
 type AuthContext = { userId: string; supabase: SupabaseClient<Database> };
 type CountQuery = PromiseLike<{ count: number | null; error: { message: string } | null }>;
@@ -301,4 +301,26 @@ export const revokeAdminAccess = createServerFn({ method: "POST" })
     if (error?.message === "platform_owner_protected") return { ok: false as const, error: "The platform owner's access cannot be removed." };
     if (error) throw new Error(error.message);
     return { ok: true as const };
+  });
+
+export const adminCreateSite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value) => z.object({
+    owner_email: z.string().trim().email().max(254),
+    site_slug: z.string().trim().refine(isValidSlug),
+    first_partner: z.string().trim().min(1).max(100),
+    second_partner: z.string().trim().min(1).max(100),
+    site_location: z.string().trim().max(200),
+    site_date: z.union([z.literal(""), z.string().date()]),
+    publish_now: z.boolean(),
+  }).parse(value))
+  .handler(async ({ context, data }) => {
+    await requireAdmin(context);
+    const result = await context.supabase.rpc("admin_create_site", data);
+    if (result.error) {
+      if (result.error.message.includes("verified_owner_required")) throw new Error("Enter the email of a confirmed account.");
+      if (result.error.message.includes("slug_taken")) throw new Error("That web address is taken.");
+      throw new Error("Site creation failed. Check the details and try again.");
+    }
+    return result.data;
   });

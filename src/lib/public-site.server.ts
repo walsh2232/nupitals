@@ -203,22 +203,22 @@ export async function submitRsvp(input: RsvpSubmission): Promise<SubmitResult> {
     const event = eventById.get(r.eventId);
     if (!event || !guestById.has(r.guestId) || !event.guestIds.includes(r.guestId)) return { ok: false, error: "That reply doesn't match your invitation." };
     const meal = r.response === "attending" && r.mealChoice && event.mealOptions.includes(r.mealChoice) ? r.mealChoice : null;
-    rows.push({ wedding_id: wedding.id, event_id: r.eventId, guest_id: r.guestId, response: r.response, meal_choice: meal, updated_at: new Date().toISOString() });
+    rows.push({ event_id: r.eventId, guest_id: r.guestId, response: r.response, meal_choice: meal });
   }
-  if (rows.length > 0) {
-    const { error } = await supabaseAdmin.from("rsvp_responses").upsert(rows, { onConflict: "event_id,guest_id" });
-    if (error) return { ok: false, error: "We couldn't save your reply. Please try again." };
-  }
-  for (const g of input.guests) {
-    const known = guestById.get(g.id);
-    if (!known) continue;
-    // Only an unnamed plus-one may be named by the guest; invited names stay as the couple wrote them.
-    const patch = known.isPlusOne ? { dietary: g.dietary, first_name: g.firstName.trim(), last_name: g.lastName.trim() } : { dietary: g.dietary };
-    await supabaseAdmin.from("guests").update(patch).eq("id", g.id).eq("household_id", household.id).throwOnError();
-  }
-  const questionIds = new Set(party.questions.map((q) => q.id));
-  const answers = input.answers.filter((a) => questionIds.has(a.questionId)).map((a) => ({ wedding_id: wedding.id, question_id: a.questionId, household_id: household.id, answer: a.answer }));
-  if (answers.length > 0) await supabaseAdmin.from("rsvp_answers").upsert(answers, { onConflict: "question_id,household_id" }).throwOnError();
-  await supabaseAdmin.from("households").update({ note: input.note, responded_at: new Date().toISOString() }).eq("id", household.id).select("id").single().throwOnError();
-  return { ok: true };
+  const { error } = await supabaseAdmin.rpc("save_household_reply", {
+    site_id: wedding.id,
+    invitation: input.token,
+    payload: { rows, guests: input.guests, answers: input.answers, note: input.note },
+  });
+  return error ? { ok: false, error: "We couldn't save your reply. Reopen your invitation and try again." } : { ok: true };
+}
+
+export async function checkGuestLimit(site: string, action: "password" | "lookup" | "reply") {
+  const { getRequestHeader, getRequestIP } = await import("@tanstack/react-start/server");
+  const { createHmac } = await import("node:crypto");
+  const address = getRequestHeader("x-forwarded-for")?.split(",").at(-1)?.trim() || getRequestIP() || "unknown";
+  const client = createHmac("sha256", process.env["SUPABASE_SERVICE_ROLE_KEY"]!)
+    .update(address).digest("hex");
+  const { data, error } = await supabaseAdmin.rpc("allow_guest_request", { site, client, action });
+  if (error || !data) throw new Error("Please wait a minute before trying again.");
 }

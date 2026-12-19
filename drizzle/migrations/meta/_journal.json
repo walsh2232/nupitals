@@ -57,6 +57,13 @@
       "when": 1796930709340,
       "tag": "0007_protect_platform_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797721200000,
+      "tag": "0008_guest_and_admin_operations",
+      "breakpoints": true
     }
   ]
 }
