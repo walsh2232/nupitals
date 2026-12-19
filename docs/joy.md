@@ -9,7 +9,7 @@ The [Joy product menu](https://withjoy.com/) provides the benchmark. This compar
 | Invitations | Save-the-date, invitation and update drafts, manual link sharing | Verified sender, delivery tracking and automated reminders, printed cards |
 | Registry | Named external registries and fund links on Home | Integrated catalog, gift tracking, contributions and reconciliation |
 | Planning | Partner access, seating and exports | Mobile apps and shared guest uploads |
-| Launch | Email login, admin controls, premium entitlement | Live account isolation tests, MFA, verified OAuth and SMTP, billing lifecycle |
+| Launch | Email login, admin controls, premium entitlement | Live multi-account acceptance, verified OAuth and SMTP, billing lifecycle |
 
 ## Acceptance checks
 

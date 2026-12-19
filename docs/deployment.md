@@ -57,4 +57,8 @@ commit;
 4. Create Render Blueprint from render.yaml; set environment-specific public URL/key and private server secret directly in Render. Verify deployment and separate ordinary account denied admin access. Exercise test wedding creation, private photo, publish, guest RSVP, protected site, recovery and supported OAuth. Do not use actual customer data.
 5. Configure authenticated SMTP and verify external delivery before enabling email features; configure billing separately per [Revolut runbook](revolut-payments.md), keep off until accepted.
 
-Production migrations through 0008 were applied and journaled during initial setup/remediation. Never edit applied migration SQL; append a new migration and verify schema/RLS, grants and journal in the intended environment. Keep backup/restore and incident procedures on roadmap until implemented.
+Production migrations through 0010 were applied and journaled during initial setup/remediation. Never edit applied migration SQL; append a new migration and verify schema/RLS, grants and journal in the intended environment. Keep backup/restore and incident procedures on roadmap until implemented.
+
+## Administrator authenticator
+
+Keep Supabase TOTP enrollment and verification enabled. After email sign-in, admins without a verified TOTP factor set one up on /admin-verify. Scan the QR code or enter the manual key in an authenticator app. Never send an enrollment key, QR code or one-time code to support. Verification is required for each new admin session. A lost device requires verified account recovery through the Supabase project owner. Do not downgrade access checks to restore a session.

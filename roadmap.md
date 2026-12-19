@@ -1,6 +1,6 @@
 # Nupitals product roadmap
 
-Last reconciled: 2026-12-10. This is the task backlog, not proof of production acceptance. Checked items mean implemented/configured; outstanding verification is listed separately. See [status](docs/status.md) for evidence and [security audit](docs/security-audit.md) for launch risks.
+Last reconciled: 2026-12-19. This is the task backlog, not proof of production acceptance. Checked items mean implemented/configured; outstanding verification is listed separately. See [status](docs/status.md) for evidence and [security audit](docs/security-audit.md) for launch risks.
 
 ## P0 — launch readiness
 
@@ -22,10 +22,10 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 
 - [x] **Admin Add Site:** create a wedding from /admin/weddings, assign a verified intended owner and initial settings/publication state; reuse wedding creation validation and secure RPCs.
 - [ ] Branded account confirmation and recovery emails; verified Nupitals sender, authenticated SMTP, deliverability testing; preserve existing mail DNS.
-- [ ] Enforce administrator MFA.
+- [x] Require a verified authenticator session before administrative operations.
 - [x] Validate, resize and strip metadata from server uploads and clean up failed batches.
 - [ ] Reconcile abandoned uploads safely against saved sites.
-- [ ] Restrictive CSP tested against required asset and auth flows.
+- [x] Enforce a per-response script nonce and limit assets and connections to required origins.
 - [x] Dependency vulnerability scanning in CI.
 - [x] Update ws, esbuild, minimatch and semver and check the frozen lockfile.
 - [ ] Review public Git history for credentials; establish monitoring, backups/restore drills, incident response, privacy retention and deletion procedures.

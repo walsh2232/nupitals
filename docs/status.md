@@ -1,4 +1,4 @@
-# Project status — 2026-12-10
+# Project status — 2026-12-19
 
 This is a handover checkpoint, not a live monitoring report. For the next session, check actual GitHub/Render status before code changes. Read AGENTS.md and relevant roadmap items; no need to repeat the migration or paste a long chat history.
 
@@ -6,13 +6,13 @@ This is a handover checkpoint, not a live monitoring report. For the next sessio
 
 - Standalone migration from Lovable; public GitHub main, Render Node service, fresh Supabase project (no legacy customer data needed).
 - nupitals.com apex and www verified with HTTPS; www redirects to apex. IONOS mail records preserved.
-- Production schema initialized and migrations through 0007 recorded; 18 public tables with RLS, no anonymous table policies, private photos.
+- Production schema initialized and migrations through 0010 recorded; 18 public tables with RLS, no anonymous table policies, private photos.
 - Master owner account confirmed and granted admin; private DB protection against delegated revocation verified. No password or owner UUID stored in code.
 - Shared /auth login routes admins to /admin; customers to /dashboard/onboarding, subject to pending partner invite.
 - Security changes: partner invite atomic recipient verification, role checks, owner protection, salted guest password hash, cache segregation, CSV injection guard, security headers; audit written.
 - Owner confirmed Supabase Auth Site URL and allowlist set to production; new email link tests pending.
 
-## Last verified evidence
+## December 10 baseline
 
 | Item | Evidence |
 | --- | --- |
@@ -26,7 +26,7 @@ This is a handover checkpoint, not a live monitoring report. For the next sessio
 ## Next coherent work units
 
 1. Verify live authentication including recovery/confirmation on mobile and role-based routing; use authorized isolated test accounts, not owner's password.
-2. Address P0 guest privacy, durable abuse protection and transactional writes; test cross-tenant isolation.
+2. Test independent account isolation, admin authenticator enrollment and dashboard bulk saves.
 3. Verify the deployed Add Site screen with an authorized admin and a confirmed owner.
 4. Set up branded Auth email/SMTP, verify deliverability; keep guest sends disabled until configured.
 5. Finish full end-to-end suite, remaining security findings and commercial launch readiness.
@@ -48,3 +48,7 @@ The follow-up includes Add Site, optional contact collection and CSV, transactio
 The live password-protected guest test used two isolated households at 390 and 1440 pixels. The private brunch appeared only for its invitee. Both households created and edited replies. Verified three response records and two contact answers and removed the temporary wedding. Auth navigation change 07466ce passed CI. Public name confirmed as Nupitals. Keep calendar UIDs stable for prior imports.
 
 76aba8c passed branding CI. Photo hardening adds migration 0009 to remove direct upload and update policies after rollout. Validate stored files through the new authenticated server function. Local suite covers JPEG conversion, metadata removal, oversized and disguised files. Existing private storage reads and deletes are unchanged.
+
+## December 19 security verification
+
+Photo release ab98f8d passed CI and reached Render. Applied 0009 and confirmed the private bucket retains only scoped read and delete policies for direct use. A temporary ordinary account completed sign-in, onboarding, private photo save, denial from admin, eight dashboard routes at mobile width and sign-out. Supabase authenticator enrollment and challenge returned aal2 and totp for that account. Production 0010 rejected the password-only fixture and allowed the verified admin fixture inside a rollback. Owner enrollment is private and pending. Local production checks passed 43 tests, build, typecheck, public smoke and auth navigation with a nonce CSP at two widths.

@@ -20,8 +20,8 @@ Source review of the application route inventory, auth and guest-facing server f
 | Medium | Personal invitation URLs could leak through referrers, and sensitive dynamic responses lacked explicit caching and framing protections. | Apply no-referrer, no-store, nosniff, frame denial and a restrictive permissions policy to server responses. |
 | Medium | Admin role RPC allowed arbitrary role lookups. Login silently fell back to couple dashboard when role check errored. | Self-only user role lookup, server role checks retained, and visible login retry on lookup failure. |
 | Medium | Billing API checkout may be subject to duplicate subscriptions if simultaneous requests race. | Billing remains disabled. Complete idempotency, webhook lifecycle tests and reconciliation before activating payments. |
-| Medium | Photo validation | Server verifies membership, file signature, type, 8 MiB size and 48 MP decode limit. Re-encodes still photos to WebP without EXIF. Apply 0009 after application rollout to close direct writes. Scheduled orphan reconciliation remains open. |
-| Medium | No enforced MFA for platform admins, no restrictive CSP, and no automated end-to-end authorization test across two real accounts. | Backlog. |
+| Medium | Photo validation | Server verifies membership, file signature, type, 8 MiB size and 48 MP decode limit. Re-encodes still photos to WebP without EXIF. Migration 0009 closed direct writes after rollout. Scheduled orphan reconciliation remains open. |
+| Medium | Admin authorization and script policy | Admin loaders, server functions and site creation require TOTP verification. SSR issues per-request nonces. Complete independent administrator browser enrollment and recovery testing. |
 | Low | Marketing claims and auth button imply Google login and outbound messaging that require provider setup. | Configure Google OAuth and branded SMTP, verify delivery, and align copy with enabled capabilities. |
 | Low | Brand consistency | Nupitals confirmed and applied to all public and account pages. Legacy calendar UIDs remain stable. |
 

@@ -19,6 +19,13 @@ begin
   exception when others then if sqlerrm <> 'admin_required' then raise; end if; end;
   insert into public.user_roles(user_id,role) values(actor,'admin');
   set local role authenticated;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'aal','aal1')::text,true);
+  begin
+    perform public.admin_create_site(mail,customer::text,'A','B','','',false);
+    raise exception 'admin without authenticator created site';
+  exception when others then if sqlerrm <> 'authenticator_required' then raise; end if; end;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'aal','aal2',
+    'amr',jsonb_build_array(jsonb_build_object('method','totp')))::text,true);
   wid:=public.admin_create_site(mail,customer::text,'A','B','','',true);
   if exists(select from public.weddings where id=wid) then raise exception 'admin has tenant access'; end if;
   reset role;

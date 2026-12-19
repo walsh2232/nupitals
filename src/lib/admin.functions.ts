@@ -4,14 +4,15 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/session";
 import type { Database } from "@/integrations/supabase/types";
-import { canRevokeAdmin } from "./admin-rules";
+import { adminSessionVerified, canRevokeAdmin } from "./admin-rules";
 import { isPremiumStatus } from "./billing-rules";
 import { isValidSlug, todayIso } from "./wedding-rules";
 
-type AuthContext = { userId: string; supabase: SupabaseClient<Database> };
+type AuthContext = { claims: { aal?: string; amr?: unknown }; userId: string; supabase: SupabaseClient<Database> };
 type CountQuery = PromiseLike<{ count: number | null; error: { message: string } | null }>;
 
 async function requireAdmin(context: AuthContext) {
+  if (!adminSessionVerified(context.claims)) throw new Error("Authenticator verification required");
   const { data, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   if (error || data !== true) throw new Error("Admin access required");
 }
@@ -86,7 +87,7 @@ export const getAdminAccess = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (error) throw new Error("Unable to determine account access.");
-    return { isAdmin: data === true };
+    return { isAdmin: data === true, verified: data === true && adminSessionVerified(context.claims) };
   });
 
 export const getAdminOverview = createServerFn({ method: "POST" })
