@@ -52,3 +52,9 @@ The live password-protected guest test used two isolated households at 390 and 1
 ## December 19 security verification
 
 Photo release ab98f8d passed CI and reached Render. Applied 0009 and confirmed the private bucket retains only scoped read and delete policies for direct use. A temporary ordinary account completed sign-in, onboarding, private photo save, denial from admin, eight dashboard routes at mobile width and sign-out. Supabase authenticator enrollment and challenge returned aal2 and totp for that account. Production 0010 rejected the password-only fixture and allowed the verified admin fixture inside a rollback. Owner enrollment is private and pending. Local production checks passed 43 tests, build, typecheck, public smoke and auth navigation with a nonce CSP at two widths.
+
+## Free launch
+
+Admin MFA and CSP c6f28d7 passed CI and went live. Ordinary customer tests also confirmed registry persistence, optional mailing address questions and cross-tenant denial of private photo reads.
+
+The user retired paid tiers. All nine designs, seating and optional branding are available to all couples. Prepared invitations include printable household QR cards. Migration 0011 requires an empty plan history and keeps membership checks. Apply after the app release. Verified locally with 40 tests, build, typecheck, smoke and clean dependency audit. The retired billing tests were removed. See docs/joy.md for product gaps.

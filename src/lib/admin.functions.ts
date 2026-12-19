@@ -5,7 +5,6 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/session";
 import type { Database } from "@/integrations/supabase/types";
 import { adminSessionVerified, canRevokeAdmin } from "./admin-rules";
-import { isPremiumStatus } from "./billing-rules";
 import { isValidSlug, todayIso } from "./wedding-rules";
 
 type AuthContext = { claims: { aal?: string; amr?: unknown }; userId: string; supabase: SupabaseClient<Database> };
@@ -168,7 +167,7 @@ export const getAdminWedding = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const { supabaseAdmin: admin } = await import("@/integrations/supabase/admin.server");
-    const [weddingResult, guests, households, respondedHouseholds, responses, attending, members, eventsResult, messagesResult, planResult] = await Promise.all([
+    const [weddingResult, guests, households, respondedHouseholds, responses, attending, members, eventsResult, messagesResult] = await Promise.all([
       admin.from("weddings").select(weddingPreviewSelect).eq("id", data.weddingId).maybeSingle(),
       exactCount(admin.from("guests").select("id", { count: "exact", head: true }).eq("wedding_id", data.weddingId)),
       exactCount(admin.from("households").select("id", { count: "exact", head: true }).eq("wedding_id", data.weddingId)),
@@ -178,7 +177,6 @@ export const getAdminWedding = createServerFn({ method: "POST" })
       exactCount(admin.from("wedding_members").select("wedding_id", { count: "exact", head: true }).eq("wedding_id", data.weddingId)),
       admin.from("events").select("id,name,starts_at,venue,address,description").eq("wedding_id", data.weddingId).order("position").limit(30),
       admin.from("messages").select("id,wedding_id,kind,subject,body,audience,created_at,message_recipients(count)").eq("wedding_id", data.weddingId).order("created_at", { ascending: false }).limit(8),
-      admin.from("wedding_plans").select("status,source").eq("wedding_id", data.weddingId).maybeSingle(),
     ]);
     if (weddingResult.error) throw new Error(weddingResult.error.message);
     if (!weddingResult.data) return { status: "not_found" as const };
@@ -188,7 +186,6 @@ export const getAdminWedding = createServerFn({ method: "POST" })
       status: "ok" as const,
       wedding: weddingSummary(weddingResult.data as unknown as WeddingQueryRow),
       stats: { guests, households, respondedHouseholds, responses, attending, members },
-      plan: { premium: isPremiumStatus(planResult.data?.status), paid: planResult.data?.source === "purchase" && isPremiumStatus(planResult.data.status) },
       events: eventsResult.data ?? [],
       messages: ((messagesResult.data ?? []) as unknown as MessageQueryRow[]).map(messageSummary),
     };
@@ -208,26 +205,6 @@ export const setAdminWeddingState = createServerFn({ method: "POST" })
     const { supabaseAdmin: admin } = await import("@/integrations/supabase/admin.server");
     const { error } = await admin.from("weddings").update(patch).eq("id", data.weddingId);
     if (error) throw new Error(error.message);
-    return { ok: true as const };
-  });
-
-/** Gives or removes complimentary Premium. A Premium the couple pays for is never changed from here. */
-export const setAdminPremium = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ weddingId: z.string().uuid(), premium: z.boolean() }).parse(input))
-  .handler(async ({ data, context }) => {
-    await requireAdmin(context);
-    const { supabaseAdmin: admin } = await import("@/integrations/supabase/admin.server");
-    const { data: row, error: readError } = await admin.from("wedding_plans").select("status,source").eq("wedding_id", data.weddingId).maybeSingle();
-    if (readError) throw new Error(readError.message);
-    if (row?.source === "purchase" && isPremiumStatus(row.status)) return { ok: false as const };
-    if (data.premium) {
-      const { error } = await admin.from("wedding_plans").upsert({ wedding_id: data.weddingId, source: "gift", status: "active", provider_ref: null, updated_at: new Date().toISOString() }, { onConflict: "wedding_id" });
-      if (error) throw new Error(error.message);
-    } else {
-      const { error } = await admin.from("wedding_plans").delete().eq("wedding_id", data.weddingId).eq("source", "gift");
-      if (error) throw new Error(error.message);
-    }
     return { ok: true as const };
   });
 

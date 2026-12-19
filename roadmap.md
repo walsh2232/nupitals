@@ -31,19 +31,17 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 - [ ] Review public Git history for credentials; establish monitoring, backups/restore drills, incident response, privacy retention and deletion procedures.
 - [x] Apply the confirmed Nupitals brand to guest, customer and admin pages.
 
-## P2 — enhancements and commercialization
+## P2 — free planning tools and growth
 
 - [ ] Configure and test Google OAuth; align login UI with enabled providers.
 - [ ] Guest invitation/update email sending only after verified sender setup (copyable personal links work today).
 - [ ] Verify and polish calendar/map links, RSVP reply progress, dietary summary and follow-up lists.
-- [ ] Finish premium feature acceptance: premium designs, remove guest-site branding, seating, pricing/upgrade and admin plan controls; code exists, production workflow not fully verified.
-- [ ] Enable Revolut checkout only after configured merchant credentials, sandbox testing, idempotency/concurrency, verified webhooks, subscription lifecycle and reconciliation.
-- [ ] Confirm commercial pricing (existing proposed $9/month), hosting capacity and operating readiness.
+- [ ] Confirm hosting capacity and operating readiness.
 
 ## Implemented baseline
 
 - [x] Marketing, signup/sign-in/reset UI, onboarding and couple dashboard.
-- [x] Shared wedding site and editor: six free designs, colors/fonts/photos, privacy, cover layouts and optional countdown.
+- [x] Shared wedding site and editor: nine free designs, colors/fonts/photos, privacy, cover layouts and optional countdown.
 - [x] Guests, households, plus-ones/children, events and CSV import/export.
 - [x] RSVP UI: meals, dietary needs, custom questions, deadlines and totals.
 - [x] Save-the-date/invitations/updates with copyable personal links.
@@ -52,3 +50,9 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 - [x] Automated tests, type checking, production build and public-route smoke tests.
 
 Use P0 first; batch related P1 work where safe. Keep this file current as features are accepted; record blockers instead of marking incomplete work complete.
+
+## Free product decision — December 19
+
+- [x] Remove checkout, upgrade prompts, subscription states and administrator plan controls.
+- [x] Include all designs, household seating, removable branding and printable QR invitations.
+- [x] Explain the free offer and compare invitation options with Joy on /pricing.

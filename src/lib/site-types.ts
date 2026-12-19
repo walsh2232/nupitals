@@ -38,6 +38,7 @@ export interface PageContent {
   intro: string;
   coverLayout: CoverLayoutChoice;
   showCountdown: boolean;
+  showBranding: boolean;
   registries: { name: string; url: string; note: string }[];
   hotels: Hotel[];
   members: PartyMember[];
@@ -62,6 +63,7 @@ export function parseContent(raw: unknown): PageContent {
     intro: str(c["intro"]),
     coverLayout: c["coverLayout"] === "overlay" || c["coverLayout"] === "split" || c["coverLayout"] === "stacked" ? c["coverLayout"] : "theme",
     showCountdown: c["showCountdown"] !== false,
+    showBranding: c["showBranding"] === true,
     registries: list(c["registries"]).map((r) => ({ name: str(r["name"]), url: str(r["url"]), note: str(r["note"]) })),
     hotels: list(c["hotels"]).map((h) => ({ name: str(h["name"]), address: str(h["address"]), url: str(h["url"]), note: str(h["note"]) })),
     members: list(c["members"]).map((m) => ({ name: str(m["name"]), role: str(m["role"]), bio: str(m["bio"]) })),
@@ -102,7 +104,6 @@ export interface SiteData {
   heroImageUrl: string | null;
   coverLayout: CoverLayout | null;
   showCountdown: boolean;
-  /** Free sites carry a small "Made with Nupitals" line; Premium removes it. */
   showBranding: boolean;
   rsvpDeadline: string | null;
   pages: SitePage[];

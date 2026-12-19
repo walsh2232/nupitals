@@ -145,17 +145,9 @@ describe("wedding photos", () => {
   });
 });
 
-import { calendarStamp, declinedGuestIds, effectiveTheme, eventCalendar, seatingSummary } from "@/lib/wedding-rules";
+import { calendarStamp, declinedGuestIds, eventCalendar, seatingSummary } from "@/lib/wedding-rules";
 
-describe("plans, calendar and seating", () => {
-  const themes: { id: string; premium?: true }[] = [{ id: "garden" }, { id: "noir", premium: true }];
-
-  it("shows a Premium design only when the wedding has Premium", () => {
-    expect(effectiveTheme("noir", true, themes)).toBe("noir");
-    expect(effectiveTheme("noir", false, themes)).toBe("garden");
-    expect(effectiveTheme("garden", false, themes)).toBe("garden");
-    expect(effectiveTheme("unknown", true, themes)).toBe("garden");
-  });
+describe("calendar and seating", () => {
 
   it("keeps the venue's clock time in calendar links", () => {
     expect(calendarStamp("2027-06-12T16:30:00Z")).toBe("20270612T163000");

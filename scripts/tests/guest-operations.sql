@@ -39,6 +39,19 @@ begin
   insert into public.households(wedding_id,name) values(wid,'Household') returning id,rsvp_token into hid,tok;
   insert into public.guests(wedding_id,household_id,first_name) values(wid,hid,'Guest') returning id into gid;
   select id into strict eid from public.events where wedding_id=wid;
+  perform set_config('request.jwt.claim.sub',customer::text,true);
+  set local role authenticated;
+  insert into public.seating_tables(wedding_id,name) values(wid,'Family') returning id into other;
+  insert into public.seat_assignments(wedding_id,table_id,guest_id) values(wid,other,gid);
+  update public.seating_tables set capacity=9 where id=other;
+  if not found then raise exception 'member cannot edit seating'; end if;
+  perform set_config('request.jwt.claim.sub',actor::text,true);
+  if exists(select from public.seat_assignments where table_id=other) then raise exception 'foreign seating visible'; end if;
+  begin
+    insert into public.seating_tables(wedding_id,name) values(wid,'Denied');
+    raise exception 'foreign seating write';
+  exception when insufficient_privilege then null; end;
+  reset role;
   set local role service_role;
   payload:=jsonb_build_object('rows',jsonb_build_array(jsonb_build_object('event_id',eid,'guest_id',gid,'response','attending')),
     'guests','[]'::jsonb,'answers','[]'::jsonb,'note','accepted');

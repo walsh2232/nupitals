@@ -11,12 +11,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { usePremium, useWedding, weddingQuery } from "@/hooks/use-wedding";
+import { useWedding, weddingQuery } from "@/hooks/use-wedding";
 import { guestDataQuery, pagesQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { signPhotoPaths, uploadPhoto } from "@/lib/photos";
 import { validRegistry, contentForSave, isPageType, parseContent, type PageContent, type PageType, type SiteData } from "@/lib/site-types";
-import { ACCENTS, FONT_PAIRS, THEMES, getTheme } from "@/lib/themes";
+import { ACCENTS, FONT_PAIRS, THEMES } from "@/lib/themes";
 
 export const Route = createFileRoute("/_authenticated/dashboard/website")({
   head: () => ({ meta: [
@@ -50,7 +50,6 @@ const COVER_LAYOUTS: { id: PageContent["coverLayout"]; name: string }[] = [
 function WebsiteEditor() {
   const wedding = useWedding();
   const queryClient = useQueryClient();
-  const premium = usePremium(wedding.id);
   const { data: pageRows } = useSuspenseQuery(pagesQuery(wedding.id));
   const { data: guestData } = useSuspenseQuery(guestDataQuery(wedding.id));
 
@@ -121,15 +120,10 @@ function WebsiteEditor() {
     }
   }
 
-  const lockedDesign = !premium && getTheme(theme).premium === true;
 
   async function save() {
     if (pages.find((p) => p.type === "home")?.content.registries.some((r) => !validRegistry(r))) {
       toast.error("Give each registry on Home a name and an https:// link, or remove it.");
-      return;
-    }
-    if (lockedDesign) {
-      toast.error(`${getTheme(theme).name} is a Premium design. Upgrade or pick another design to save.`);
       return;
     }
     setSaving(true);
@@ -175,14 +169,14 @@ function WebsiteEditor() {
       heroImageUrl: hero ? (urls[hero] ?? null) : null,
       coverLayout: homeContent && homeContent.coverLayout !== "theme" ? homeContent.coverLayout : null,
       showCountdown: homeContent?.showCountdown ?? true,
-      showBranding: !premium,
+      showBranding: homeContent?.showBranding ?? false,
       rsvpDeadline: wedding.rsvp_deadline,
       pages: pages
         .filter((p) => p.visible)
         .map((p) => ({ type: p.type, title: p.title, content: { ...p.content, photos: p.content.photos.map((ph) => ({ ...ph, url: urls[ph.path] ?? "" })).filter((ph) => ph.url) } })),
       events: guestData.events.filter((e) => e.invite_all).map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
     };
-  }, [wedding, theme, accent, fontPair, hero, urls, pages, guestData.events, premium]);
+  }, [wedding, theme, accent, fontPair, hero, urls, pages, guestData.events]);
 
   const previewPage: PageType = site.pages.some((p) => p.type === selected) ? selected : "home";
   const renderLink: RenderLink = (type, label, className) => (
@@ -238,20 +232,10 @@ function WebsiteEditor() {
                   </span>
                   <span className="mt-1.5 flex items-center justify-between gap-1 text-sm font-medium">
                     {t.name}
-                    {t.premium ? <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-normal tracking-wide uppercase text-muted-foreground">Premium</span> : null}
                   </span>
                 </button>
               ))}
             </div>
-            {lockedDesign ? (
-              <p className="mt-3 rounded-md border bg-secondary/60 p-3 text-sm" role="status">
-                {getTheme(theme).name} is a Premium design. Preview it here as long as you like;{" "}
-                <Link to="/dashboard/premium" className="text-primary underline underline-offset-4">
-                  upgrade to use it
-                </Link>
-                .
-              </p>
-            ) : null}
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="accent">Color</Label>
@@ -350,6 +334,10 @@ function WebsiteEditor() {
                     <Label htmlFor="welcome">Welcome message</Label>
                     <Textarea id="welcome" rows={4} value={page.content.welcome} onChange={(e) => patchContent({ welcome: e.target.value })} />
                   </div>
+                  <label className="flex items-center justify-between gap-4 text-sm">
+                    Show “Made with Nupitals” in the footer
+                    <Switch checked={page.content.showBranding} onCheckedChange={(showBranding) => patchContent({ showBranding })} />
+                  </label>
                   <h3 className="font-medium">Gift registries</h3>
                   <ListEditor
                     id="registry"

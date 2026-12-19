@@ -21,7 +21,7 @@ export function SiteHeader() {
             <Link to="/designs">Designs</Link>
           </Button>
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-            <Link to="/pricing">Pricing</Link>
+            <Link to="/pricing">What’s free</Link>
           </Button>
           {signedIn ? (
             <Button asChild size="sm">
@@ -55,7 +55,7 @@ export function SiteFooter() {
             Designs
           </Link>
           <Link to="/pricing" className="hover:text-foreground">
-            Pricing
+            What’s free
           </Link>
           <Link to="/auth" className="hover:text-foreground">
             Sign in

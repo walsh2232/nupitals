@@ -2,9 +2,8 @@
 // function here checks publication, the guest password and household ownership itself.
 import { supabaseAdmin } from "@/integrations/supabase/admin.server";
 import { isPageType, parseContent, type RsvpParty, type SiteData } from "./site-types";
-import { isPremiumStatus } from "./billing-rules";
-import { THEMES } from "./themes";
-import { effectiveTheme, hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, todayIso } from "./wedding-rules";
+import { getTheme } from "./themes";
+import { hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, todayIso } from "./wedding-rules";
 
 const BUCKET = "wedding-photos";
 
@@ -48,11 +47,6 @@ async function getPublishedWedding(slug: string) {
   return data;
 }
 
-async function hasPremium(weddingId: string): Promise<boolean> {
-  const { data } = await supabaseAdmin.from("wedding_plans").select("status").eq("wedding_id", weddingId).maybeSingle();
-  return isPremiumStatus(data?.status);
-}
-
 async function passwordOk(wedding: { id: string; privacy: string; guest_password_hash: string | null }, password: string | undefined) {
   if (wedding.privacy !== "password") return true;
   if (!password || !wedding.guest_password_hash) return false;
@@ -74,8 +68,7 @@ export type PublicSiteResult =
 export async function loadPublicSite(slug: string, password: string | undefined): Promise<PublicSiteResult> {
   const wedding = await getPublishedWedding(slug);
   if (!wedding) return { status: "not_found" };
-  const premium = await hasPremium(wedding.id);
-  const theme = effectiveTheme(wedding.theme, premium, THEMES);
+  const theme = getTheme(wedding.theme).id;
   if (!(await passwordOk(wedding, password))) {
     return {
       status: "locked",
@@ -114,7 +107,7 @@ export async function loadPublicSite(slug: string, password: string | undefined)
       heroImageUrl: wedding.hero_image_url ? (signed.get(wedding.hero_image_url) ?? null) : null,
       coverLayout: homeContent && homeContent.coverLayout !== "theme" ? homeContent.coverLayout : null,
       showCountdown: homeContent?.showCountdown ?? true,
-      showBranding: !premium,
+      showBranding: homeContent?.showBranding ?? false,
       rsvpDeadline: wedding.rsvp_deadline,
       pages: parsed,
       events: (events ?? []).map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),

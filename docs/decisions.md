@@ -13,7 +13,7 @@ Short decision log; update when an architectural choice changes. Dates are sessi
 | ADR-007 | Unified login and server-enforced platform roles | One authentication system; admin/customer routing is UX, server endpoints enforce role. Protect master owner from staff revocation in private schema; verified accounts for new grants. |
 | ADR-008 | Append-only DB migrations and explicit production application | Drizzle journal tracks applied SQL; bootstrap is fresh-project-only. Deploying app code does not apply DB schema. |
 | ADR-009 | Copyable guest links until email infrastructure ready | Avoid falsely promising delivery; configure authenticated SMTP and branded Auth templates separately before enabling emails. |
-| ADR-010 | Billing disabled until production readiness | Keep proposed premium features separate from checkout activation; sandbox, idempotency, webhook verification and reconciliation are prerequisites. |
+| ADR-010 | All features free | Removed paid tiers and checkout. Keep all designs, QR cards, branding controls and seating open to every couple. |
 | ADR-011 | GitHub as project memory | AGENTS.md holds stable constraints; roadmap tracks tasks, architecture maps files, deployment is runbook, audit tracks risks, status records checkpoints. New sessions should read only relevant sections and avoid reconstructing context. |
 
 All decisions above reflect the December 2026 migration and launch review. Revisit only when requirements or evidence change, documenting the replacement and migration implications.

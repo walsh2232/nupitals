@@ -278,15 +278,6 @@ export function isWeddingPhotoPath(weddingId: string, path: string): boolean {
   return file.length > 0 && !file.includes("/") && file !== "." && file !== "..";
 }
 
-// ---- Plans ----
-
-/** The design guests see: a Premium design falls back to the first free one without Premium. */
-export function effectiveTheme(themeId: string, premium: boolean, themes: { id: string; premium?: true }[]): string {
-  const theme = themes.find((t) => t.id === themeId);
-  if (!theme) return themes.find((t) => !t.premium)?.id ?? themeId;
-  if (theme.premium && !premium) return themes.find((t) => !t.premium)?.id ?? themeId;
-  return theme.id;
-}
 
 // ---- Calendar ----
 

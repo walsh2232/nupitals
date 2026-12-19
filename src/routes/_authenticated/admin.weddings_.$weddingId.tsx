@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { setAdminPremium, setAdminWeddingState } from "@/lib/admin.functions";
+import { setAdminWeddingState } from "@/lib/admin.functions";
 import { adminOverviewQuery, adminWeddingQuery } from "@/lib/admin-queries";
 import { formatEventTime, formatWeddingDate } from "@/lib/site-types";
 
@@ -66,17 +66,6 @@ function AdminWeddingDetail() {
     finally { setBusy(false); }
   }
 
-  async function setPremium(premium: boolean) {
-    setBusy(true);
-    try {
-      const result = await setAdminPremium({ data: { weddingId, premium } });
-      await queryClient.invalidateQueries({ queryKey: adminWeddingQuery(weddingId).queryKey });
-      if (result.ok) toast.success(premium ? "Premium is on for this wedding" : "Premium is removed");
-      else toast.error("This couple pays for Premium, so it can't be changed here.");
-    } catch { toast.error("We couldn't change Premium. Please try again."); }
-    finally { setBusy(false); }
-  }
-
   return (
     <div className="space-y-6">
       <Link to="/admin/weddings" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> All wedding sites</Link>
@@ -108,7 +97,6 @@ function AdminWeddingDetail() {
 
         <aside className="space-y-6">
           <section className="rounded-lg border bg-card p-5"><h2 className="text-2xl">Site controls</h2><label className="mt-5 flex items-center justify-between gap-4"><span><span className="block text-sm font-medium">Published</span><span className="block text-xs text-muted-foreground">Visible to invited guests</span></span><Switch checked={wedding.published} disabled={busy} onCheckedChange={(published) => void update({ published })} aria-label="Published" /></label><div className="mt-5 space-y-1"><Label htmlFor="admin-privacy">Privacy</Label><select id="admin-privacy" disabled={busy} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={wedding.privacy} onChange={(event) => void update({ privacy: event.target.value as "public" | "hidden" | "password" })}><option value="public">Public</option><option value="hidden">Hidden from search engines</option><option value="password" disabled={wedding.privacy !== "password"}>Guest password</option></select><p className="text-xs text-muted-foreground">A guest password can only be set or changed by the couple.</p></div></section>
-          <section className="rounded-lg border bg-card p-5"><h2 className="text-2xl">Premium</h2><label className="mt-5 flex items-center justify-between gap-4"><span><span className="block text-sm font-medium">{data.plan.paid ? "Paid by the couple" : data.plan.premium ? "Given by Nupitals" : "Free plan"}</span><span className="block text-xs text-muted-foreground">Premium designs, no Nupitals line and the seating chart</span></span><Switch checked={data.plan.premium} disabled={busy || data.plan.paid} onCheckedChange={(premium) => void setPremium(premium)} aria-label="Premium" /></label></section>
           <section className="rounded-lg border bg-card p-5"><h2 className="text-2xl">Wedding details</h2><dl className="mt-4 space-y-4 text-sm"><div><dt className="text-muted-foreground">Date</dt><dd className="mt-1">{formatWeddingDate(wedding.weddingDate)}</dd></div><div><dt className="text-muted-foreground">Location</dt><dd className="mt-1">{wedding.location || "Not set"}</dd></div><div><dt className="text-muted-foreground">Design</dt><dd className="mt-1 capitalize">{wedding.theme}</dd></div><div><dt className="text-muted-foreground">RSVP deadline</dt><dd className="mt-1">{formatWeddingDate(wedding.rsvpDeadline)}</dd></div></dl></section>
           <section className="rounded-lg border bg-card p-5"><Users className="size-5 text-primary" /><h2 className="mt-3 text-2xl">Couple access</h2><p className="mt-1 text-sm text-muted-foreground">{stats.members} {stats.members === 1 ? "account manages" : "accounts manage"} this wedding. Their private guest names, contact details and replies remain in their own dashboard.</p></section>
         </aside>

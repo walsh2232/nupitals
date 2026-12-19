@@ -40,7 +40,6 @@ const NAV = [
   { to: "/dashboard/seating", label: "Seating", exact: false },
   { to: "/dashboard/messages", label: "Invites", exact: false },
   { to: "/dashboard/settings", label: "Settings", exact: false },
-  { to: "/dashboard/premium", label: "Premium", exact: false },
 ] as const;
 
 function DashboardLayout() {

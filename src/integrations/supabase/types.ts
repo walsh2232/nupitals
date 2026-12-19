@@ -660,48 +660,6 @@ export type Database = {
           },
         ]
       }
-      wedding_plans: {
-        Row: {
-          created_at: string
-          plan: string
-          provider_customer_id: string | null
-          provider_ref: string | null
-          source: string
-          status: string
-          updated_at: string
-          wedding_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          plan?: string
-          provider_customer_id?: string | null
-          provider_ref?: string | null
-          source?: string
-          status?: string
-          updated_at?: string
-          wedding_id: string
-        }
-        Update: {
-          created_at?: string
-          plan?: string
-          provider_customer_id?: string | null
-          provider_ref?: string | null
-          source?: string
-          status?: string
-          updated_at?: string
-          wedding_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "wedding_plans_wedding_id_fkey"
-            columns: ["wedding_id"]
-            isOneToOne: true
-            referencedRelation: "weddings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       weddings: {
         Row: {
           accent: string
@@ -799,7 +757,6 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_premium: { Args: { _wedding_id: string }; Returns: boolean }
       is_wedding_member: { Args: { _wedding_id: string }; Returns: boolean }
       save_household_reply: {
         Args: { invitation: string; payload: Json; site_id: string }
@@ -940,4 +897,3 @@ export const Constants = {
     },
   },
 } as const
-

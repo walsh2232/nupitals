@@ -1,7 +1,6 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/browser";
-import { isPremiumStatus } from "@/lib/billing-rules";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type Wedding = Tables<"weddings">;
@@ -25,19 +24,4 @@ export function useWedding(): Wedding {
   const { data } = useSuspenseQuery(weddingQuery);
   if (!data) throw new Error("No wedding found for this account");
   return data;
-}
-
-/** Whether the wedding has Premium. Couples can read this but only a payment or an admin changes it. */
-export const premiumQuery = (weddingId: string) =>
-  queryOptions({
-    queryKey: ["wedding-plan", weddingId],
-    queryFn: async (): Promise<boolean> => {
-      const { data, error } = await supabase.from("wedding_plans").select("status").eq("wedding_id", weddingId).maybeSingle();
-      if (error) throw error;
-      return isPremiumStatus(data?.status);
-    },
-  });
-
-export function usePremium(weddingId: string): boolean {
-  return useSuspenseQuery(premiumQuery(weddingId)).data;
 }

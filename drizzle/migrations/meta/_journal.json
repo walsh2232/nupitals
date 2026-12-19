@@ -78,6 +78,13 @@
       "when": 1797722100000,
       "tag": "0010_admin_authenticator",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797722500000,
+      "tag": "0011_free_for_everyone",
+      "breakpoints": true
     }
   ]
 }

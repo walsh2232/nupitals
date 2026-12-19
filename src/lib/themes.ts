@@ -6,8 +6,6 @@ export interface WeddingTheme {
   name: string;
   description: string;
   cover: CoverLayout;
-  /** Premium designs are only shown to guests when the wedding has Premium. */
-  premium?: true;
   vars: {
     bg: string;
     fg: string;
@@ -133,7 +131,6 @@ export const THEMES: WeddingTheme[] = [
     name: "Emerald",
     description: "Velvet green with antique gold. Lush and formal.",
     cover: "overlay",
-    premium: true,
     vars: {
       bg: "oklch(0.24 0.045 165)",
       fg: "oklch(0.95 0.02 90)",
@@ -151,7 +148,6 @@ export const THEMES: WeddingTheme[] = [
     name: "Noir",
     description: "Soft black with champagne. Modern city glamour.",
     cover: "split",
-    premium: true,
     vars: {
       bg: "oklch(0.17 0.005 60)",
       fg: "oklch(0.94 0.012 80)",
@@ -169,7 +165,6 @@ export const THEMES: WeddingTheme[] = [
     name: "Lavender",
     description: "Pale lilac with deep plum. Dreamy and fresh.",
     cover: "stacked",
-    premium: true,
     vars: {
       bg: "oklch(0.97 0.015 305)",
       fg: "oklch(0.29 0.07 315)",

@@ -1,3 +1,4 @@
+import { InvitationCard } from "@/components/InvitationCard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
@@ -93,10 +94,11 @@ function MessagesPage() {
     }
   }
 
-  function copyText(householdId: string, message: { subject: string; body: string }) {
+  async function copyText(householdId: string, message: { subject: string; body: string }) {
     const h = data.households.find((x) => x.id === householdId);
     if (!h) return;
-    void navigator.clipboard.writeText(`${message.subject}\n\n${message.body}\n\nRSVP: ${linkFor(h.rsvp_token)}`);
+    try { await navigator.clipboard.writeText(`${message.subject}\n\n${message.body}\n\nRSVP: ${linkFor(h.rsvp_token)}`);
+    } catch { toast.error("Copy failed. Open the QR card to share it."); return; }
     toast.success(`Message for ${h.name} copied`);
   }
 
@@ -105,7 +107,7 @@ function MessagesPage() {
       <div>
         <h1 className="text-4xl">Invites and messages</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Write a save the date, invitation or update. Each household gets a personal link that opens their own RSVP. Sending by email isn't switched on yet, so for now copy each message and send it yourself.
+          Write a save the date, invitation or update. Each household gets a personal link that opens their own RSVP. Copy a message, share a link or print a personal QR card for each household.
         </p>
       </div>
 
@@ -183,16 +185,19 @@ function MessagesPage() {
                       const h = data.households.find((x) => x.id === r.household_id);
                       if (!h) return null;
                       return (
-                        <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm">
+                        <li key={r.id} className="grid sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm">
                           <span className="min-w-0">
                             <span className="block truncate">{h.name}</span>
                             <span className="block truncate text-xs text-muted-foreground">
                               {r.email ?? "No email on file"} · {h.responded_at ? "Replied" : h.link_opened_at ? "Opened" : "Not opened"}
                             </span>
                           </span>
+                          <div className="flex flex-wrap gap-2">
+                            <InvitationCard household={h.name} url={linkFor(h.rsvp_token)} heading={KINDS.find((k) => k.id === m.kind)?.heading ?? "Invitation"} subject={m.subject} body={m.body} />
                           <Button variant="outline" size="sm" onClick={() => copyText(h.id, m)}>
                             <Copy aria-hidden="true" /> Copy message
                           </Button>
+                          </div>
                         </li>
                       );
                     })}

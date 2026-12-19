@@ -16,7 +16,7 @@ Wedding website and planning SaaS: couples build a wedding site, manage guests a
 | [Security audit](docs/security-audit.md) | Security findings and acceptance gates |
 | [Decisions](docs/decisions.md) | Rationale for architectural choices |
 
-For a new development session, read AGENTS.md, status and the relevant roadmap section; consult other documents only where useful. The historical [product brief](docs/product-brief.md) describes original scope, not current implementation status. See [billing plan](docs/revolut-payments.md) for later payment activation.
+For a new development session, read AGENTS.md, status and the relevant roadmap section; consult other documents only where useful. The historical [product brief](docs/product-brief.md) describes original scope, not current implementation status. All website designs, invitations and seating tools are free.
 
 ## Local development
 

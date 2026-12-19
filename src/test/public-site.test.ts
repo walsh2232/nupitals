@@ -9,8 +9,8 @@ vi.mock("@/integrations/supabase/admin.server", () => ({ supabaseAdmin: { from: 
 function stubReads(wedding: { id: string; privacy: string; guest_password_hash: string | null } | null, pages: unknown[][] = []) {
   vi.mocked(supabaseAdmin.from).mockImplementation(((table: string) => {
     const chain = () => vi.fn().mockReturnThis();
-    if (table === "weddings" || table === "wedding_plans") {
-      const row = table === "weddings" ? wedding : null;
+    if (table === "weddings") {
+      const row = wedding;
       return { select: chain(), eq: chain(), maybeSingle: async () => ({ data: row, error: null }) };
     }
     if (table === "guests") {
