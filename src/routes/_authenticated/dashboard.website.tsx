@@ -128,13 +128,12 @@ function WebsiteEditor() {
     }
     setSaving(true);
     try {
-      const { error } = await supabase.from("weddings").update({ theme, accent, font_pair: fontPair, hero_image_url: hero }).eq("id", wedding.id);
+      const { error } = await supabase.rpc("save_site_design", {
+        site: wedding.id,
+        design: { theme, accent, font_pair: fontPair, hero_image_url: hero },
+        pages: pages.map((p, pos) => ({ id: p.id, title: p.title.trim() || p.type, visible: p.visible, pos, content: contentForSave(p.content) })),
+      });
       if (error) throw error;
-      const results = await Promise.all(
-        pages.map((p, i) => supabase.from("site_pages").update({ title: p.title.trim() || p.type, visible: p.visible, position: i, content: contentForSave(p.content) }).eq("id", p.id)),
-      );
-      const failed = results.find((r) => r.error);
-      if (failed?.error) throw failed.error;
       await Promise.all([queryClient.invalidateQueries({ queryKey: weddingQuery.queryKey }), queryClient.invalidateQueries({ queryKey: pagesQuery(wedding.id).queryKey })]);
       setDirty(false);
       toast.success("Your website is saved");

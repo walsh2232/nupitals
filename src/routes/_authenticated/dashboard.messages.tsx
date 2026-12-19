@@ -56,7 +56,7 @@ function MessagesPage() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const tags = [...new Set(data.guests.flatMap((g) => g.tags))].sort();
-  const recipients = selectAudience(audience, data.households, data.guests);
+  const recipients = selectAudience(audience, data.households, data.guests, data);
   const heading = KINDS.find((k) => k.id === kind)?.heading ?? "";
   const linkFor = (token: string) => `${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`;
 
@@ -74,19 +74,15 @@ function MessagesPage() {
     }
     setBusy(true);
     try {
-      const { data: message, error } = await supabase.from("messages").insert({ wedding_id: wedding.id, kind, subject: subject.trim(), body: body.trim(), audience }).select("id").single();
-      if (error) throw error;
-      const rows = recipients.map((household_id) => {
-        const email = data.guests.find((g) => g.household_id === household_id && g.email)?.email ?? null;
-        return { wedding_id: wedding.id, message_id: message.id, household_id, email, status: email ? "ready" : "no_email" };
+      const { data: messageId, error } = await supabase.rpc("prepare_household_messages", {
+        site: wedding.id,
+        draft: { kind, subject: subject.trim(), body: body.trim(), audience },
+        recipients,
       });
-      for (let i = 0; i < rows.length; i += 500) {
-        const { error: e2 } = await supabase.from("message_recipients").insert(rows.slice(i, i + 500));
-        if (e2) throw e2;
-      }
+      if (error) throw error;
       await queryClient.invalidateQueries({ queryKey: messagesQuery(wedding.id).queryKey });
-      setOpenId(message.id);
-      toast.success(`Prepared for ${rows.length} households. Copy each personal link below.`);
+      setOpenId(messageId);
+      toast.success(`Prepared for ${recipients.length} households. Copy each personal link below.`);
     } catch {
       toast.error("We couldn't prepare this message. Please try again.");
     } finally {
@@ -133,6 +129,13 @@ function MessagesPage() {
             <select id="msg-audience" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={audience} onChange={(e) => setAudience(e.target.value)}>
               <option value="all">All guests</option>
               <option value="pending">Guests who haven't replied</option>
+              {data.events.map((event) => (
+                <optgroup key={event.id} label={event.name}>
+                  <option value={"invited:" + event.id}>Invited to {event.name}</option>
+                  <option value={"attending:" + event.id}>Attending {event.name}</option>
+                  <option value={"waiting:" + event.id}>Awaiting reply for {event.name}</option>
+                </optgroup>
+              ))}
               {tags.map((t) => (
                 <option key={t} value={`tag:${t}`}>
                   Label: {t}

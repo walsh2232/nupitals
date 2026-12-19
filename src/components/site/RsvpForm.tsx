@@ -1,4 +1,4 @@
-import { contactQuestions, invitationToken } from "@/lib/wedding-rules";
+import { contactQuestions, invitationToken, showRsvpQuestion } from "@/lib/wedding-rules";
 import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -218,7 +218,7 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
               </div>
             );
           })}
-          {party.questions.map((q) => {
+          {party.questions.filter((q) => showRsvpQuestion(q.audience, Object.values(choices))).map((q) => {
             const field = contactQuestions.find((f) => f.prompt === q.prompt);
             const props = {
               id: "q-" + q.id, className: input, value: answers[q.id] ?? "",

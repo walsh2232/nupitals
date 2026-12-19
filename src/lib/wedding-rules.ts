@@ -177,6 +177,9 @@ export interface ImportedGuest {
   lastName: string;
   email: string | null;
   household: string;
+  householdKey: string;
+  isChild?: boolean;
+  isPlusOne?: boolean;
   tags: string[];
 }
 
@@ -185,6 +188,9 @@ const HEADER_ALIASES: Record<string, string[]> = {
   last: ["last name", "lastname", "last", "surname", "family name"],
   name: ["name", "full name", "guest", "guest name"],
   email: ["email", "e-mail", "email address"],
+  householdKey: ["household number"],
+  child: ["child", "is child"],
+  plus: ["plus-one", "plus one", "is plus one"],
   household: ["household", "party", "family", "group name", "invitation"],
   tags: ["tags", "tag", "label", "labels", "group", "side"],
 };
@@ -218,14 +224,21 @@ export function mapGuestCsv(text: string): ImportedGuest[] {
       firstName = parts[0] ?? "";
       lastName = parts.slice(1).join(" ");
     }
-    if (!firstName && !lastName) continue;
+    const isPlusOne = /^(1|yes|true|y)$/i.test(at(row, "plus"));
+    const isChild = /^(1|yes|true|y)$/i.test(at(row, "child"));
+    if (!firstName && !lastName && !(isPlusOne && at(row, "household"))) continue;
     const email = at(row, "email");
     const fullName = `${firstName} ${lastName}`.trim();
     out.push({
       firstName,
       lastName,
       email: email || null,
+      ...(isChild ? { isChild: true } : {}),
+      ...(isPlusOne ? { isPlusOne: true } : {}),
       household: at(row, "household") || fullName,
+      // A name alone must never combine two unrelated guests on one invitation.
+      householdKey: at(row, "householdKey") ? "number:" + at(row, "householdKey")
+        : at(row, "household") ? "group:" + at(row, "household") : "row:" + out.length,
       tags: at(row, "tags")
         .split(/[;|]/)
         .map((t) => t.trim())
@@ -249,15 +262,34 @@ export function toCsv(rows: (string | number | null | undefined)[][]): string {
 export function selectAudience(
   audience: string,
   households: { id: string; responded_at: string | null }[],
-  guests: { household_id: string; tags: string[] }[],
+  guests: { id?: string; household_id: string; tags: string[] }[],
+  schedule?: {
+    events: InviteEvent[];
+    invites: { event_id: string; guest_id: string }[];
+    responses: { event_id: string; guest_id: string; response: string }[];
+  },
 ): string[] {
+  if (audience === "all") return households.map((h) => h.id);
   if (audience === "pending") return households.filter((h) => !h.responded_at).map((h) => h.id);
   if (audience.startsWith("tag:")) {
     const tag = audience.slice(4).toLowerCase();
     const ids = new Set(guests.filter((g) => g.tags.some((t) => t.toLowerCase() === tag)).map((g) => g.household_id));
     return households.filter((h) => ids.has(h.id)).map((h) => h.id);
   }
-  return households.map((h) => h.id);
+  const [filter, eventId] = audience.split(":");
+  const event = schedule?.events.find((e) => e.id === eventId);
+  if (!schedule || !event) return [];
+  const invited = new Set(schedule.invites.filter((i) => i.event_id === eventId).map((i) => i.guest_id));
+  const responses = new Map(schedule.responses.filter((r) => r.event_id === eventId).map((r) => [r.guest_id, r.response]));
+  const selected = new Set<string>();
+  for (const guest of guests) {
+    if (!guest.id || (!event.invite_all && !invited.has(guest.id))) continue;
+    const reply = responses.get(guest.id);
+    if (filter === "invited" || (filter === "attending" && reply === "attending") || (filter === "waiting" && !reply)) {
+      selected.add(guest.household_id);
+    }
+  }
+  return households.filter((h) => selected.has(h.id)).map((h) => h.id);
 }
 
 /** Every invited guest replies to every event on their invitation, with no duplicate or foreign replies. */
@@ -438,4 +470,11 @@ export function contactSheet(
     return fields.some(Boolean) ? [[household.name, ...fields]] : [];
   });
   return { count: rows.length, csv: toCsv([["Household", ...columns.map((c) => c.label)], ...rows]) };
+}
+
+/** Questions are answered once per household, across all invited events. */
+export function showRsvpQuestion(audience: string, replies: { response: string | null }[]) {
+  if (audience === "all") return true;
+  if (audience === "attending") return replies.some((r) => r.response === "attending");
+  return audience === "declined" && replies.length > 0 && replies.every((r) => r.response === "declined");
 }

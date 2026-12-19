@@ -14,8 +14,9 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 - [x] Require a personal RSVP link, including a paste option. Verify end-to-end with separate households.
 - [x] Add durable rate limits and bound expensive public guest lookup/password operations.
 - [x] Make RSVP transactional with validation and retry tests.
-- [ ] Move dashboard bulk saves to transactions.
-- [ ] Test tenant isolation, admin server endpoints and private photo access with independent accounts.
+- [x] Save design and pages, household edits and imports, events and invitations, and prepared messages in transactions.
+- [x] Test tenant denial and photo isolation using separate database identities. Verify ordinary account admin redirect.
+- [ ] Complete a second independent signed-in account and administrator browser acceptance run.
 - [ ] Complete desktop/mobile end-to-end tests across all routes; add repeatable automated coverage.
 
 ## P1 — product and hardening

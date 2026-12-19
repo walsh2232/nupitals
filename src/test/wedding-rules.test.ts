@@ -93,14 +93,14 @@ describe("guest spreadsheet import", () => {
   it("maps first/last name columns, groups households and splits labels", () => {
     const csv = 'First Name,Last Name,Email,Household,Tags\nAnna,Müller,anna@example.com,The Müllers,family;bride\nBen,Müller,,The Müllers,family\n"Smith, Jr.",Cole,,,';
     expect(mapGuestCsv(csv)).toEqual([
-      { firstName: "Anna", lastName: "Müller", email: "anna@example.com", household: "The Müllers", tags: ["family", "bride"] },
-      { firstName: "Ben", lastName: "Müller", email: null, household: "The Müllers", tags: ["family"] },
-      { firstName: "Smith, Jr.", lastName: "Cole", email: null, household: "Smith, Jr. Cole", tags: [] },
+      { firstName: "Anna", lastName: "Müller", email: "anna@example.com", household: "The Müllers", householdKey: "group:The Müllers", tags: ["family", "bride"] },
+      { firstName: "Ben", lastName: "Müller", email: null, household: "The Müllers", householdKey: "group:The Müllers", tags: ["family"] },
+      { firstName: "Smith, Jr.", lastName: "Cole", email: null, household: "Smith, Jr. Cole", householdKey: "row:2", tags: [] },
     ]);
   });
   it("splits a single Name column and skips blank rows", () => {
     expect(mapGuestCsv("Name,Email\nMaria de la Cruz,m@example.com\n,\n")).toEqual([
-      { firstName: "Maria", lastName: "de la Cruz", email: "m@example.com", household: "Maria de la Cruz", tags: [] },
+      { firstName: "Maria", lastName: "de la Cruz", email: "m@example.com", household: "Maria de la Cruz", householdKey: "row:0", tags: [] },
     ]);
   });
 });
@@ -232,4 +232,43 @@ it("exports one contact row per responding household without unrelated answers",
   expect(sheet.count).toBe(1);
   expect(sheet.csv).toContain("hello@example.org");
   expect(sheet.csv).not.toContain("private");
+});
+
+it("targets only invited households by event response, even for late additions", () => {
+  const households = ["a", "b", "c"].map(id => ({ id, responded_at: "2026-12-01" }));
+  const guests = ["a", "a", "b", "c"].map((household_id, i) => ({ id: String(i), household_id, tags: [] }));
+  const schedule = {
+    events: [{ id: "brunch", invite_all: false }],
+    invites: ["0", "1", "2"].map(guest_id => ({ guest_id, event_id: "brunch" })),
+    responses: ["0", "1", "3"].map(guest_id => ({ guest_id, event_id: "brunch", response: "attending" })),
+  };
+  const pick = (value: string) => selectAudience(value, households, guests, schedule);
+  expect(pick("invited:brunch")).toEqual(["a", "b"]);
+  expect(pick("attending:brunch")).toEqual(["a"]);
+  expect(pick("waiting:brunch")).toEqual(["b"]);
+  expect(pick("waiting:removed")).toEqual([]);
+});
+
+it("restores children and unnamed plus-ones from a guest export", () => {
+  const rows = mapGuestCsv("First name,Household,Child,Plus-one\nAlex,Family,yes,\n,Family,,yes");
+  expect(rows).toMatchObject([{ firstName: "Alex", isChild: true }, { firstName: "", isPlusOne: true }]);
+});
+
+it("separates same-name invitations unless explicitly grouped", () => {
+  const guests = mapGuestCsv("Name,Household,Household number\nSam,,\nSam,,\nSam,Family,1\nSam,Family,2\nJo,Family,2");
+  expect(new Set(guests.map((g) => g.householdKey)).size).toBe(4);
+  expect(guests[3]?.householdKey).toBe(guests[4]?.householdKey);
+});
+
+import { showRsvpQuestion } from "@/lib/wedding-rules";
+
+it("asks follow-ups only for the household's current answers", () => {
+  const no = { response: "declined" };
+  const yes = { response: "attending" };
+  expect(showRsvpQuestion("all", [])).toBe(true);
+  expect(showRsvpQuestion("attending", [yes, no])).toBe(true);
+  expect(showRsvpQuestion("declined", [no, yes])).toBe(false);
+  expect(showRsvpQuestion("declined", [no, { response: null }])).toBe(false);
+  expect(showRsvpQuestion("declined", [no, no])).toBe(true);
+  expect(showRsvpQuestion("declined", [])).toBe(false);
 });

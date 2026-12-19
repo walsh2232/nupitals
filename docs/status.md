@@ -58,3 +58,9 @@ Photo release ab98f8d passed CI and reached Render. Applied 0009 and confirmed t
 Admin MFA and CSP c6f28d7 passed CI and went live. Ordinary customer tests also confirmed registry persistence, optional mailing address questions and cross-tenant denial of private photo reads.
 
 The user retired paid tiers. All nine designs, seating and optional branding are available to all couples. Prepared invitations include printable household QR cards. Migration 0011 requires an empty plan history and keeps membership checks. Apply after the app release. Verified locally with 40 tests, build, typecheck, smoke and clean dependency audit. The retired billing tests were removed. See docs/joy.md for product gaps.
+
+## Free release verification and follow-ups
+
+8cfd771 passed CI and reached Render. Verified all nine designs, saved Noir, household QR generation, print isolation and member seating on the live site. Confirmed zero plan records before retiring the unused plan objects. Migrations 0011–0013 applied and generated database types refreshed. Supabase rollback tests verified member seating, cross-tenant denial, multi-record saves and failure rollback. Contact questions can be conditional, spreadsheet exports retain household grouping and messages can target event invitees, attendees and outstanding replies.
+
+See docs/local-ai.md for the optional offline assistant.

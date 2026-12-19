@@ -67,26 +67,12 @@ function EventsPage() {
           .filter(Boolean),
         invite_all: draft.inviteAll,
       };
-      let eventId = draft.id;
-      if (eventId) {
-        const { error } = await supabase.from("events").update(values).eq("id", eventId);
-        if (error) throw error;
-      } else {
-        const { data: created, error } = await supabase
-          .from("events")
-          .insert({ ...values, wedding_id: wedding.id, position: data.events.length })
-          .select("id")
-          .single();
-        if (error) throw error;
-        eventId = created.id;
-      }
-      const { error: delError } = await supabase.from("event_invites").delete().eq("event_id", eventId);
-      if (delError) throw delError;
-      if (!draft.inviteAll && draft.guestIds.length > 0) {
-        const id = eventId;
-        const { error } = await supabase.from("event_invites").insert(draft.guestIds.map((guest_id) => ({ wedding_id: wedding.id, event_id: id, guest_id })));
-        if (error) throw error;
-      }
+      const { error } = await supabase.rpc("save_event_invitations", {
+        site: wedding.id,
+        details: { ...values, id: draft.id, position: data.events.length },
+        invited: draft.guestIds,
+      });
+      if (error) throw error;
       await refresh();
       setDraft(null);
       toast.success("Event saved");

@@ -33,6 +33,7 @@ function RsvpsPage() {
   const { data } = useSuspenseQuery(guestDataQuery(wedding.id));
   const [deadline, setDeadline] = useState(wedding.rsvp_deadline ?? "");
   const [question, setQuestion] = useState("");
+  const [audience, setAudience] = useState("all");
   const refresh = () => queryClient.invalidateQueries({ queryKey: guestDataQuery(wedding.id).queryKey });
 
   const contacts = contactSheet(data.households, data.questions, data.answers);
@@ -57,15 +58,15 @@ function RsvpsPage() {
     toast.success(deadline ? `Guests can reply until ${formatWeddingDate(deadline)}` : "The RSVP deadline is removed");
   }
 
-  async function addQuestion(e: FormEvent, prompt = question.trim()) {
+  async function addQuestion(e: FormEvent, prompt = question.trim(), target = audience) {
     e.preventDefault();
     if (!prompt || data.questions.some((q) => q.prompt === prompt)) return;
-    const { error } = await supabase.from("rsvp_questions").insert({ wedding_id: wedding.id, prompt, position: data.questions.length });
+    const { error } = await supabase.from("rsvp_questions").insert({ wedding_id: wedding.id, prompt, audience: target, position: data.questions.length });
     if (error) {
       toast.error("We couldn't add that question.");
       return;
     }
-    if (prompt === question.trim()) setQuestion("");
+    if (prompt === question.trim()) { setQuestion(""); setAudience("all"); }
     await refresh();
   }
 
@@ -189,7 +190,7 @@ function RsvpsPage() {
           <ul className="mt-3 space-y-1">
             {data.questions.map((q) => (
               <li key={q.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
-                <span>{q.prompt}</span>
+                <span>{q.prompt}{q.audience !== "all" && <span className="block text-xs text-muted-foreground">{q.audience === "attending" ? "If anyone accepts" : "If everyone declines"}</span>}</span>
                 <Button variant="ghost" size="icon" aria-label={`Remove question: ${q.prompt}`} onClick={() => void removeQuestion(q.id)}>
                   <Trash2 />
                 </Button>
@@ -202,7 +203,7 @@ function RsvpsPage() {
             <div className="flex flex-wrap gap-2">
               {contactQuestions.map((field) => (
                 <Button key={field.type} size="sm" variant="outline" disabled={data.questions.some((q) => q.prompt === field.prompt)}
-                  onClick={(e) => void addQuestion(e, field.prompt)}>
+                  onClick={(e) => void addQuestion(e, field.prompt, "all")}>
                   <Plus aria-hidden="true" />{field.label}
                 </Button>
               ))}
@@ -211,6 +212,13 @@ function RsvpsPage() {
               <Download aria-hidden="true" />Export contacts ({contacts.count})
             </Button>
           </div>
+          <label className="block text-sm">Show the next question
+            <select className="mt-1 block w-full rounded-md border bg-background p-2" value={audience} onChange={(e) => setAudience(e.target.value)}>
+              <option value="all">To every household</option>
+              <option value="attending">If anyone accepts an invitation</option>
+              <option value="declined">If everyone declines every event</option>
+            </select>
+          </label>
           <form onSubmit={addQuestion} className="mt-2 flex gap-2">
             <Input aria-label="New question" placeholder="What song gets you dancing?" value={question} onChange={(e) => setQuestion(e.target.value)} />
             <Button type="submit" variant="outline">

@@ -372,6 +372,7 @@ export type Database = {
       }
       rsvp_questions: {
         Row: {
+          audience: string
           id: string
           position: number
           prompt: string
@@ -379,12 +380,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audience?: string
           id?: string
           position?: number
           prompt: string
           wedding_id: string
         }
         Update: {
+          audience?: string
           id?: string
           position?: number
           prompt?: string
@@ -758,8 +761,24 @@ export type Database = {
         Returns: boolean
       }
       is_wedding_member: { Args: { _wedding_id: string }; Returns: boolean }
+      prepare_household_messages: {
+        Args: { draft: Json; recipients: string[]; site: string }
+        Returns: string
+      }
+      save_event_invitations: {
+        Args: { details: Json; invited: string[]; site: string }
+        Returns: undefined
+      }
+      save_guest_households: {
+        Args: { families: Json; site: string }
+        Returns: undefined
+      }
       save_household_reply: {
         Args: { invitation: string; payload: Json; site_id: string }
+        Returns: undefined
+      }
+      save_site_design: {
+        Args: { design: Json; pages: Json; site: string }
         Returns: undefined
       }
       slug_available: { Args: { _slug: string }; Returns: boolean }

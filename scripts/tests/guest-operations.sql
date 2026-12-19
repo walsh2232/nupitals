@@ -41,6 +41,19 @@ begin
   select id into strict eid from public.events where wedding_id=wid;
   perform set_config('request.jwt.claim.sub',customer::text,true);
   set local role authenticated;
+  perform public.save_guest_households(wid,'[{"name":"Test Family","guests":[{"first_name":"First","last_name":"Last","tags":["test"]}]}]');
+  if not exists(select from public.guests where wedding_id=wid and first_name='First') then raise exception 'missing import'; end if;
+  perform public.save_site_design(wid,'{"theme":"noir","accent":"default","font_pair":"default"}',
+    (select jsonb_agg(jsonb_build_object('id',id,'title',title,'visible',visible,'pos',position,'content',content))
+      from public.site_pages where wedding_id=wid));
+  perform public.prepare_household_messages(wid,'{"kind":"update","subject":"Test","body":"Test","audience":"all"}',array[hid]);
+  begin
+    perform public.prepare_household_messages(wid,'{"kind":"update","subject":"Invalid","body":"Test","audience":"all"}',array[hid,gen_random_uuid()]);
+    raise exception 'unknown recipient allowed';
+  exception when others then if sqlerrm <> 'Household belongs to another wedding' then raise; end if; end;
+  if (select count(*) from public.messages where wedding_id=wid)<>1 then raise exception 'orphaned message'; end if;
+  perform public.save_event_invitations(wid,jsonb_build_object('id',eid,'name','Private','venue','','address','','description','','meal_options','[]'::jsonb,'invite_all',false),array[gid]);
+  if not exists(select from public.event_invites where wedding_id=wid and guest_id=gid) then raise exception 'invite missing'; end if;
   insert into public.seating_tables(wedding_id,name) values(wid,'Family') returning id into other;
   insert into public.seat_assignments(wedding_id,table_id,guest_id) values(wid,other,gid);
   update public.seating_tables set capacity=9 where id=other;

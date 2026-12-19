@@ -3,7 +3,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/admin.server";
 import { isPageType, parseContent, type RsvpParty, type SiteData } from "./site-types";
 import { getTheme } from "./themes";
-import { hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, todayIso } from "./wedding-rules";
+import { showRsvpQuestion, hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, todayIso } from "./wedding-rules";
 
 const BUCKET = "wedding-photos";
 
@@ -148,7 +148,7 @@ async function buildParty(wedding: { id: string; rsvp_deadline: string | null },
     guests: (guests ?? []).map((g) => ({ id: g.id, firstName: g.first_name, lastName: g.last_name, isPlusOne: g.is_plus_one, isChild: g.is_child, dietary: g.dietary })),
     events: partyEvents,
     responses: (responses ?? []).map((r) => ({ eventId: r.event_id, guestId: r.guest_id, response: r.response === "attending" ? "attending" : "declined", mealChoice: r.meal_choice })),
-    questions: (questions ?? []).map((q) => ({ id: q.id, prompt: q.prompt, answer: (answers ?? []).find((a) => a.question_id === q.id)?.answer ?? "" })),
+    questions: (questions ?? []).map((q) => ({ id: q.id, audience: q.audience, prompt: q.prompt, answer: (answers ?? []).find((a) => a.question_id === q.id)?.answer ?? "" })),
   };
 }
 
@@ -198,10 +198,16 @@ export async function submitRsvp(input: RsvpSubmission): Promise<SubmitResult> {
     const meal = r.response === "attending" && r.mealChoice && event.mealOptions.includes(r.mealChoice) ? r.mealChoice : null;
     rows.push({ event_id: r.eventId, guest_id: r.guestId, response: r.response, meal_choice: meal });
   }
+  const submitted = new Map(input.answers.map((a) => [a.questionId, a.answer]));
+  const answers = party.questions.flatMap((q) => {
+    const visible = showRsvpQuestion(q.audience, input.responses);
+    if (visible && !submitted.has(q.id)) return [];
+    return [{ questionId: q.id, answer: visible ? submitted.get(q.id)! : "" }];
+  });
   const { error } = await supabaseAdmin.rpc("save_household_reply", {
     site_id: wedding.id,
     invitation: input.token,
-    payload: { rows, guests: input.guests, answers: input.answers, note: input.note },
+    payload: { rows, guests: input.guests, answers, note: input.note },
   });
   return error ? { ok: false, error: "We couldn't save your reply. Reopen your invitation and try again." } : { ok: true };
 }

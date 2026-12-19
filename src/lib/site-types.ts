@@ -119,7 +119,7 @@ export interface RsvpParty {
   guests: { id: string; firstName: string; lastName: string; isPlusOne: boolean; isChild: boolean; dietary: string }[];
   events: (SiteEvent & { mealOptions: string[]; guestIds: string[] })[];
   responses: { eventId: string; guestId: string; response: "attending" | "declined"; mealChoice: string | null }[];
-  questions: { id: string; prompt: string; answer: string }[];
+  questions: { id: string; audience: string; prompt: string; answer: string }[];
 }
 
 // Event times are wall-clock times at the venue, stored as if UTC and always shown in UTC.
