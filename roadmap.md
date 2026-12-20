@@ -18,6 +18,7 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 - [x] Test tenant denial and photo isolation using separate database identities. Verify ordinary account admin redirect.
 - [ ] Complete a second independent signed-in account and administrator browser acceptance run.
 - [ ] Complete desktop/mobile end-to-end tests across all routes; add repeatable automated coverage.
+- [x] Keep wedding navigation visible on narrow screens and announce the current page, including on personal RSVP URLs. Covered by isolated route and preview tests.
 
 ## P1 — product and hardening
 
