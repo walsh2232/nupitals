@@ -1,5 +1,5 @@
 import { contactQuestions, invitationToken, showRsvpQuestion } from "@/lib/wedding-rules";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 
 import { usePublicSite } from "@/components/site/site-context";
@@ -32,6 +32,13 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
   const [done, setDone] = useState(false);
+  const [unanswered, setUnanswered] = useState<string | null>(null);
+  const radioRefs = useRef(new Map<string, HTMLInputElement>());
+  const errorId = useId();
+
+  useEffect(() => {
+    if (unanswered) radioRefs.current.get(unanswered)?.focus();
+  }, [unanswered]);
 
   function open(p: RsvpParty) {
     const next: Record<string, Choice> = {};
@@ -46,6 +53,7 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
     setAnswers(Object.fromEntries(p.questions.map((q) => [q.id, q.answer])));
     setNote(p.note);
     setParty(p);
+    setUnanswered(null);
     setMessage(null);
   }
 
@@ -69,10 +77,12 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!party) return;
-    const missing = Object.values(choices).some((c) => c.response === null);
+    if (!party?.open || busy) return;
+    const missing = Object.entries(choices).find(([, choice]) => choice.response === null)?.[0];
     if (missing) {
-      setMessage("Please choose Accept or Decline for everyone.");
+      setMessage(null);
+      if (unanswered === missing) radioRefs.current.get(missing)?.focus();
+      else setUnanswered(missing);
       return;
     }
     setBusy(true);
@@ -154,17 +164,43 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
                 const key = `${ev.id}:${id}`;
                 const choice = choices[key] ?? { response: null, meal: "" };
                 const set = (patch: Partial<Choice>) => setChoices((prev) => ({ ...prev, [key]: { ...choice, ...patch } }));
+                const showError = unanswered === key;
                 return (
-                  <div key={id} role="group" aria-label={`${guestName(g)}, ${ev.name}`} className="border-t border-w-border pt-4 first:border-t-0 first:pt-0">
+                  <div key={id} className="border-t border-w-border pt-4 first:border-t-0 first:pt-0">
                     <p className="font-medium">{guestName(g)}</p>
-                    <div className="mt-2 flex gap-2">
+                    <div
+                      role="radiogroup"
+                      aria-label={`${guestName(g)}, ${ev.name}`}
+                      aria-required="true"
+                      aria-invalid={showError || undefined}
+                      aria-describedby={showError ? errorId : undefined}
+                      className="mt-2 flex gap-2"
+                    >
                       {(["attending", "declined"] as const).map((value) => (
-                        <label key={value} className={`flex-1 cursor-pointer rounded-full border px-4 py-2 text-center text-sm transition-colors ${choice.response === value ? "border-w-accent bg-w-accent text-w-accent-fg" : "border-w-border"}`}>
-                          <input type="radio" className="sr-only" name={key} checked={choice.response === value} onChange={() => set({ response: value })} />
+                        <label key={value} className={`relative flex-1 cursor-pointer rounded-full border px-4 py-2 text-center text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-w-accent ${choice.response === value ? "border-w-accent bg-w-accent text-w-accent-fg" : "border-w-border"}`}>
+                          <input
+                            ref={value === "attending" ? (node) => {
+                              if (node) radioRefs.current.set(key, node);
+                              else radioRefs.current.delete(key);
+                            } : undefined}
+                            type="radio"
+                            className="sr-only"
+                            name={key}
+                            checked={choice.response === value}
+                            onChange={() => {
+                              set({ response: value });
+                              if (showError) setUnanswered(null);
+                            }}
+                          />
                           {value === "attending" ? "Accept" : "Decline"}
                         </label>
                       ))}
                     </div>
+                    {showError ? (
+                      <p id={errorId} role="alert" className="mt-2 text-sm text-w-fg">
+                        Choose Accept or Decline for {guestName(g)} at {ev.name}.
+                      </p>
+                    ) : null}
                     {choice.response === "attending" && ev.mealOptions.length > 0 ? (
                       <div className="mt-3">
                         <label className={label} htmlFor={`meal-${key}`}>
