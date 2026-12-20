@@ -37,7 +37,8 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 
 - [ ] Configure and test Google OAuth; align login UI with enabled providers.
 - [ ] Guest invitation/update email sending only after verified sender setup (copyable personal links work today).
-- [ ] Verify and polish calendar/map links, RSVP reply progress, dietary summary and follow-up lists.
+- [ ] Verify and polish calendar/map links, dietary summary and follow-up lists in live acceptance testing.
+- [x] Recalculate household RSVP progress and follow-up recipients from current invitations after adding guests or events.
 - [ ] Confirm hosting capacity and operating readiness.
 
 ## Implemented baseline

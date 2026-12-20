@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { Stat } from "@/components/Stat";
 import { Button } from "@/components/ui/button";
+import { householdReplyStatuses } from "@/lib/wedding-rules";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useWedding, weddingQuery } from "@/hooks/use-wedding";
@@ -80,9 +81,11 @@ function RsvpsPage() {
     await refresh();
   }
 
-  const replied = data.households.filter((h) => h.responded_at).length;
-  const waiting = data.households.filter((h) => !h.responded_at);
-  const replyRate = data.households.length ? Math.round((replied / data.households.length) * 100) : 0;
+  const statusByHousehold = householdReplyStatuses(data.households, data.guests, data);
+  const tracked = data.households.filter((h) => statusByHousehold.get(h.id) !== "no-invitation");
+  const replied = tracked.filter((h) => statusByHousehold.get(h.id) === "complete").length;
+  const waiting = tracked.filter((h) => statusByHousehold.get(h.id) !== "complete");
+  const replyRate = tracked.length ? Math.round((replied / tracked.length) * 100) : 0;
   const dietary = data.guests.filter((g) => g.dietary.trim() && data.responses.some((r) => r.guest_id === g.id && r.response === "attending"));
 
   function replyFor(guestId: string, eventId: string) {
@@ -113,15 +116,15 @@ function RsvpsPage() {
         <Stat label="Awaiting reply" value={totals.awaiting} />
       </section>
 
-      {data.households.length > 0 ? (
+      {tracked.length > 0 ? (
         <section aria-label="Reply progress" className="rounded-lg border bg-card p-4">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2">
             <p className="text-sm font-medium">
-              {replied} of {data.households.length} {data.households.length === 1 ? "invitation has" : "invitations have"} replied
+              {replied} of {tracked.length} {tracked.length === 1 ? "household has" : "households have"} fully replied
             </p>
             <p className="text-sm text-muted-foreground">{replyRate}%</p>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label="Invitations replied" aria-valuemin={0} aria-valuemax={100} aria-valuenow={replyRate}>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label="Complete household replies" aria-valuemin={0} aria-valuemax={100} aria-valuenow={replyRate}>
             <div className="h-full rounded-full bg-primary" style={{ width: `${replyRate}%` }} />
           </div>
         </section>
@@ -216,13 +219,13 @@ function RsvpsPage() {
         <section className="rounded-lg border bg-card p-4" aria-label="Still waiting on">
           <h2 className="text-2xl">Still waiting on</h2>
           <p className="mt-1 text-sm text-muted-foreground">Copy a personal RSVP link to send a nudge by text or email.</p>
-          {waiting.length === 0 ? <p className="mt-3 text-sm">{data.households.length === 0 ? "Add guests to start collecting replies." : "Everyone has replied."}</p> : null}
+          {waiting.length === 0 ? <p className="mt-3 text-sm">{data.households.length === 0 ? "Add guests to start collecting replies." : tracked.length === 0 ? "No households are invited to an event yet." : "Everyone has fully replied."}</p> : null}
           <ul className="mt-3 max-h-72 space-y-1 overflow-y-auto">
             {waiting.map((h) => (
               <li key={h.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{h.name}</span>
-                  <span className="block text-xs text-muted-foreground">{h.link_opened_at ? "Opened their link" : "Hasn't opened their link"}</span>
+                  <span className="block text-xs text-muted-foreground">{statusByHousehold.get(h.id) === "partial" ? "Some replies still missing" : h.link_opened_at ? "Opened their link" : "Hasn't opened their link"}</span>
                 </span>
                 <CopyLinkButton variant="ghost" size="sm" aria-label={`Copy RSVP link for ${h.name}`} path={`/w/${wedding.slug}/rsvp?t=${h.rsvp_token}`} successMessage={`RSVP link for ${h.name} copied`}>
                   <Copy aria-hidden="true" /> Copy link
@@ -252,6 +255,9 @@ function RsvpsPage() {
         <ul className="mt-3 space-y-3">
           {data.households.map((h) => {
             const guests = data.guests.filter((g) => g.household_id === h.id);
+            const status = statusByHousehold.get(h.id);
+            const statusLabel = status === "complete" ? "Replied" : status === "partial" ? "Partially replied"
+              : status === "no-invitation" ? "No event invitation" : h.link_opened_at ? "Opened their link" : "Awaiting reply";
             const answers = data.questions.flatMap((q) => {
               const a = data.answers.find((x) => x.question_id === q.id && x.household_id === h.id)?.answer;
               return a ? [{ prompt: q.prompt, answer: a }] : [];
@@ -260,7 +266,7 @@ function RsvpsPage() {
               <li key={h.id} className="rounded-lg border bg-card p-4">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                   <h3 className="truncate font-sans text-base font-semibold">{h.name}</h3>
-                  <span className="text-xs text-muted-foreground">{h.responded_at ? "Replied" : h.link_opened_at ? "Opened their link" : "Awaiting reply"}</span>
+                  <span className="text-xs text-muted-foreground">{statusLabel}</span>
                 </div>
                 <ul className="mt-2 space-y-1 text-sm">
                   {guests.map((g) => (

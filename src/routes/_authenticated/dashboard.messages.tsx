@@ -128,7 +128,7 @@ function MessagesPage() {
             <Label htmlFor="msg-audience">Who is it for?</Label>
             <select id="msg-audience" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={audience} onChange={(e) => setAudience(e.target.value)}>
               <option value="all">All guests</option>
-              <option value="pending">Guests who haven't replied</option>
+              <option value="pending">Households with an outstanding RSVP</option>
               {data.events.map((event) => (
                 <optgroup key={event.id} label={event.name}>
                   <option value={"invited:" + event.id}>Invited to {event.name}</option>
@@ -192,7 +192,7 @@ function MessagesPage() {
                           <span className="min-w-0">
                             <span className="block truncate">{h.name}</span>
                             <span className="block truncate text-xs text-muted-foreground">
-                              {r.email ?? "No email on file"} · {h.responded_at ? "Replied" : h.link_opened_at ? "Opened" : "Not opened"}
+                              {r.email ?? "No email on file"} · {h.responded_at ? "Submitted a reply" : h.link_opened_at ? "Opened" : "Not opened"}
                             </span>
                           </span>
                           <div className="flex flex-wrap gap-2">
