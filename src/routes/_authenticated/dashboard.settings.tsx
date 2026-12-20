@@ -5,6 +5,7 @@ import { Copy } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -98,15 +99,14 @@ function SettingsPage() {
 
   async function invitePartner(e: FormEvent) {
     e.preventDefault();
-    const { data, error } = await supabase.from("wedding_invites").insert({ wedding_id: wedding.id, email: partnerEmail.trim() }).select("token").single();
+    const { error } = await supabase.from("wedding_invites").insert({ wedding_id: wedding.id, email: partnerEmail.trim() }).select("token").single();
     if (error) {
       toast.error("We couldn't create the invitation.");
       return;
     }
     setPartnerEmail("");
     await invites.refetch();
-    void navigator.clipboard.writeText(`${window.location.origin}/invite/${data.token}`);
-    toast.success("Invitation link copied. Send it to your partner.");
+    toast.success("Invitation created. Use Copy link below to share it with your partner.");
   }
 
   return (
@@ -184,16 +184,9 @@ function SettingsPage() {
                 <span className="text-xs text-muted-foreground">{inv.accepted_at ? "Joined" : "Waiting for them to join"}</span>
               </span>
               {!inv.accepted_at ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(`${window.location.origin}/invite/${inv.token}`);
-                    toast.success("Invitation link copied");
-                  }}
-                >
+                <CopyLinkButton variant="outline" size="sm" path={`/invite/${inv.token}`} successMessage="Invitation link copied">
                   <Copy aria-hidden="true" /> Copy link
-                </Button>
+                </CopyLinkButton>
               ) : null}
             </li>
           ))}

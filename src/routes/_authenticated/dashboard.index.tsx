@@ -1,10 +1,9 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
-import { toast } from "sonner";
 
+import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { Stat } from "@/components/Stat";
-import { Button } from "@/components/ui/button";
 import { useWedding } from "@/hooks/use-wedding";
 import { guestDataQuery } from "@/hooks/use-wedding-data";
 import { formatWeddingDate } from "@/lib/site-types";
@@ -59,16 +58,9 @@ function Overview() {
             <p className="text-sm font-medium">{wedding.published ? "Your site is live" : "Your site isn't published yet"}</p>
             <p className="truncate text-sm text-muted-foreground">{address}</p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void navigator.clipboard.writeText(address);
-              toast.success("Web address copied");
-            }}
-          >
+          <CopyLinkButton variant="outline" size="sm" path={`/w/${wedding.slug}`} successMessage="Web address copied">
             <Copy aria-hidden="true" /> Copy
-          </Button>
+          </CopyLinkButton>
         </div>
       </section>
 

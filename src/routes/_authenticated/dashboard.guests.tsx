@@ -4,6 +4,7 @@ import { Download, Link2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -153,11 +154,6 @@ function GuestsPage() {
     downloadCsv("guest-list.csv", toCsv(rows));
   }
 
-  function copyLink(token: string) {
-    void navigator.clipboard.writeText(`${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`);
-    toast.success("Personal RSVP link copied");
-  }
-
   const patchGuest = (i: number, patch: Partial<GuestDraft>) => setDraft((d) => (d ? { ...d, guests: d.guests.map((g, j) => (j === i ? { ...g, ...patch } : g)) } : d));
 
   return (
@@ -208,9 +204,9 @@ function GuestsPage() {
                   <p className="text-xs text-muted-foreground">{household.responded_at ? "Replied" : household.link_opened_at ? "Opened their link" : "Awaiting reply"}</p>
                 </div>
                 <div className="flex shrink-0 gap-0.5">
-                  <Button variant="ghost" size="icon" aria-label={`Copy RSVP link for ${household.name}`} onClick={() => copyLink(household.rsvp_token)}>
-                    <Link2 />
-                  </Button>
+                  <CopyLinkButton variant="ghost" size="icon" aria-label={`Copy RSVP link for ${household.name}`} path={`/w/${wedding.slug}/rsvp?t=${household.rsvp_token}`} successMessage="Personal RSVP link copied">
+                    <Link2 aria-hidden="true" />
+                  </CopyLinkButton>
                   <Button
                     variant="ghost"
                     size="icon"
