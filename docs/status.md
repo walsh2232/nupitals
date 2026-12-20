@@ -64,3 +64,10 @@ The user retired paid tiers. All nine designs, seating and optional branding are
 8cfd771 passed CI and reached Render. Verified all nine designs, saved Noir, household QR generation, print isolation and member seating on the live site. Confirmed zero plan records before retiring the unused plan objects. Migrations 0011–0013 applied and generated database types refreshed. Supabase rollback tests verified member seating, cross-tenant denial, multi-record saves and failure rollback. Contact questions can be conditional, spreadsheet exports retain household grouping and messages can target event invitees, attendees and outstanding replies.
 
 See docs/local-ai.md for the optional offline assistant.
+
+
+## Password recovery follow-up — 2026-12-20
+
+- Reconciled the recovery fix with the current free release and admin authenticator flow. A failed recovery callback does not fall back to a stored session; visitors can open the reset request form directly.
+- CI smoke checks cover sign-up, direct reset request and the reset loading state on the built app. Component tests cover rejected callbacks and reset form submission with a mocked provider.
+- Fresh signup and recovery email delivery, real mobile links and owner authenticator enrollment remain unverified. Use an authorized non-admin inbox for email acceptance tests; do not use the platform owner's credentials.

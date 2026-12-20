@@ -42,7 +42,7 @@ function AuthPage() {
 
   // Once a session exists (password, Google, or a confirmed email link), continue into the app.
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn || mode === "forgot") return;
     let cancelled = false;
     const invite = window.sessionStorage.getItem("pendingInvite");
     if (invite) {
@@ -58,7 +58,7 @@ function AuthPage() {
         }
       });
     return () => { cancelled = true; };
-  }, [signedIn, navigate]);
+  }, [signedIn, mode, navigate]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -77,6 +77,8 @@ function AuthPage() {
         if (error) toast.error(error.message);
         else setNotice(`If an account exists for ${email}, a reset link is on its way.`);
       }
+    } catch {
+      toast.error("We couldn't complete that request. Please try again.");
     } finally {
       setBusy(false);
     }
