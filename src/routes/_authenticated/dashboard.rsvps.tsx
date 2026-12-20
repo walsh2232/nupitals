@@ -11,8 +11,9 @@ import { Label } from "@/components/ui/label";
 import { useWedding, weddingQuery } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
+import { rsvpRepliesCsv } from "@/lib/rsvp-export";
 import { formatWeddingDate } from "@/lib/site-types";
-import { contactQuestions, contactSheet, computeTotals, isInvited, toCsv } from "@/lib/wedding-rules";
+import { contactQuestions, contactSheet, computeTotals, isInvited } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/rsvps")({
   head: () => ({ meta: [
@@ -93,24 +94,11 @@ function RsvpsPage() {
   }
 
   function onExport() {
-    const header = ["Household", "Guest", ...data.events.flatMap((e) => [e.name, `${e.name} meal`]), "Dietary needs", ...data.questions.map((q) => q.prompt), "Note"];
-    const rows: (string | null)[][] = [header];
-    for (const g of data.guests) {
-      const h = data.households.find((x) => x.id === g.household_id);
-      rows.push([
-        h?.name ?? "",
-        guestFullName(g),
-        ...data.events.flatMap((e) => {
-          if (!isInvited(e, g.id, data.invites)) return ["not invited", ""];
-          const r = replyFor(g.id, e.id);
-          return [r ? r.response : "no reply", r?.meal_choice ?? ""];
-        }),
-        g.dietary,
-        ...data.questions.map((q) => data.answers.find((a) => a.question_id === q.id && a.household_id === g.household_id)?.answer ?? ""),
-        h?.note ?? "",
-      ]);
-    }
-    downloadCsv("rsvp-replies.csv", toCsv(rows));
+    const csv = rsvpRepliesCsv({
+      ...data,
+      guests: data.guests.map((guest) => ({ ...guest, name: guestFullName(guest) })),
+    });
+    downloadCsv("rsvp-replies.csv", csv);
   }
 
   return (
