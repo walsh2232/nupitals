@@ -13,7 +13,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
-        <Link to="/" aria-label="Everly home">
+        <Link to="/" aria-label="Nupitals home">
           <Brand />
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
@@ -21,7 +21,7 @@ export function SiteHeader() {
             <Link to="/designs">Designs</Link>
           </Button>
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-            <Link to="/pricing">Pricing</Link>
+            <Link to="/pricing">What’s free</Link>
           </Button>
           {signedIn ? (
             <Button asChild size="sm">
@@ -55,7 +55,7 @@ export function SiteFooter() {
             Designs
           </Link>
           <Link to="/pricing" className="hover:text-foreground">
-            Pricing
+            What’s free
           </Link>
           <Link to="/auth" className="hover:text-foreground">
             Sign in

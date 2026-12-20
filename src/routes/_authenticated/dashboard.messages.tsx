@@ -1,3 +1,4 @@
+import { InvitationCard } from "@/components/InvitationCard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
@@ -17,9 +18,9 @@ import { selectAudience } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/messages")({
   head: () => ({ meta: [
-    { title: "Invites — Everly" },
+    { title: "Invites — Nupitals" },
     { name: "description", content: "Prepare wedding save the dates, invitations and personal RSVP links." },
-    { property: "og:title", content: "Invites — Everly" },
+    { property: "og:title", content: "Invites — Nupitals" },
     { property: "og:description", content: "Prepare wedding save the dates, invitations and personal RSVP links." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -55,7 +56,7 @@ function MessagesPage() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const tags = [...new Set(data.guests.flatMap((g) => g.tags))].sort();
-  const recipients = selectAudience(audience, data.households, data.guests);
+  const recipients = selectAudience(audience, data.households, data.guests, data);
   const heading = KINDS.find((k) => k.id === kind)?.heading ?? "";
   const linkFor = (token: string) => `${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`;
 
@@ -73,19 +74,15 @@ function MessagesPage() {
     }
     setBusy(true);
     try {
-      const { data: message, error } = await supabase.from("messages").insert({ wedding_id: wedding.id, kind, subject: subject.trim(), body: body.trim(), audience }).select("id").single();
-      if (error) throw error;
-      const rows = recipients.map((household_id) => {
-        const email = data.guests.find((g) => g.household_id === household_id && g.email)?.email ?? null;
-        return { wedding_id: wedding.id, message_id: message.id, household_id, email, status: email ? "ready" : "no_email" };
+      const { data: messageId, error } = await supabase.rpc("prepare_household_messages", {
+        site: wedding.id,
+        draft: { kind, subject: subject.trim(), body: body.trim(), audience },
+        recipients,
       });
-      for (let i = 0; i < rows.length; i += 500) {
-        const { error: e2 } = await supabase.from("message_recipients").insert(rows.slice(i, i + 500));
-        if (e2) throw e2;
-      }
+      if (error) throw error;
       await queryClient.invalidateQueries({ queryKey: messagesQuery(wedding.id).queryKey });
-      setOpenId(message.id);
-      toast.success(`Prepared for ${rows.length} households. Copy each personal link below.`);
+      setOpenId(messageId);
+      toast.success(`Prepared for ${recipients.length} households. Copy each personal link below.`);
     } catch {
       toast.error("We couldn't prepare this message. Please try again.");
     } finally {
@@ -93,10 +90,11 @@ function MessagesPage() {
     }
   }
 
-  function copyText(householdId: string, message: { subject: string; body: string }) {
+  async function copyText(householdId: string, message: { subject: string; body: string }) {
     const h = data.households.find((x) => x.id === householdId);
     if (!h) return;
-    void navigator.clipboard.writeText(`${message.subject}\n\n${message.body}\n\nRSVP: ${linkFor(h.rsvp_token)}`);
+    try { await navigator.clipboard.writeText(`${message.subject}\n\n${message.body}\n\nRSVP: ${linkFor(h.rsvp_token)}`);
+    } catch { toast.error("Copy failed. Open the QR card to share it."); return; }
     toast.success(`Message for ${h.name} copied`);
   }
 
@@ -105,7 +103,7 @@ function MessagesPage() {
       <div>
         <h1 className="text-4xl">Invites and messages</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Write a save the date, invitation or update. Each household gets a personal link that opens their own RSVP. Sending by email isn't switched on yet, so for now copy each message and send it yourself.
+          Write a save the date, invitation or update. Each household gets a personal link that opens their own RSVP. Copy a message, share a link or print a personal QR card for each household.
         </p>
       </div>
 
@@ -131,6 +129,13 @@ function MessagesPage() {
             <select id="msg-audience" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={audience} onChange={(e) => setAudience(e.target.value)}>
               <option value="all">All guests</option>
               <option value="pending">Guests who haven't replied</option>
+              {data.events.map((event) => (
+                <optgroup key={event.id} label={event.name}>
+                  <option value={"invited:" + event.id}>Invited to {event.name}</option>
+                  <option value={"attending:" + event.id}>Attending {event.name}</option>
+                  <option value={"waiting:" + event.id}>Awaiting reply for {event.name}</option>
+                </optgroup>
+              ))}
               {tags.map((t) => (
                 <option key={t} value={`tag:${t}`}>
                   Label: {t}
@@ -183,16 +188,19 @@ function MessagesPage() {
                       const h = data.households.find((x) => x.id === r.household_id);
                       if (!h) return null;
                       return (
-                        <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm">
+                        <li key={r.id} className="grid sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm">
                           <span className="min-w-0">
                             <span className="block truncate">{h.name}</span>
                             <span className="block truncate text-xs text-muted-foreground">
                               {r.email ?? "No email on file"} · {h.responded_at ? "Replied" : h.link_opened_at ? "Opened" : "Not opened"}
                             </span>
                           </span>
+                          <div className="flex flex-wrap gap-2">
+                            <InvitationCard household={h.name} url={linkFor(h.rsvp_token)} heading={KINDS.find((k) => k.id === m.kind)?.heading ?? "Invitation"} subject={m.subject} body={m.body} />
                           <Button variant="outline" size="sm" onClick={() => copyText(h.id, m)}>
                             <Copy aria-hidden="true" /> Copy message
                           </Button>
+                          </div>
                         </li>
                       );
                     })}

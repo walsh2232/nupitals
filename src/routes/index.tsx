@@ -7,7 +7,6 @@ import tableImageAsset from "@/assets/reception-table.asset.json";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { ThemePreview } from "@/components/ThemePreview";
 import { Button } from "@/components/ui/button";
-import { PREMIUM_PRICE } from "@/lib/billing-rules";
 import { THEMES } from "@/lib/themes";
 
 const heroImage = heroImageAsset.url;
@@ -19,10 +18,10 @@ const coastImage = coastImageAsset.url;
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Everly — Wedding websites, guest lists and RSVPs" },
-      { name: "description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and send save the dates and invitations, free." },
-      { property: "og:title", content: "Everly — Wedding websites, guest lists and RSVPs" },
-      { property: "og:description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and send invitations." },
+      { title: "Nupitals — Wedding websites, guest lists and RSVPs" },
+      { name: "description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and share save the dates and invitations, free." },
+      { property: "og:title", content: "Nupitals — Wedding websites, guest lists and RSVPs" },
+      { property: "og:description", content: "Create a beautiful wedding website in minutes. Manage your guest list, collect RSVPs and share invitations." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -33,15 +32,15 @@ export const Route = createFileRoute("/")({
 const FEATURES = [
   { icon: Globe, title: "A wedding website that feels like you", body: "Your story, schedule, travel tips, wedding party, photos and FAQ. Pick a design, change colors and fonts, and switch any time without losing a word." },
   { icon: Users, title: "A guest list that stays organised", body: "Group families into households, add plus-ones and children, label sides and circles, or import the spreadsheet you already have." },
-  { icon: CalendarHeart, title: "RSVPs without the chasing", body: "Guests find their invitation by name and reply for their household: every event, meal choices, dietary needs and your own questions." },
-  { icon: Mail, title: "Save the dates and invitations", body: "Matching designs for save the dates, invitations and updates, each with a personal link that opens the guest's own RSVP." },
+  { icon: CalendarHeart, title: "RSVPs without the chasing", body: "Guests open a personal invitation link and reply for their household: every event, meal choices, dietary needs and your own questions." },
+  { icon: Mail, title: "Save the dates and invitations", body: "Share a personal link or print a matching QR card. Each household sees just the events they’re invited to." },
   { icon: Lock, title: "Private when you want it", body: "Keep your site public, protect it with a guest password, or hide it from search engines." },
 ];
 
 const STEPS = [
-  { n: "1", title: "Sign up", body: "With your email or Google. Tell us your names and date." },
+  { n: "1", title: "Sign up", body: "With your email. Tell us your names and date." },
   { n: "2", title: "Make it yours", body: "Your starter site is ready straight away. Add your details and pick a design." },
-  { n: "3", title: "Invite your guests", body: "Share your web address and watch the replies come in." },
+  { n: "3", title: "Invite your guests", body: "Share a personal link with each household and watch the replies come in." },
 ];
 
 function Index() {
@@ -57,7 +56,7 @@ function Index() {
             <h1 className="mt-4 text-5xl leading-[1.02] sm:text-6xl lg:text-7xl">
               Everything for your wedding, <em className="text-blush">in one place</em>
             </h1>
-            <p className="mt-6 max-w-md text-lg text-muted-foreground">Build your wedding website, manage your guest list, collect RSVPs and send invitations. Free, and ready in about a minute.</p>
+            <p className="mt-6 max-w-md text-lg text-muted-foreground">Create your wedding website, invite every guest and plan every table. All nine designs and every planning tool are free.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
                 <Link to="/auth" search={{ mode: "signup" }}>
@@ -116,11 +115,11 @@ function Index() {
         <section className="mx-auto max-w-6xl px-4 pb-16 md:pb-24">
           <div className="grid items-center gap-6 rounded-lg border bg-card p-6 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
             <div>
-              <h2 className="text-4xl sm:text-5xl">RSVPs are free. All of them.</h2>
-              <p className="mt-3 max-w-2xl text-muted-foreground">No guest limit, every event, meal choices, dietary needs, your own questions, calendar links for guests and a spreadsheet export. Premium adds extra designs, a seating chart and a site without our name on it for {PREMIUM_PRICE.label} a {PREMIUM_PRICE.period}.</p>
+              <h2 className="text-4xl sm:text-5xl">Every feature is free.</h2>
+              <p className="mt-3 max-w-2xl text-muted-foreground">Invite as many guests as you like. Keep private events off the public schedule, collect dietary needs and seat households together. You can even remove our name from your site. No subscription or credit card required.</p>
             </div>
             <Button asChild variant="outline" size="lg">
-              <Link to="/pricing">Compare free and Premium</Link>
+              <Link to="/pricing">See what’s included</Link>
             </Button>
           </div>
         </section>

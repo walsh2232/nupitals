@@ -2,9 +2,8 @@
 // function here checks publication, the guest password and household ownership itself.
 import { supabaseAdmin } from "@/integrations/supabase/admin.server";
 import { isPageType, parseContent, type RsvpParty, type SiteData } from "./site-types";
-import { isPremiumStatus } from "./billing-rules";
-import { THEMES } from "./themes";
-import { effectiveTheme, findHouseholdIdsByName, hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, todayIso } from "./wedding-rules";
+import { getTheme } from "./themes";
+import { showRsvpQuestion, hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, todayIso } from "./wedding-rules";
 
 const BUCKET = "wedding-photos";
 
@@ -48,11 +47,6 @@ async function getPublishedWedding(slug: string) {
   return data;
 }
 
-async function hasPremium(weddingId: string): Promise<boolean> {
-  const { data } = await supabaseAdmin.from("wedding_plans").select("status").eq("wedding_id", weddingId).maybeSingle();
-  return isPremiumStatus(data?.status);
-}
-
 async function passwordOk(wedding: { id: string; privacy: string; guest_password_hash: string | null }, password: string | undefined) {
   if (wedding.privacy !== "password") return true;
   if (!password || !wedding.guest_password_hash) return false;
@@ -74,8 +68,7 @@ export type PublicSiteResult =
 export async function loadPublicSite(slug: string, password: string | undefined): Promise<PublicSiteResult> {
   const wedding = await getPublishedWedding(slug);
   if (!wedding) return { status: "not_found" };
-  const premium = await hasPremium(wedding.id);
-  const theme = effectiveTheme(wedding.theme, premium, THEMES);
+  const theme = getTheme(wedding.theme).id;
   if (!(await passwordOk(wedding, password))) {
     return {
       status: "locked",
@@ -89,7 +82,7 @@ export async function loadPublicSite(slug: string, password: string | undefined)
   }
   const [{ data: pages }, { data: events }] = await Promise.all([
     supabaseAdmin.from("site_pages").select("type,title,position,content").eq("wedding_id", wedding.id).eq("visible", true).order("position"),
-    supabaseAdmin.from("events").select("id,name,starts_at,venue,address,description,position").eq("wedding_id", wedding.id).order("position"),
+    supabaseAdmin.from("events").select("id,name,starts_at,venue,address,description,position").eq("wedding_id", wedding.id).eq("invite_all", true).order("position"),
   ]);
   const parsed = (pages ?? []).flatMap((p) => (isPageType(p.type) ? [{ type: p.type, title: p.title, content: parseContent(p.content) }] : []));
   const homeContent = parsed.find((p) => p.type === "home")?.content;
@@ -114,7 +107,7 @@ export async function loadPublicSite(slug: string, password: string | undefined)
       heroImageUrl: wedding.hero_image_url ? (signed.get(wedding.hero_image_url) ?? null) : null,
       coverLayout: homeContent && homeContent.coverLayout !== "theme" ? homeContent.coverLayout : null,
       showCountdown: homeContent?.showCountdown ?? true,
-      showBranding: !premium,
+      showBranding: homeContent?.showBranding ?? false,
       rsvpDeadline: wedding.rsvp_deadline,
       pages: parsed,
       events: (events ?? []).map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
@@ -140,6 +133,8 @@ async function buildParty(wedding: { id: string; rsvp_deadline: string | null },
       name: e.name,
       startsAt: e.starts_at,
       venue: e.venue,
+      address: e.address,
+      description: e.description,
       mealOptions: e.meal_options,
       guestIds: guestIds.filter((id) => isInvited(e, id, invites ?? [])),
     }))
@@ -153,37 +148,11 @@ async function buildParty(wedding: { id: string; rsvp_deadline: string | null },
     guests: (guests ?? []).map((g) => ({ id: g.id, firstName: g.first_name, lastName: g.last_name, isPlusOne: g.is_plus_one, isChild: g.is_child, dietary: g.dietary })),
     events: partyEvents,
     responses: (responses ?? []).map((r) => ({ eventId: r.event_id, guestId: r.guest_id, response: r.response === "attending" ? "attending" : "declined", mealChoice: r.meal_choice })),
-    questions: (questions ?? []).map((q) => ({ id: q.id, prompt: q.prompt, answer: (answers ?? []).find((a) => a.question_id === q.id)?.answer ?? "" })),
+    questions: (questions ?? []).map((q) => ({ id: q.id, audience: q.audience, prompt: q.prompt, answer: (answers ?? []).find((a) => a.question_id === q.id)?.answer ?? "" })),
   };
 }
 
-export type LookupResult = { status: "not_found" } | { status: "locked" } | { status: "use_link" } | { status: "ok"; parties: RsvpParty[] };
-
-/** Finds the caller's own household by exact full name. Never returns anyone else's. */
-export async function lookupByName(slug: string, name: string, password: string | undefined): Promise<LookupResult> {
-  const wedding = await getPublishedWedding(slug);
-  if (!wedding) return { status: "not_found" };
-  if (!(await passwordOk(wedding, password))) return { status: "locked" };
-  const matches = new Set<string>();
-  let after: string | undefined;
-  // Check every page before releasing a household's credentials. Duplicate names
-  // can occur on different pages, including beyond the API's row limit.
-  while (true) {
-    let query = supabaseAdmin.from("guests").select("id,household_id,first_name,last_name")
-      .eq("wedding_id", wedding.id).order("id").limit(500);
-    if (after) query = query.gt("id", after);
-    const { data: guests, error } = await query;
-    if (error) throw new Error("Unable to look up the invitation.");
-    const last = guests.at(-1);
-    if (!last) break;
-    for (const id of findHouseholdIdsByName(guests, name)) matches.add(id);
-    if (matches.size > 1) return { status: "use_link" };
-    after = last.id;
-  }
-  const [id] = matches;
-  const party = id ? await buildParty(wedding, id) : null;
-  return { status: "ok", parties: party ? [party] : [] };
-}
+export type LookupResult = { status: "not_found" } | { status: "ok"; parties: RsvpParty[] };
 
 /** A personal link: the token is the credential, so no guest password is asked. */
 export async function lookupByToken(slug: string, token: string): Promise<LookupResult> {
@@ -227,22 +196,28 @@ export async function submitRsvp(input: RsvpSubmission): Promise<SubmitResult> {
     const event = eventById.get(r.eventId);
     if (!event || !guestById.has(r.guestId) || !event.guestIds.includes(r.guestId)) return { ok: false, error: "That reply doesn't match your invitation." };
     const meal = r.response === "attending" && r.mealChoice && event.mealOptions.includes(r.mealChoice) ? r.mealChoice : null;
-    rows.push({ wedding_id: wedding.id, event_id: r.eventId, guest_id: r.guestId, response: r.response, meal_choice: meal, updated_at: new Date().toISOString() });
+    rows.push({ event_id: r.eventId, guest_id: r.guestId, response: r.response, meal_choice: meal });
   }
-  if (rows.length > 0) {
-    const { error } = await supabaseAdmin.from("rsvp_responses").upsert(rows, { onConflict: "event_id,guest_id" });
-    if (error) return { ok: false, error: "We couldn't save your reply. Please try again." };
-  }
-  for (const g of input.guests) {
-    const known = guestById.get(g.id);
-    if (!known) continue;
-    // Only an unnamed plus-one may be named by the guest; invited names stay as the couple wrote them.
-    const patch = known.isPlusOne ? { dietary: g.dietary, first_name: g.firstName.trim(), last_name: g.lastName.trim() } : { dietary: g.dietary };
-    await supabaseAdmin.from("guests").update(patch).eq("id", g.id).eq("household_id", household.id).throwOnError();
-  }
-  const questionIds = new Set(party.questions.map((q) => q.id));
-  const answers = input.answers.filter((a) => questionIds.has(a.questionId)).map((a) => ({ wedding_id: wedding.id, question_id: a.questionId, household_id: household.id, answer: a.answer }));
-  if (answers.length > 0) await supabaseAdmin.from("rsvp_answers").upsert(answers, { onConflict: "question_id,household_id" }).throwOnError();
-  await supabaseAdmin.from("households").update({ note: input.note, responded_at: new Date().toISOString() }).eq("id", household.id).select("id").single().throwOnError();
-  return { ok: true };
+  const submitted = new Map(input.answers.map((a) => [a.questionId, a.answer]));
+  const answers = party.questions.flatMap((q) => {
+    const visible = showRsvpQuestion(q.audience, input.responses);
+    if (visible && !submitted.has(q.id)) return [];
+    return [{ questionId: q.id, answer: visible ? submitted.get(q.id)! : "" }];
+  });
+  const { error } = await supabaseAdmin.rpc("save_household_reply", {
+    site_id: wedding.id,
+    invitation: input.token,
+    payload: { rows, guests: input.guests, answers, note: input.note },
+  });
+  return error ? { ok: false, error: "We couldn't save your reply. Reopen your invitation and try again." } : { ok: true };
+}
+
+export async function checkGuestLimit(site: string, action: "password" | "lookup" | "reply") {
+  const { getRequestHeader, getRequestIP } = await import("@tanstack/react-start/server");
+  const { createHmac } = await import("node:crypto");
+  const address = getRequestHeader("x-forwarded-for")?.split(",").at(-1)?.trim() || getRequestIP() || "unknown";
+  const client = createHmac("sha256", process.env["SUPABASE_SERVICE_ROLE_KEY"]!)
+    .update(address).digest("hex");
+  const { data, error } = await supabaseAdmin.rpc("allow_guest_request", { site, client, action });
+  if (error || !data) throw new Error("Please wait a minute before trying again.");
 }

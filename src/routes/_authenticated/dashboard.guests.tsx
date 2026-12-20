@@ -18,9 +18,9 @@ import { mapGuestCsv, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/guests")({
   head: () => ({ meta: [
-    { title: "Guests — Everly" },
+    { title: "Guests — Nupitals" },
     { name: "description", content: "Manage your wedding guest list and households." },
-    { property: "og:title", content: "Guests — Everly" },
+    { property: "og:title", content: "Guests — Nupitals" },
     { property: "og:description", content: "Manage your wedding guest list and households." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -85,26 +85,16 @@ function GuestsPage() {
     try {
       const first = rows[0]!;
       const name = draft.name.trim() || `${first.firstName} ${first.lastName}`.trim() || "Guest";
-      let householdId = draft.id;
-      if (householdId) {
-        const { error } = await supabase.from("households").update({ name }).eq("id", householdId);
-        if (error) throw error;
-      } else {
-        const { data: created, error } = await supabase.from("households").insert({ wedding_id: wedding.id, name }).select("id").single();
-        if (error) throw error;
-        householdId = created.id;
-      }
-      const keep = new Set(rows.flatMap((g) => (g.id ? [g.id] : [])));
-      const removed = data.guests.filter((g) => g.household_id === householdId && !keep.has(g.id)).map((g) => g.id);
-      if (removed.length > 0) {
-        const { error } = await supabase.from("guests").delete().in("id", removed);
-        if (error) throw error;
-      }
-      for (const g of rows) {
-        const values = { first_name: g.firstName.trim(), last_name: g.lastName.trim(), email: g.email.trim() || null, tags: parseTags(g.tags), is_child: g.isChild, is_plus_one: g.isPlusOne };
-        const { error } = g.id ? await supabase.from("guests").update(values).eq("id", g.id) : await supabase.from("guests").insert({ ...values, wedding_id: wedding.id, household_id: householdId });
-        if (error) throw error;
-      }
+      const keep = new Set(rows.map((g) => g.id));
+      const removed = data.guests.filter((g) => g.household_id === draft.id && !keep.has(g.id)).map((g) => g.id);
+      const guests = rows.map((g) => ({
+        id: g.id, first_name: g.firstName.trim(), last_name: g.lastName.trim(),
+        email: g.email.trim() || null, tags: parseTags(g.tags), is_child: g.isChild, is_plus_one: g.isPlusOne,
+      }));
+      const { error } = await supabase.rpc("save_guest_households", {
+        site: wedding.id, families: [{ id: draft.id, name, removed, guests }],
+      });
+      if (error) throw error;
       await refresh();
       setDraft(null);
       toast.success("Guests saved");
@@ -129,23 +119,23 @@ function GuestsPage() {
         toast.error("We found no guests. The first row needs headings such as First name, Last name, Email, Household, Tags.");
         return;
       }
-      const names = [...new Set(imported.map((g) => g.household))];
-      const { data: created, error } = await supabase
-        .from("households")
-        .insert(names.map((name) => ({ wedding_id: wedding.id, name })))
-        .select("id,name");
-      if (error) throw error;
-      const idByName = new Map(created.map((h) => [h.name, h.id]));
-      const rows = imported.flatMap((g) => {
-        const household_id = idByName.get(g.household);
-        return household_id ? [{ wedding_id: wedding.id, household_id, first_name: g.firstName, last_name: g.lastName, email: g.email, tags: g.tags }] : [];
-      });
-      for (let i = 0; i < rows.length; i += 500) {
-        const { error: e2 } = await supabase.from("guests").insert(rows.slice(i, i + 500));
-        if (e2) throw e2;
+      const groups = new Map<string, typeof imported>();
+      for (const guest of imported) {
+        const group = groups.get(guest.householdKey);
+        if (group) group.push(guest);
+        else groups.set(guest.householdKey, [guest]);
       }
+      const families = Array.from(groups.values(), (members) => ({
+        name: members[0]!.household,
+        guests: members.map((g) => ({
+          first_name: g.firstName, last_name: g.lastName, email: g.email, tags: g.tags,
+          is_child: g.isChild ?? false, is_plus_one: g.isPlusOne ?? false,
+        })),
+      }));
+      const { error } = await supabase.rpc("save_guest_households", { site: wedding.id, families });
+      if (error) throw error;
       await refresh();
-      toast.success(`Imported ${rows.length} guests in ${names.length} households`);
+      toast.success(`Imported ${imported.length} guests in ${families.length} households`);
     } catch {
       toast.error("We couldn't read that file. Please save your spreadsheet as CSV and try again.");
     } finally {
@@ -154,10 +144,11 @@ function GuestsPage() {
   }
 
   function onExport() {
-    const rows: (string | null)[][] = [["First name", "Last name", "Email", "Household", "Tags", "Child", "Plus-one"]];
+    const numbers = new Map(data.households.map((h, i) => [h.id, String(i + 1)]));
+    const rows: (string | null)[][] = [["First name", "Last name", "Email", "Household", "Tags", "Child", "Plus-one", "Household number"]];
     for (const g of data.guests) {
       const h = data.households.find((x) => x.id === g.household_id);
-      rows.push([g.first_name, g.last_name, g.email, h?.name ?? "", g.tags.join(";"), g.is_child ? "yes" : "", g.is_plus_one ? "yes" : ""]);
+      rows.push([g.first_name, g.last_name, g.email, h?.name ?? "", g.tags.join(";"), g.is_child ? "yes" : "", g.is_plus_one ? "yes" : "", numbers.get(g.household_id) ?? ""]);
     }
     downloadCsv("guest-list.csv", toCsv(rows));
   }

@@ -18,10 +18,10 @@ export const Route = createFileRoute("/auth")({
     s["mode"] === "signup" || s["mode"] === "forgot" ? { mode: s["mode"] } : {},
   head: () => ({
     meta: [
-      { title: "Sign in — Everly" },
-      { name: "description", content: "Sign in or create your free Everly account to start your wedding website." },
-      { property: "og:title", content: "Sign in — Everly" },
-      { property: "og:description", content: "Sign in or create your free Everly account to start your wedding website." },
+      { title: "Sign in — Nupitals" },
+      { name: "description", content: "Sign in or create your free Nupitals account to start your wedding website." },
+      { property: "og:title", content: "Sign in — Nupitals" },
+      { property: "og:description", content: "Sign in or create your free Nupitals account to start your wedding website." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -33,7 +33,8 @@ function AuthPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const signedIn = useSignedIn();
-  const [mode, setMode] = useState<Mode>(search.mode ?? "signin");
+  const mode: Mode = search.mode ?? "signin";
+  useEffect(() => { setNotice(null); setPassword(""); }, [mode]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -50,7 +51,7 @@ function AuthPage() {
       return;
     }
     void getAdminAccess()
-      .then(({ isAdmin }) => { if (!cancelled) void navigate({ to: isAdmin ? "/admin" : "/dashboard", replace: true }); })
+      .then(({ isAdmin, verified }) => { if (!cancelled) void navigate({ to: isAdmin ? (verified ? "/admin" : "/admin-verify") : "/dashboard", replace: true }); })
       .catch(() => {
         if (!cancelled) {
           setNotice("You're signed in, but we couldn't check your account access. Refresh this page to try again.");
@@ -87,7 +88,7 @@ function AuthPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
-      <Link to="/" aria-label="Everly home">
+      <Link to="/" aria-label="Nupitals home">
         <Brand />
       </Link>
       <div className="mt-8 w-full max-w-sm rounded-lg border bg-card p-6 shadow-soft sm:p-8">
@@ -101,7 +102,7 @@ function AuthPage() {
         ) : (
           <>
             {mode !== "forgot" ? (
-              <>
+              import.meta.env["VITE_GOOGLE_OAUTH_ENABLED"] === "true" && <>
                 <div className="mt-6">
                   <GoogleButton />
                 </div>
@@ -114,7 +115,7 @@ function AuthPage() {
             ) : (
               <p className="mt-3 mb-5 text-center text-sm text-muted-foreground">Enter your email and we'll send you a link to choose a new password.</p>
             )}
-            <form onSubmit={onSubmit} className="space-y-4">
+            <form onSubmit={onSubmit} className="mt-5 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
                 <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -126,7 +127,7 @@ function AuthPage() {
                   {mode === "signup" ? <p className="text-xs text-muted-foreground">At least 8 characters.</p> : null}
                 </div>
               ) : null}
-              <Button type="submit" className="w-full" disabled={busy}>
+              <Button type="submit" className="w-full" disabled={busy || signedIn === null}>
                 {busy ? "One moment…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}
               </Button>
             </form>
@@ -136,29 +137,16 @@ function AuthPage() {
         <div className="mt-6 space-y-2 text-center text-sm">
           {mode === "signin" ? (
             <>
-              <button type="button" className="text-muted-foreground underline underline-offset-4" onClick={() => setMode("forgot")}>
-                Forgot your password?
-              </button>
+              <Link to="/auth" search={{ mode: "forgot" }} className="text-muted-foreground underline underline-offset-4">Forgot your password?</Link>
               <p>
                 New here?{" "}
-                <button type="button" className="font-medium text-primary underline underline-offset-4" onClick={() => setMode("signup")}>
-                  Create an account
-                </button>
+                <Link to="/auth" search={{ mode: "signup" }} className="font-medium text-primary underline underline-offset-4">Create an account</Link>
               </p>
             </>
           ) : (
             <p>
               Already have an account?{" "}
-              <button
-                type="button"
-                className="font-medium text-primary underline underline-offset-4"
-                onClick={() => {
-                  setMode("signin");
-                  setNotice(null);
-                }}
-              >
-                Sign in
-              </button>
+              <Link to="/auth" search={{}} className="font-medium text-primary underline underline-offset-4">Sign in</Link>
             </p>
           )}
         </div>

@@ -372,6 +372,7 @@ export type Database = {
       }
       rsvp_questions: {
         Row: {
+          audience: string
           id: string
           position: number
           prompt: string
@@ -379,12 +380,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audience?: string
           id?: string
           position?: number
           prompt: string
           wedding_id: string
         }
         Update: {
+          audience?: string
           id?: string
           position?: number
           prompt?: string
@@ -660,48 +663,6 @@ export type Database = {
           },
         ]
       }
-      wedding_plans: {
-        Row: {
-          created_at: string
-          plan: string
-          provider_customer_id: string | null
-          provider_ref: string | null
-          source: string
-          status: string
-          updated_at: string
-          wedding_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          plan?: string
-          provider_customer_id?: string | null
-          provider_ref?: string | null
-          source?: string
-          status?: string
-          updated_at?: string
-          wedding_id: string
-        }
-        Update: {
-          created_at?: string
-          plan?: string
-          provider_customer_id?: string | null
-          provider_ref?: string | null
-          source?: string
-          status?: string
-          updated_at?: string
-          wedding_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "wedding_plans_wedding_id_fkey"
-            columns: ["wedding_id"]
-            isOneToOne: true
-            referencedRelation: "weddings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       weddings: {
         Row: {
           accent: string
@@ -766,6 +727,22 @@ export type Database = {
     }
     Functions: {
       accept_wedding_invite: { Args: { _token: string }; Returns: string }
+      admin_create_site: {
+        Args: {
+          first_partner: string
+          owner_email: string
+          publish_now: boolean
+          second_partner: string
+          site_date: string
+          site_location: string
+          site_slug: string
+        }
+        Returns: string
+      }
+      allow_guest_request: {
+        Args: { action: string; client: string; site: string }
+        Returns: boolean
+      }
       create_wedding: {
         Args: {
           _location: string
@@ -783,8 +760,27 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_premium: { Args: { _wedding_id: string }; Returns: boolean }
       is_wedding_member: { Args: { _wedding_id: string }; Returns: boolean }
+      prepare_household_messages: {
+        Args: { draft: Json; recipients: string[]; site: string }
+        Returns: string
+      }
+      save_event_invitations: {
+        Args: { details: Json; invited: string[]; site: string }
+        Returns: undefined
+      }
+      save_guest_households: {
+        Args: { families: Json; site: string }
+        Returns: undefined
+      }
+      save_household_reply: {
+        Args: { invitation: string; payload: Json; site_id: string }
+        Returns: undefined
+      }
+      save_site_design: {
+        Args: { design: Json; pages: Json; site: string }
+        Returns: undefined
+      }
       slug_available: { Args: { _slug: string }; Returns: boolean }
     }
     Enums: {

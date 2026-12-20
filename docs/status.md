@@ -1,4 +1,4 @@
-# Project status — 2026-12-10
+# Project status — 2026-12-19
 
 This is a handover checkpoint, not a live monitoring report. For the next session, check actual GitHub/Render status before code changes. Read AGENTS.md and relevant roadmap items; no need to repeat the migration or paste a long chat history.
 
@@ -6,13 +6,13 @@ This is a handover checkpoint, not a live monitoring report. For the next sessio
 
 - Standalone migration from Lovable; public GitHub main, Render Node service, fresh Supabase project (no legacy customer data needed).
 - nupitals.com apex and www verified with HTTPS; www redirects to apex. IONOS mail records preserved.
-- Production schema initialized and migrations through 0007 recorded; 18 public tables with RLS, no anonymous table policies, private photos.
+- Production schema initialized and migrations through 0010 recorded; 18 public tables with RLS, no anonymous table policies, private photos.
 - Master owner account confirmed and granted admin; private DB protection against delegated revocation verified. No password or owner UUID stored in code.
 - Shared /auth login routes admins to /admin; customers to /dashboard/onboarding, subject to pending partner invite.
 - Security changes: partner invite atomic recipient verification, role checks, owner protection, salted guest password hash, cache segregation, CSV injection guard, security headers; audit written.
 - Owner confirmed Supabase Auth Site URL and allowlist set to production; new email link tests pending.
 
-## Last verified evidence
+## December 10 baseline
 
 | Item | Evidence |
 | --- | --- |
@@ -23,17 +23,51 @@ This is a handover checkpoint, not a live monitoring report. For the next sessio
 | Subsequent docs checkpoint | [64c32e3](https://github.com/walsh2232/nupitals/commit/64c32e3531bd9cb16e6b8e935e162d5380881eba), Auth URL configuration recorded |
 | Remaining validation | Full authenticated, independent-account desktop/mobile E2E not completed; commercial readiness not certified |
 
-## Password recovery follow-up — 2026-12-18
-
-- The reset screen waits for Supabase callback and session checks. A failed callback does not fall back to a stored session, and a stale link can open the reset request form directly.
-- Component regression tests use a mocked provider. Fresh signup/recovery email delivery and real mobile link handling are still pending; use an authorized non-admin test inbox and verify the configured sender first.
-
 ## Next coherent work units
 
 1. Verify live authentication including recovery/confirmation on mobile and role-based routing; use authorized isolated test accounts, not owner's password.
-2. Address P0 guest privacy, durable abuse protection and transactional writes; test cross-tenant isolation.
-3. Implement admin Add Site with validated ownership assignment, secure RPCs and regression tests.
+2. Test independent account isolation, admin authenticator enrollment and dashboard bulk saves.
+3. Verify the deployed Add Site screen with an authorized admin and a confirmed owner.
 4. Set up branded Auth email/SMTP, verify deliverability; keep guest sends disabled until configured.
 5. Finish full end-to-end suite, remaining security findings and commercial launch readiness.
 
 See [roadmap](../roadmap.md) for all priorities, [architecture](architecture.md) for file map, [deployment](deployment.md) for operations, [security audit](security-audit.md) for remediation, and [decisions](decisions.md) for rationale. Update this checkpoint after meaningful milestones: record commit, CI/deploy evidence, applied migrations and next actionable task; distinguish configured from tested.
+
+## December 19 implementation checkpoint
+
+Based on main 4b58ab6. Personal links now gate household replies. Invitation-only events stay off public schedules and appear with maps and calendar links on the household form. Home supports multiple named external gift registries and funds. Google sign-in stays hidden unless VITE_GOOGLE_OAUTH_ENABLED=true at build time. No migration required. See [Joy comparison](joy.md). Local verification covers 39 tests, production build, type checking, smoke checks and dependency audit. CI and live acceptance are separate.
+
+## December 19 database recovery and follow-up
+
+GitHub 86b1420 passed CI and went live on Render. Resumed inactive Supabase and confirmed the previous eight migrations and 18 public tables. Applied and journaled 0008, regenerated types, verified nine journal entries and reran scripts/tests/guest-operations.sql with rollback. Checked role denial, owner assignment and isolation, failed writes, repeat saves and password throttling. No test weddings retained.
+
+The follow-up includes Add Site, optional contact collection and CSV, transaction-backed replies and rate limits. Local checks passed with 40 tests, build, typecheck and production smoke. Validate fresh mobile email links, MFA, photo access and full browser workflows separately. Third-party sender and payments remain disabled.
+
+8145c8a passed GitHub CI and reached Render live. Chromium at 390 and 1440 pixels verified public pages, signup and signed-out dashboard/admin redirects. A click before hydration could miss recovery. The follow-up uses URL-backed auth modes and passed local browser navigation checks at both widths with JavaScript enabled and disabled. Form submission still requires JavaScript.
+
+The live password-protected guest test used two isolated households at 390 and 1440 pixels. The private brunch appeared only for its invitee. Both households created and edited replies. Verified three response records and two contact answers and removed the temporary wedding. Auth navigation change 07466ce passed CI. Public name confirmed as Nupitals. Keep calendar UIDs stable for prior imports.
+
+76aba8c passed branding CI. Photo hardening adds migration 0009 to remove direct upload and update policies after rollout. Validate stored files through the new authenticated server function. Local suite covers JPEG conversion, metadata removal, oversized and disguised files. Existing private storage reads and deletes are unchanged.
+
+## December 19 security verification
+
+Photo release ab98f8d passed CI and reached Render. Applied 0009 and confirmed the private bucket retains only scoped read and delete policies for direct use. A temporary ordinary account completed sign-in, onboarding, private photo save, denial from admin, eight dashboard routes at mobile width and sign-out. Supabase authenticator enrollment and challenge returned aal2 and totp for that account. Production 0010 rejected the password-only fixture and allowed the verified admin fixture inside a rollback. Owner enrollment is private and pending. Local production checks passed 43 tests, build, typecheck, public smoke and auth navigation with a nonce CSP at two widths.
+
+## Free launch
+
+Admin MFA and CSP c6f28d7 passed CI and went live. Ordinary customer tests also confirmed registry persistence, optional mailing address questions and cross-tenant denial of private photo reads.
+
+The user retired paid tiers. All nine designs, seating and optional branding are available to all couples. Prepared invitations include printable household QR cards. Migration 0011 requires an empty plan history and keeps membership checks. Apply after the app release. Verified locally with 40 tests, build, typecheck, smoke and clean dependency audit. The retired billing tests were removed. See docs/joy.md for product gaps.
+
+## Free release verification and follow-ups
+
+8cfd771 passed CI and reached Render. Verified all nine designs, saved Noir, household QR generation, print isolation and member seating on the live site. Confirmed zero plan records before retiring the unused plan objects. Migrations 0011–0013 applied and generated database types refreshed. Supabase rollback tests verified member seating, cross-tenant denial, multi-record saves and failure rollback. Contact questions can be conditional, spreadsheet exports retain household grouping and messages can target event invitees, attendees and outstanding replies.
+
+See docs/local-ai.md for the optional offline assistant.
+
+
+## Password recovery follow-up — 2026-12-20
+
+- Reconciled the recovery fix with the current free release and admin authenticator flow. A failed recovery callback does not fall back to a stored session; visitors can open the reset request form directly.
+- CI smoke checks cover sign-up, direct reset request and the reset loading state on the built app. Component tests cover rejected callbacks and reset form submission with a mocked provider.
+- Fresh signup and recovery email delivery, real mobile links and owner authenticator enrollment remain unverified. Use an authorized non-admin inbox for email acceptance tests; do not use the platform owner's credentials.

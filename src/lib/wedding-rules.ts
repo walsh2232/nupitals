@@ -177,6 +177,9 @@ export interface ImportedGuest {
   lastName: string;
   email: string | null;
   household: string;
+  householdKey: string;
+  isChild?: boolean;
+  isPlusOne?: boolean;
   tags: string[];
 }
 
@@ -185,6 +188,9 @@ const HEADER_ALIASES: Record<string, string[]> = {
   last: ["last name", "lastname", "last", "surname", "family name"],
   name: ["name", "full name", "guest", "guest name"],
   email: ["email", "e-mail", "email address"],
+  householdKey: ["household number"],
+  child: ["child", "is child"],
+  plus: ["plus-one", "plus one", "is plus one"],
   household: ["household", "party", "family", "group name", "invitation"],
   tags: ["tags", "tag", "label", "labels", "group", "side"],
 };
@@ -218,14 +224,21 @@ export function mapGuestCsv(text: string): ImportedGuest[] {
       firstName = parts[0] ?? "";
       lastName = parts.slice(1).join(" ");
     }
-    if (!firstName && !lastName) continue;
+    const isPlusOne = /^(1|yes|true|y)$/i.test(at(row, "plus"));
+    const isChild = /^(1|yes|true|y)$/i.test(at(row, "child"));
+    if (!firstName && !lastName && !(isPlusOne && at(row, "household"))) continue;
     const email = at(row, "email");
     const fullName = `${firstName} ${lastName}`.trim();
     out.push({
       firstName,
       lastName,
       email: email || null,
+      ...(isChild ? { isChild: true } : {}),
+      ...(isPlusOne ? { isPlusOne: true } : {}),
       household: at(row, "household") || fullName,
+      // A name alone must never combine two unrelated guests on one invitation.
+      householdKey: at(row, "householdKey") ? "number:" + at(row, "householdKey")
+        : at(row, "household") ? "group:" + at(row, "household") : "row:" + out.length,
       tags: at(row, "tags")
         .split(/[;|]/)
         .map((t) => t.trim())
@@ -249,15 +262,34 @@ export function toCsv(rows: (string | number | null | undefined)[][]): string {
 export function selectAudience(
   audience: string,
   households: { id: string; responded_at: string | null }[],
-  guests: { household_id: string; tags: string[] }[],
+  guests: { id?: string; household_id: string; tags: string[] }[],
+  schedule?: {
+    events: InviteEvent[];
+    invites: { event_id: string; guest_id: string }[];
+    responses: { event_id: string; guest_id: string; response: string }[];
+  },
 ): string[] {
+  if (audience === "all") return households.map((h) => h.id);
   if (audience === "pending") return households.filter((h) => !h.responded_at).map((h) => h.id);
   if (audience.startsWith("tag:")) {
     const tag = audience.slice(4).toLowerCase();
     const ids = new Set(guests.filter((g) => g.tags.some((t) => t.toLowerCase() === tag)).map((g) => g.household_id));
     return households.filter((h) => ids.has(h.id)).map((h) => h.id);
   }
-  return households.map((h) => h.id);
+  const [filter, eventId] = audience.split(":");
+  const event = schedule?.events.find((e) => e.id === eventId);
+  if (!schedule || !event) return [];
+  const invited = new Set(schedule.invites.filter((i) => i.event_id === eventId).map((i) => i.guest_id));
+  const responses = new Map(schedule.responses.filter((r) => r.event_id === eventId).map((r) => [r.guest_id, r.response]));
+  const selected = new Set<string>();
+  for (const guest of guests) {
+    if (!guest.id || (!event.invite_all && !invited.has(guest.id))) continue;
+    const reply = responses.get(guest.id);
+    if (filter === "invited" || (filter === "attending" && reply === "attending") || (filter === "waiting" && !reply)) {
+      selected.add(guest.household_id);
+    }
+  }
+  return households.filter((h) => selected.has(h.id)).map((h) => h.id);
 }
 
 /** Every invited guest replies to every event on their invitation, with no duplicate or foreign replies. */
@@ -278,15 +310,6 @@ export function isWeddingPhotoPath(weddingId: string, path: string): boolean {
   return file.length > 0 && !file.includes("/") && file !== "." && file !== "..";
 }
 
-// ---- Plans ----
-
-/** The design guests see: a Premium design falls back to the first free one without Premium. */
-export function effectiveTheme(themeId: string, premium: boolean, themes: { id: string; premium?: true }[]): string {
-  const theme = themes.find((t) => t.id === themeId);
-  if (!theme) return themes.find((t) => !t.premium)?.id ?? themeId;
-  if (theme.premium && !premium) return themes.find((t) => !t.premium)?.id ?? themeId;
-  return theme.id;
-}
 
 // ---- Calendar ----
 
@@ -322,7 +345,7 @@ export function eventCalendar(event: CalendarEvent, title: string): { google: st
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Everly//Wedding//EN",
+    "PRODID:-//Nupitals//Wedding//EN",
     "BEGIN:VEVENT",
     `UID:${event.id}@everly`,
     `DTSTAMP:${start}Z`,
@@ -412,4 +435,46 @@ export function autoSeat(
     }
   }
   return out;
+}
+
+/** Never navigate to a pasted URL. Only use the invitation for this site. */
+export function invitationToken(value: string, slug: string, origin: string) {
+  try {
+    const url = new URL(value.trim());
+    const token = url.searchParams.get("t");
+    return url.origin === origin && url.pathname === `/w/${slug}/rsvp` &&
+      token && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(token) ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+export const contactQuestions = [
+  { label: "Email", prompt: "Email for wedding updates (optional)", type: "email", autoComplete: "email" },
+  { label: "Phone", prompt: "Phone for wedding updates (optional)", type: "tel", autoComplete: "tel" },
+  { label: "Mailing address", prompt: "Full mailing address, including postal code and country (optional)", type: "address", autoComplete: "street-address" },
+] as const;
+
+export function contactSheet(
+  households: { id: string; name: string }[],
+  questions: { id: string; prompt: string }[],
+  answers: { household_id: string; question_id: string; answer: string }[],
+) {
+  const columns = contactQuestions.flatMap((field) => {
+    const question = questions.find((q) => q.prompt === field.prompt);
+    return question ? [{ id: question.id, label: field.label }] : [];
+  });
+  const values = new Map(answers.map((a) => [a.household_id + ":" + a.question_id, a.answer.trim()]));
+  const rows = households.flatMap((household) => {
+    const fields = columns.map((column) => values.get(household.id + ":" + column.id) ?? "");
+    return fields.some(Boolean) ? [[household.name, ...fields]] : [];
+  });
+  return { count: rows.length, csv: toCsv([["Household", ...columns.map((c) => c.label)], ...rows]) };
+}
+
+/** Questions are answered once per household, across all invited events. */
+export function showRsvpQuestion(audience: string, replies: { response: string | null }[]) {
+  if (audience === "all") return true;
+  if (audience === "attending") return replies.some((r) => r.response === "attending");
+  return audience === "declined" && replies.length > 0 && replies.every((r) => r.response === "declined");
 }

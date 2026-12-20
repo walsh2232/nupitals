@@ -1,6 +1,6 @@
 # Nupitals product roadmap
 
-Last reconciled: 2026-12-10. This is the task backlog, not proof of production acceptance. Checked items mean implemented/configured; outstanding verification is listed separately. See [status](docs/status.md) for evidence and [security audit](docs/security-audit.md) for launch risks.
+Last reconciled: 2026-12-19. This is the task backlog, not proof of production acceptance. Checked items mean implemented/configured; outstanding verification is listed separately. See [status](docs/status.md) for evidence and [security audit](docs/security-audit.md) for launch risks.
 
 ## P0 — launch readiness
 
@@ -11,37 +11,38 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [x] Unified login with role-based routing.
 - [x] Configure production Supabase Site URL and redirect allowlist (owner confirmed).
 - [ ] Verify fresh signup/confirmation, recovery, mobile links, admin/customer routing, logout and onboarding.
-- [ ] Require stronger invitation ownership proof for guest RSVP; preserve accessible guest experience.
-- [ ] Add durable rate limits and bound expensive public guest lookup/password operations.
-- [ ] Make RSVP and other multi-step writes transactional, with validation and retry safety.
-- [ ] Test tenant isolation, admin server endpoints and private photo access with independent accounts.
+- [x] Require a personal RSVP link, including a paste option. Verify end-to-end with separate households.
+- [x] Add durable rate limits and bound expensive public guest lookup/password operations.
+- [x] Make RSVP transactional with validation and retry tests.
+- [x] Save design and pages, household edits and imports, events and invitations, and prepared messages in transactions.
+- [x] Test tenant denial and photo isolation using separate database identities. Verify ordinary account admin redirect.
+- [ ] Complete a second independent signed-in account and administrator browser acceptance run.
 - [ ] Complete desktop/mobile end-to-end tests across all routes; add repeatable automated coverage.
 
 ## P1 — product and hardening
 
-- [ ] **Admin Add Site:** create a wedding from /admin/weddings, assign a verified intended owner and initial settings/publication state; reuse wedding creation validation and secure RPCs.
+- [x] **Admin Add Site:** create a wedding from /admin/weddings, assign a verified intended owner and initial settings/publication state; reuse wedding creation validation and secure RPCs.
 - [ ] Branded account confirmation and recovery emails; verified Nupitals sender, authenticated SMTP, deliverability testing; preserve existing mail DNS.
-- [ ] Enforce administrator MFA.
-- [ ] Server-enforced photo type/size/content checks and orphan cleanup.
-- [ ] Restrictive CSP tested against required asset and auth flows.
+- [x] Require a verified authenticator session before administrative operations.
+- [x] Validate, resize and strip metadata from server uploads and clean up failed batches.
+- [ ] Reconcile abandoned uploads safely against saved sites.
+- [x] Enforce a per-response script nonce and limit assets and connections to required origins.
 - [x] Dependency vulnerability scanning in CI.
-- [ ] Resolve flagged dev-tool transitive dependencies (ws, esbuild, minimatch); regenerate lockfile and retest.
+- [x] Update ws, esbuild, minimatch and semver and check the frozen lockfile.
 - [ ] Review public Git history for credentials; establish monitoring, backups/restore drills, incident response, privacy retention and deletion procedures.
-- [ ] Replace inherited Everly branding consistently after confirming desired brand.
+- [x] Apply the confirmed Nupitals brand to guest, customer and admin pages.
 
-## P2 — enhancements and commercialization
+## P2 — free planning tools and growth
 
 - [ ] Configure and test Google OAuth; align login UI with enabled providers.
 - [ ] Guest invitation/update email sending only after verified sender setup (copyable personal links work today).
 - [ ] Verify and polish calendar/map links, RSVP reply progress, dietary summary and follow-up lists.
-- [ ] Finish premium feature acceptance: premium designs, remove guest-site branding, seating, pricing/upgrade and admin plan controls; code exists, production workflow not fully verified.
-- [ ] Enable Revolut checkout only after configured merchant credentials, sandbox testing, idempotency/concurrency, verified webhooks, subscription lifecycle and reconciliation.
-- [ ] Confirm commercial pricing (existing proposed $9/month), hosting capacity and operating readiness.
+- [ ] Confirm hosting capacity and operating readiness.
 
 ## Implemented baseline
 
 - [x] Marketing, signup/sign-in/reset UI, onboarding and couple dashboard.
-- [x] Shared wedding site and editor: six free designs, colors/fonts/photos, privacy, cover layouts and optional countdown.
+- [x] Shared wedding site and editor: nine free designs, colors/fonts/photos, privacy, cover layouts and optional countdown.
 - [x] Guests, households, plus-ones/children, events and CSV import/export.
 - [x] RSVP UI: meals, dietary needs, custom questions, deadlines and totals.
 - [x] Save-the-date/invitations/updates with copyable personal links.
@@ -50,3 +51,9 @@ Last reconciled: 2026-12-10. This is the task backlog, not proof of production a
 - [x] Automated tests, type checking, production build and public-route smoke tests.
 
 Use P0 first; batch related P1 work where safe. Keep this file current as features are accepted; record blockers instead of marking incomplete work complete.
+
+## Free product decision — December 19
+
+- [x] Remove checkout, upgrade prompts, subscription states and administrator plan controls.
+- [x] Include all designs, household seating, removable branding and printable QR invitations.
+- [x] Explain the free offer and compare invitation options with Joy on /pricing.

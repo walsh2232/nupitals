@@ -41,7 +41,12 @@ jobs:
           curl -fsS "$base/designs" -o "$RUNNER_TEMP/designs.html"
           curl -fsS "$base/pricing" -o "$RUNNER_TEMP/pricing.html"
           curl -fsS "$base/auth" -o "$RUNNER_TEMP/auth.html"
+          curl -fsS "$base/auth?mode=signup" -o "$RUNNER_TEMP/signup.html"
+          curl -fsS "$base/auth?mode=forgot" -o "$RUNNER_TEMP/forgot.html"
           curl -fsS "$base/reset-password" -o "$RUNNER_TEMP/reset.html"
+          grep -Fq 'Start your wedding website' "$RUNNER_TEMP/signup.html"
+          grep -Fq 'Send reset link' "$RUNNER_TEMP/forgot.html"
+          grep -Fq 'Checking your reset link' "$RUNNER_TEMP/reset.html"
           curl -fsS "$base/favicon.svg" -o /dev/null
           status=$(curl -sS -X POST -o "$RUNNER_TEMP/webhook.txt" -w '%{http_code}' "$base/api/public/revolut-webhook")
           test "$status" = 404

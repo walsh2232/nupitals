@@ -19,9 +19,9 @@ import { formatEventTime, fromLocalInput, toLocalInput } from "@/lib/site-types"
 
 export const Route = createFileRoute("/_authenticated/dashboard/events")({
   head: () => ({ meta: [
-    { title: "Events — Everly" },
+    { title: "Events — Nupitals" },
     { name: "description", content: "Manage the time, venue and invitations for each wedding event." },
-    { property: "og:title", content: "Events — Everly" },
+    { property: "og:title", content: "Events — Nupitals" },
     { property: "og:description", content: "Manage the time, venue and invitations for each wedding event." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -67,26 +67,12 @@ function EventsPage() {
           .filter(Boolean),
         invite_all: draft.inviteAll,
       };
-      let eventId = draft.id;
-      if (eventId) {
-        const { error } = await supabase.from("events").update(values).eq("id", eventId);
-        if (error) throw error;
-      } else {
-        const { data: created, error } = await supabase
-          .from("events")
-          .insert({ ...values, wedding_id: wedding.id, position: data.events.length })
-          .select("id")
-          .single();
-        if (error) throw error;
-        eventId = created.id;
-      }
-      const { error: delError } = await supabase.from("event_invites").delete().eq("event_id", eventId);
-      if (delError) throw delError;
-      if (!draft.inviteAll && draft.guestIds.length > 0) {
-        const id = eventId;
-        const { error } = await supabase.from("event_invites").insert(draft.guestIds.map((guest_id) => ({ wedding_id: wedding.id, event_id: id, guest_id })));
-        if (error) throw error;
-      }
+      const { error } = await supabase.rpc("save_event_invitations", {
+        site: wedding.id,
+        details: { ...values, id: draft.id, position: data.events.length },
+        invited: draft.guestIds,
+      });
+      if (error) throw error;
       await refresh();
       setDraft(null);
       toast.success("Event saved");
@@ -110,7 +96,7 @@ function EventsPage() {
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-4xl">Events</h1>
-          <p className="text-sm text-muted-foreground">Events appear on your Schedule page and in your guests' RSVP.</p>
+          <p className="text-sm text-muted-foreground">Events for everyone appear on the schedule. Private events appear only in invited households’ personal RSVP links.</p>
         </div>
         <Button onClick={() => setDraft(blank)}>
           <Plus aria-hidden="true" /> Add event

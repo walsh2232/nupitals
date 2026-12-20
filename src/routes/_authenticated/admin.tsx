@@ -8,12 +8,13 @@ import { adminAccessQuery } from "@/lib/admin-queries";
 import { supabase } from "@/integrations/supabase/browser";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  loader: async ({ context }) => {
-    const access = await context.queryClient.ensureQueryData(adminAccessQuery);
+  beforeLoad: async ({ context }) => {
+    const access = await context.queryClient.fetchQuery({ ...adminAccessQuery, staleTime: 0 });
     if (!access.isAdmin) throw redirect({ to: "/dashboard" });
-    return null;
+    if (!access.verified) throw redirect({ to: "/admin-verify" });
+    return {};
   },
-  head: () => ({ meta: [{ title: "Owner admin — Everly" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Owner admin — Nupitals" }, { name: "robots", content: "noindex" }] }),
   component: AdminLayout,
   errorComponent: AdminError,
   notFoundComponent: () => <div className="p-10 text-center">This admin page doesn't exist.</div>,

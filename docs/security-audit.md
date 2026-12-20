@@ -9,9 +9,9 @@ Source review of the application route inventory, auth and guest-facing server f
 | Priority | Finding | Status |
 | --- | --- | --- |
 | High | Partner invitation tokens could be redeemed by a different email account or concurrently more than once. | Database function now consumes the invite atomically, matches a confirmed recipient email, and retains the signed-in-only grant. Wrong-recipient and token-reuse tests executed in a rolled-back database fixture. |
-| High | Name-only public RSVP lookup discloses household details and grants a submission token to someone who knows a guest's full name. | Duplicate-name handling already protects ambiguous matches. Require a personal invitation link or a stronger secondary check before collecting real sensitive guest data. |
-| High | Public guest password and RSVP lookup endpoints have no durable rate limit. Name search scans every guest page and password checks are computationally expensive. | Backlog. Add abuse controls with per-client and per-wedding limits, monitor failures, and bound query cost. |
-| High | RSVP submission and some dashboard bulk operations span multiple database writes. A partial failure can leave incomplete data. | Backlog. Transactional RPCs with validation and idempotent retries are needed. |
+| High | Name-only RSVP access | Removed. The server requires a wedding-scoped personal token. Public schedules exclude restricted events. Verify with two households before launch. |
+| High | Password and invitation abuse | Migration 0008 adds per-client and per-site limits before password verification, lookup and submission. Verify client attribution behind the production proxy. |
+| High | Partial writes | RSVP now uses one service-only transaction. Rollback and repeat submission tested. Migration 0012 wraps website, household, event and message changes in membership-scoped transactions. |
 | High | Authentication emails may link to localhost until the Supabase Site URL and redirect allowlist are configured. | Owner confirmed production Site URL and redirect allowlist configured; fresh confirmation/recovery links and mobile email delivery must be tested before public onboarding. |
 | Medium | A delegated admin could revoke the platform owner's role. Unconfirmed accounts could be granted admin. | Production owner protected using a private database table and trigger. The protected owner identifier is assigned outside the public repository. Verified accounts required for new admin grants. |
 | Medium | Guest site passwords used a fast SHA-256 hash. | New passwords use randomly salted PBKDF2-SHA256 at 600,000 iterations. Existing hashes are supported until reset. Durable online attempt limits remain required. |
@@ -19,11 +19,11 @@ Source review of the application route inventory, auth and guest-facing server f
 | Medium | Spreadsheet cells controlled by guests could be interpreted as formulas during export. | Prefix formula-like strings in CSV output, with regression test. |
 | Medium | Personal invitation URLs could leak through referrers, and sensitive dynamic responses lacked explicit caching and framing protections. | Apply no-referrer, no-store, nosniff, frame denial and a restrictive permissions policy to server responses. |
 | Medium | Admin role RPC allowed arbitrary role lookups. Login silently fell back to couple dashboard when role check errored. | Self-only user role lookup, server role checks retained, and visible login retry on lookup failure. |
-| Medium | Billing API checkout may be subject to duplicate subscriptions if simultaneous requests race. | Billing remains disabled. Complete idempotency, webhook lifecycle tests and reconciliation before activating payments. |
-| Medium | Files are uploaded with browser-provided type and extension and no application size limit. Private storage policies constrain tenant paths. | Add server-enforced size and allowed image MIME types, verify content and handle orphaned files. |
-| Medium | No enforced MFA for platform admins, no restrictive CSP, and no automated end-to-end authorization test across two real accounts. | Backlog. |
+| Medium | Billing | Retired. The former webhook responds with 404 and no subscription APIs remain. |
+| Medium | Photo validation | Server verifies membership, file signature, type, 8 MiB size and 48 MP decode limit. Re-encodes still photos to WebP without EXIF. Migration 0009 closed direct writes after rollout. Scheduled orphan reconciliation remains open. |
+| Medium | Admin authorization and script policy | Admin loaders, server functions and site creation require TOTP verification. SSR issues per-request nonces. Complete independent administrator browser enrollment and recovery testing. |
 | Low | Marketing claims and auth button imply Google login and outbound messaging that require provider setup. | Configure Google OAuth and branded SMTP, verify delivery, and align copy with enabled capabilities. |
-| Low | Public-facing copy and metadata still say Everly; domain is Nupitals. | Branding decision remains open. |
+| Low | Brand consistency | Nupitals confirmed and applied to all public and account pages. Legacy calendar UIDs remain stable. |
 
 ## Production database checks
 

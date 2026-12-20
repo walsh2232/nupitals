@@ -17,10 +17,10 @@ const coastImage = coastImageAsset.url;
 export const Route = createFileRoute("/designs")({
   head: () => ({
     meta: [
-      { title: "Wedding website designs — Everly" },
-      { name: "description", content: "Browse Everly's wedding website designs, from garden romantic to black tie. Change colors and fonts, and switch any time." },
-      { property: "og:title", content: "Wedding website designs — Everly" },
-      { property: "og:description", content: "Browse Everly's wedding website designs. Change colors and fonts, and switch any time." },
+      { title: "Wedding website designs — Nupitals" },
+      { name: "description", content: "Browse Nupitals's wedding website designs, from garden romantic to black tie. Change colors and fonts, and switch any time." },
+      { property: "og:title", content: "Wedding website designs — Nupitals" },
+      { property: "og:description", content: "Browse Nupitals's wedding website designs. Change colors and fonts, and switch any time." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -35,12 +35,12 @@ function Designs() {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 py-12 md:py-16">
         <h1 className="text-5xl sm:text-6xl">Wedding website designs</h1>
-        <p className="mt-4 max-w-xl text-lg text-muted-foreground">Every design works with your own photos, colors and fonts. Switch whenever you like; your content stays exactly as it is.</p>
+        <p className="mt-4 max-w-xl text-lg text-muted-foreground">All nine designs are free. Each works with your own photos, colors and fonts. Switch whenever you like; your content stays exactly as it is.</p>
         <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {THEMES.map((t, i) => (
             <article key={t.id}>
               <ThemePreview theme={t} image={images[i % images.length] ?? heroImage} />
-              <h2 className="mt-3 text-2xl">{t.name}{t.premium ? <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 align-middle font-sans text-xs tracking-wide uppercase text-muted-foreground">Premium</span> : null}</h2>
+              <h2 className="mt-3 text-2xl">{t.name}</h2>
               <p className="text-sm text-muted-foreground">{t.description}</p>
             </article>
           ))}

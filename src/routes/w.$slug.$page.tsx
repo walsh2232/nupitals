@@ -18,7 +18,7 @@ export const Route = createFileRoute("/w/$slug/$page")({
 });
 
 function WeddingPage() {
-  const { site, password } = usePublicSite();
+  const { site } = usePublicSite();
   const { slug, page } = Route.useParams();
   const { t } = Route.useSearch();
   const renderLink: RenderLink = (type, label, className) => (
@@ -36,6 +36,6 @@ function WeddingPage() {
       </div>
     );
   }
-  const rsvpProps = { slug, ...(password ? { password } : {}), ...(t ? { token: t } : {}) };
-  return <SitePageView site={site} page={page} renderLink={renderLink} rsvp={page === "rsvp" ? <RsvpForm {...rsvpProps} /> : null} />;
+  const rsvpProps = { slug, ...(t ? { token: t } : {}) };
+  return <SitePageView site={site} page={page} renderLink={renderLink} rsvp={page === "rsvp" ? <RsvpForm key={JSON.stringify([slug, t])} {...rsvpProps} /> : null} />;
 }

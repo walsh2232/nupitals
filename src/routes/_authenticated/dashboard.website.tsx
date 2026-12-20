@@ -11,18 +11,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { usePremium, useWedding, weddingQuery } from "@/hooks/use-wedding";
+import { useWedding, weddingQuery } from "@/hooks/use-wedding";
 import { guestDataQuery, pagesQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { signPhotoPaths, uploadPhoto } from "@/lib/photos";
-import { contentForSave, isPageType, parseContent, type PageContent, type PageType, type SiteData } from "@/lib/site-types";
-import { ACCENTS, FONT_PAIRS, THEMES, getTheme } from "@/lib/themes";
+import { validRegistry, contentForSave, isPageType, parseContent, type PageContent, type PageType, type SiteData } from "@/lib/site-types";
+import { ACCENTS, FONT_PAIRS, THEMES } from "@/lib/themes";
 
 export const Route = createFileRoute("/_authenticated/dashboard/website")({
   head: () => ({ meta: [
-    { title: "Website — Everly" },
+    { title: "Website — Nupitals" },
     { name: "description", content: "Edit and preview your wedding website." },
-    { property: "og:title", content: "Website — Everly" },
+    { property: "og:title", content: "Website — Nupitals" },
     { property: "og:description", content: "Edit and preview your wedding website." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -50,7 +50,6 @@ const COVER_LAYOUTS: { id: PageContent["coverLayout"]; name: string }[] = [
 function WebsiteEditor() {
   const wedding = useWedding();
   const queryClient = useQueryClient();
-  const premium = usePremium(wedding.id);
   const { data: pageRows } = useSuspenseQuery(pagesQuery(wedding.id));
   const { data: guestData } = useSuspenseQuery(guestDataQuery(wedding.id));
 
@@ -102,8 +101,8 @@ function WebsiteEditor() {
   async function onUpload(files: FileList | null, target: "hero" | "gallery") {
     if (!files || files.length === 0) return;
     setUploading(true);
+    const paths: string[] = [];
     try {
-      const paths: string[] = [];
       for (const file of Array.from(files)) paths.push(await uploadPhoto(wedding.id, file));
       const signed = await signPhotoPaths(paths);
       setUrls((prev) => ({ ...prev, ...signed }));
@@ -114,28 +113,27 @@ function WebsiteEditor() {
       }
       touch();
     } catch {
-      toast.error("That photo couldn't be uploaded. Photos can be up to 8 MB.");
+      if (paths.length) await supabase.storage.from("wedding-photos").remove(paths);
+      toast.error("That photo couldn't be uploaded. Choose a still JPEG, PNG or WebP up to 8 MB and 48 megapixels.");
     } finally {
       setUploading(false);
     }
   }
 
-  const lockedDesign = !premium && getTheme(theme).premium === true;
 
   async function save() {
-    if (lockedDesign) {
-      toast.error(`${getTheme(theme).name} is a Premium design. Upgrade or pick another design to save.`);
+    if (pages.find((p) => p.type === "home")?.content.registries.some((r) => !validRegistry(r))) {
+      toast.error("Give each registry on Home a name and an https:// link, or remove it.");
       return;
     }
     setSaving(true);
     try {
-      const { error } = await supabase.from("weddings").update({ theme, accent, font_pair: fontPair, hero_image_url: hero }).eq("id", wedding.id);
+      const { error } = await supabase.rpc("save_site_design", {
+        site: wedding.id,
+        design: { theme, accent, font_pair: fontPair, hero_image_url: hero },
+        pages: pages.map((p, pos) => ({ id: p.id, title: p.title.trim() || p.type, visible: p.visible, pos, content: contentForSave(p.content) })),
+      });
       if (error) throw error;
-      const results = await Promise.all(
-        pages.map((p, i) => supabase.from("site_pages").update({ title: p.title.trim() || p.type, visible: p.visible, position: i, content: contentForSave(p.content) }).eq("id", p.id)),
-      );
-      const failed = results.find((r) => r.error);
-      if (failed?.error) throw failed.error;
       await Promise.all([queryClient.invalidateQueries({ queryKey: weddingQuery.queryKey }), queryClient.invalidateQueries({ queryKey: pagesQuery(wedding.id).queryKey })]);
       setDirty(false);
       toast.success("Your website is saved");
@@ -170,14 +168,14 @@ function WebsiteEditor() {
       heroImageUrl: hero ? (urls[hero] ?? null) : null,
       coverLayout: homeContent && homeContent.coverLayout !== "theme" ? homeContent.coverLayout : null,
       showCountdown: homeContent?.showCountdown ?? true,
-      showBranding: !premium,
+      showBranding: homeContent?.showBranding ?? false,
       rsvpDeadline: wedding.rsvp_deadline,
       pages: pages
         .filter((p) => p.visible)
         .map((p) => ({ type: p.type, title: p.title, content: { ...p.content, photos: p.content.photos.map((ph) => ({ ...ph, url: urls[ph.path] ?? "" })).filter((ph) => ph.url) } })),
-      events: guestData.events.map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
+      events: guestData.events.filter((e) => e.invite_all).map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
     };
-  }, [wedding, theme, accent, fontPair, hero, urls, pages, guestData.events, premium]);
+  }, [wedding, theme, accent, fontPair, hero, urls, pages, guestData.events]);
 
   const previewPage: PageType = site.pages.some((p) => p.type === selected) ? selected : "home";
   const renderLink: RenderLink = (type, label, className) => (
@@ -233,20 +231,10 @@ function WebsiteEditor() {
                   </span>
                   <span className="mt-1.5 flex items-center justify-between gap-1 text-sm font-medium">
                     {t.name}
-                    {t.premium ? <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-normal tracking-wide uppercase text-muted-foreground">Premium</span> : null}
                   </span>
                 </button>
               ))}
             </div>
-            {lockedDesign ? (
-              <p className="mt-3 rounded-md border bg-secondary/60 p-3 text-sm" role="status">
-                {getTheme(theme).name} is a Premium design. Preview it here as long as you like;{" "}
-                <Link to="/dashboard/premium" className="text-primary underline underline-offset-4">
-                  upgrade to use it
-                </Link>
-                .
-              </p>
-            ) : null}
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="accent">Color</Label>
@@ -288,7 +276,7 @@ function WebsiteEditor() {
             <div className="mt-4 space-y-1">
               <Label htmlFor="hero-upload">Cover photo</Label>
               <div className="flex items-center gap-2">
-                <Input id="hero-upload" type="file" accept="image/*" disabled={uploading} onChange={(e) => void onUpload(e.target.files, "hero")} />
+                <Input id="hero-upload" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(e) => void onUpload(e.target.files, "hero")} />
                 {hero ? (
                   <Button
                     type="button"
@@ -345,6 +333,23 @@ function WebsiteEditor() {
                     <Label htmlFor="welcome">Welcome message</Label>
                     <Textarea id="welcome" rows={4} value={page.content.welcome} onChange={(e) => patchContent({ welcome: e.target.value })} />
                   </div>
+                  <label className="flex items-center justify-between gap-4 text-sm">
+                    Show “Made with Nupitals” in the footer
+                    <Switch checked={page.content.showBranding} onCheckedChange={(showBranding) => patchContent({ showBranding })} />
+                  </label>
+                  <h3 className="font-medium">Gift registries</h3>
+                  <ListEditor
+                    id="registry"
+                    items={page.content.registries}
+                    empty={{ name: "", url: "", note: "" }}
+                    addLabel="Add a registry or fund"
+                    fields={[
+                      { key: "name", label: "Registry or fund name" },
+                      { key: "url", label: "External link (https://)" },
+                      { key: "note", label: "Message for guests", multiline: true },
+                    ]}
+                    onChange={(registries) => patchContent({ registries })}
+                  />
                   <div className="space-y-1">
                     <Label htmlFor="cover-layout">Cover layout</Label>
                     <select id="cover-layout" className={selectClass} value={page.content.coverLayout} onChange={(e) => patchContent({ coverLayout: e.target.value as PageContent["coverLayout"] })}>
@@ -451,7 +456,7 @@ function WebsiteEditor() {
                   <Label htmlFor="gallery-upload" className="flex items-center gap-2">
                     <Upload className="size-4" aria-hidden="true" /> Add photos
                   </Label>
-                  <Input id="gallery-upload" type="file" accept="image/*" multiple disabled={uploading} onChange={(e) => void onUpload(e.target.files, "gallery")} />
+                  <Input id="gallery-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading} onChange={(e) => void onUpload(e.target.files, "gallery")} />
                   {uploading ? <p className="text-sm text-muted-foreground">Uploading…</p> : null}
                   <ul className="space-y-2">
                     {page.content.photos.map((ph, i) => (
@@ -485,7 +490,7 @@ function WebsiteEditor() {
                 site={site}
                 page={previewPage}
                 renderLink={renderLink}
-                rsvp={<p className="rounded-sm border border-w-border bg-w-card p-6 text-center text-sm text-w-muted">Guests find their invitation by name here and reply for their household.</p>}
+                rsvp={<p className="rounded-sm border border-w-border bg-w-card p-6 text-center text-sm text-w-muted">Guests open a personal invitation link and reply for their household.</p>}
               />
             </SiteFrame>
           </div>

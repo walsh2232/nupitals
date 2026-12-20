@@ -12,13 +12,13 @@ import { useWedding, weddingQuery } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { formatWeddingDate } from "@/lib/site-types";
-import { computeTotals, isInvited, toCsv } from "@/lib/wedding-rules";
+import { contactQuestions, contactSheet, computeTotals, isInvited, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/rsvps")({
   head: () => ({ meta: [
-    { title: "RSVPs — Everly" },
+    { title: "RSVPs — Nupitals" },
     { name: "description", content: "Manage wedding RSVP replies, meals, deadlines and custom questions." },
-    { property: "og:title", content: "RSVPs — Everly" },
+    { property: "og:title", content: "RSVPs — Nupitals" },
     { property: "og:description", content: "Manage wedding RSVP replies, meals, deadlines and custom questions." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -33,8 +33,10 @@ function RsvpsPage() {
   const { data } = useSuspenseQuery(guestDataQuery(wedding.id));
   const [deadline, setDeadline] = useState(wedding.rsvp_deadline ?? "");
   const [question, setQuestion] = useState("");
+  const [audience, setAudience] = useState("all");
   const refresh = () => queryClient.invalidateQueries({ queryKey: guestDataQuery(wedding.id).queryKey });
 
+  const contacts = contactSheet(data.households, data.questions, data.answers);
   const totals = computeTotals(
     data.guests.map((g) => g.id),
     data.events,
@@ -56,20 +58,23 @@ function RsvpsPage() {
     toast.success(deadline ? `Guests can reply until ${formatWeddingDate(deadline)}` : "The RSVP deadline is removed");
   }
 
-  async function addQuestion(e: FormEvent) {
+  async function addQuestion(e: FormEvent, prompt = question.trim(), target = audience) {
     e.preventDefault();
-    if (!question.trim()) return;
-    const { error } = await supabase.from("rsvp_questions").insert({ wedding_id: wedding.id, prompt: question.trim(), position: data.questions.length });
+    if (!prompt || data.questions.some((q) => q.prompt === prompt)) return;
+    const { error } = await supabase.from("rsvp_questions").insert({ wedding_id: wedding.id, prompt, audience: target, position: data.questions.length });
     if (error) {
       toast.error("We couldn't add that question.");
       return;
     }
-    setQuestion("");
+    if (prompt === question.trim()) { setQuestion(""); setAudience("all"); }
     await refresh();
   }
 
   async function removeQuestion(id: string) {
-    await supabase.from("rsvp_questions").delete().eq("id", id);
+    if (data.answers.some((a) => a.question_id === id && a.answer) &&
+      !window.confirm("Remove this question and permanently delete its answers?")) return;
+    const { error } = await supabase.from("rsvp_questions").delete().eq("id", id);
+    if (error) { toast.error("Could not remove that question."); return; }
     await refresh();
   }
 
@@ -185,13 +190,35 @@ function RsvpsPage() {
           <ul className="mt-3 space-y-1">
             {data.questions.map((q) => (
               <li key={q.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
-                <span>{q.prompt}</span>
+                <span>{q.prompt}{q.audience !== "all" && <span className="block text-xs text-muted-foreground">{q.audience === "attending" ? "If anyone accepts" : "If everyone declines"}</span>}</span>
                 <Button variant="ghost" size="icon" aria-label={`Remove question: ${q.prompt}`} onClick={() => void removeQuestion(q.id)}>
                   <Trash2 />
                 </Button>
               </li>
             ))}
           </ul>
+          <div className="my-4 space-y-2 rounded-md border p-3">
+            <h3 className="font-medium">Collect contact details</h3>
+            <p className="text-sm text-muted-foreground">Choose optional fields to add to each household’s RSVP. Anyone with their personal link can see their answers.</p>
+            <div className="flex flex-wrap gap-2">
+              {contactQuestions.map((field) => (
+                <Button key={field.type} size="sm" variant="outline" disabled={data.questions.some((q) => q.prompt === field.prompt)}
+                  onClick={(e) => void addQuestion(e, field.prompt, "all")}>
+                  <Plus aria-hidden="true" />{field.label}
+                </Button>
+              ))}
+            </div>
+            <Button variant="ghost" size="sm" disabled={!contacts.count} onClick={() => downloadCsv("household-contacts.csv", contacts.csv)}>
+              <Download aria-hidden="true" />Export contacts ({contacts.count})
+            </Button>
+          </div>
+          <label className="block text-sm">Show the next question
+            <select className="mt-1 block w-full rounded-md border bg-background p-2" value={audience} onChange={(e) => setAudience(e.target.value)}>
+              <option value="all">To every household</option>
+              <option value="attending">If anyone accepts an invitation</option>
+              <option value="declined">If everyone declines every event</option>
+            </select>
+          </label>
           <form onSubmit={addQuestion} className="mt-2 flex gap-2">
             <Input aria-label="New question" placeholder="What song gets you dancing?" value={question} onChange={(e) => setQuestion(e.target.value)} />
             <Button type="submit" variant="outline">
