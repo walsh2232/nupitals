@@ -4,6 +4,7 @@ import { Copy, Download, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { Stat } from "@/components/Stat";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,11 +83,6 @@ function RsvpsPage() {
   const waiting = data.households.filter((h) => !h.responded_at);
   const replyRate = data.households.length ? Math.round((replied / data.households.length) * 100) : 0;
   const dietary = data.guests.filter((g) => g.dietary.trim() && data.responses.some((r) => r.guest_id === g.id && r.response === "attending"));
-
-  function copyLink(householdName: string, token: string) {
-    void navigator.clipboard.writeText(`${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`);
-    toast.success(`RSVP link for ${householdName} copied`);
-  }
 
   function replyFor(guestId: string, eventId: string) {
     return data.responses.find((r) => r.guest_id === guestId && r.event_id === eventId);
@@ -240,9 +236,9 @@ function RsvpsPage() {
                   <span className="block truncate font-medium">{h.name}</span>
                   <span className="block text-xs text-muted-foreground">{h.link_opened_at ? "Opened their link" : "Hasn't opened their link"}</span>
                 </span>
-                <Button variant="ghost" size="sm" aria-label={`Copy RSVP link for ${h.name}`} onClick={() => copyLink(h.name, h.rsvp_token)}>
+                <CopyLinkButton variant="ghost" size="sm" aria-label={`Copy RSVP link for ${h.name}`} path={`/w/${wedding.slug}/rsvp?t=${h.rsvp_token}`} successMessage={`RSVP link for ${h.name} copied`}>
                   <Copy aria-hidden="true" /> Copy link
-                </Button>
+                </CopyLinkButton>
               </li>
             ))}
           </ul>
