@@ -258,19 +258,63 @@ export function toCsv(rows: (string | number | null | undefined)[][]): string {
   return rows.map((r) => r.map(cell).join(",")).join("\r\n");
 }
 
-/** Which households a message goes to: everyone, a label, or those who have not replied. */
+type ReplyHousehold = { id: string; responded_at: string | null };
+type ReplyGuest = { id?: string; household_id: string };
+type ReplySchedule = {
+  events: InviteEvent[];
+  invites: { event_id: string; guest_id: string }[];
+  responses: { event_id: string; guest_id: string; response: string }[];
+};
+
+export type HouseholdReplyStatus = "no-invitation" | "awaiting" | "partial" | "complete";
+
+/** Track current invitations, not just whether a household ever submitted the form. */
+export function householdReplyStatuses(
+  households: ReplyHousehold[],
+  guests: ReplyGuest[],
+  schedule?: ReplySchedule,
+): Map<string, HouseholdReplyStatus> {
+  if (!schedule?.events.length) {
+    // A site without events can still use RSVP to collect answers or contact details.
+    return new Map(households.map((h) => [h.id, h.responded_at ? "complete" : "awaiting"]));
+  }
+
+  const pairKey = (eventId: string, guestId: string) => `${eventId}:${guestId}`;
+  const invited = new Set(schedule.invites.map((i) => pairKey(i.event_id, i.guest_id)));
+  const answered = new Set(schedule.responses
+    .filter((r) => r.response === "attending" || r.response === "declined")
+    .map((r) => pairKey(r.event_id, r.guest_id)));
+
+  const counts = new Map(households.map((h) => [h.id, { expected: 0, replied: 0 }]));
+  for (const guest of guests) {
+    const count = counts.get(guest.household_id);
+    if (!count || !guest.id) continue;
+    for (const event of schedule.events) {
+      const key = pairKey(event.id, guest.id);
+      if (!event.invite_all && !invited.has(key)) continue;
+      count.expected++;
+      if (answered.has(key)) count.replied++;
+    }
+  }
+
+  return new Map([...counts].map(([id, { expected, replied }]) => [
+    id, expected === 0 ? "no-invitation" : replied === expected ? "complete" : replied === 0 ? "awaiting" : "partial",
+  ]));
+}
+
+/** Which households a message goes to: everyone, a label, or those who have not fully replied. */
 export function selectAudience(
   audience: string,
-  households: { id: string; responded_at: string | null }[],
-  guests: { id?: string; household_id: string; tags: string[] }[],
-  schedule?: {
-    events: InviteEvent[];
-    invites: { event_id: string; guest_id: string }[];
-    responses: { event_id: string; guest_id: string; response: string }[];
-  },
+  households: ReplyHousehold[],
+  guests: (ReplyGuest & { tags: string[] })[],
+  schedule?: ReplySchedule,
 ): string[] {
   if (audience === "all") return households.map((h) => h.id);
-  if (audience === "pending") return households.filter((h) => !h.responded_at).map((h) => h.id);
+  if (audience === "pending") {
+    return [...householdReplyStatuses(households, guests, schedule)]
+      .filter(([, status]) => status === "awaiting" || status === "partial")
+      .map(([id]) => id);
+  }
   if (audience.startsWith("tag:")) {
     const tag = audience.slice(4).toLowerCase();
     const ids = new Set(guests.filter((g) => g.tags.some((t) => t.toLowerCase() === tag)).map((g) => g.household_id));
