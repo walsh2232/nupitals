@@ -1,4 +1,4 @@
-import { Link, Outlet, createFileRoute, notFound, useRouterState, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { Link, Outlet, createFileRoute, notFound, useMatches, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
@@ -65,7 +65,15 @@ function WeddingLayout() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const current = useMatches({
+    select: (matches): PageType | null => {
+      const leaf = matches.at(-1);
+      if (leaf?.routeId === "/w/$slug/") return "home";
+      if (leaf?.routeId !== "/w/$slug/$page") return null;
+      const { page } = leaf.params as { page?: string };
+      return page && page !== "home" && isPageType(page) ? page : null;
+    },
+  });
 
   async function tryPassword(value: string, silent: boolean) {
     setBusy(true);
@@ -132,15 +140,13 @@ function WeddingLayout() {
     );
   }
 
-  const last = pathname.replace(/\/$/, "").split("/").pop() ?? "";
-  const current: PageType = isPageType(last) && last !== "home" ? last : "home";
   const renderLink: RenderLink = (type, label, className) =>
     type === "home" ? (
-      <Link key={type} to="/w/$slug" params={{ slug }} className={className}>
+      <Link key={type} to="/w/$slug" params={{ slug }} activeOptions={{ exact: true, includeSearch: false }} className={className}>
         {label}
       </Link>
     ) : (
-      <Link key={type} to="/w/$slug/$page" params={{ slug, page: type }} className={className}>
+      <Link key={type} to="/w/$slug/$page" params={{ slug, page: type }} activeOptions={{ exact: true, includeSearch: false }} className={className}>
         {label}
       </Link>
     );

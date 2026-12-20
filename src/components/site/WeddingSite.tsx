@@ -8,7 +8,7 @@ import { directionsUrl, eventCalendar } from "@/lib/wedding-rules";
 
 const defaultHero = defaultHeroAsset.url;
 
-export type RenderLink = (type: PageType, label: ReactNode, className: string) => ReactNode;
+export type RenderLink = (type: PageType, label: ReactNode, className: string, current?: boolean) => ReactNode;
 
 function Countdown({ date }: { date: string | null }) {
   // Computed after mount: the server and the visitor may be on different days.
@@ -291,21 +291,26 @@ export function SitePageView({ site, page, renderLink, rsvp }: { site: SiteData;
   );
 }
 
-export function SiteFrame({ site, current, renderLink, children, className }: { site: SiteData; current: PageType; renderLink: RenderLink; children: ReactNode; className?: string }) {
+export function SiteFrame({ site, current, renderLink, children, className }: { site: SiteData; current: PageType | null; renderLink: RenderLink; children: ReactNode; className?: string }) {
   return (
     <div style={themeStyle(site.theme, site.accent, site.fontPair) as CSSProperties} className={`@container min-h-full bg-w-bg font-w-body text-w-fg ${className ?? ""}`}>
       <header className="border-b border-w-border">
         <div className="mx-auto max-w-6xl px-4 pt-5 text-center">
-          {renderLink("home", <span className="font-w-display text-2xl">{site.partnerOne} &amp; {site.partnerTwo}</span>, "inline-block")}
+          {renderLink("home", <span className="font-w-display text-2xl">{site.partnerOne} &amp; {site.partnerTwo}</span>, "inline-block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-w-fg")}
         </div>
-        <nav aria-label="Wedding site" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-3 @xl:justify-center">
-          {site.pages.map((p) =>
-            renderLink(
-              p.type,
-              p.title,
-              `shrink-0 rounded-full px-3 py-1.5 text-xs tracking-[0.15em] uppercase transition-colors ${p.type === current ? "bg-w-accent text-w-accent-fg" : "text-w-muted hover:text-w-fg"}`,
-            ),
-          )}
+        <nav aria-label="Wedding site">
+          <ul className="mx-auto flex max-w-6xl flex-wrap justify-center gap-1.5 px-4 py-3">
+            {site.pages.map((p) => (
+              <li key={p.type} className="min-w-0 max-w-full">
+                {renderLink(
+                  p.type,
+                  p.title,
+                  `flex min-h-10 items-center rounded-full px-3 py-1.5 text-center text-xs tracking-[0.15em] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-w-fg [overflow-wrap:anywhere] ${p.type === current ? "bg-w-accent text-w-accent-fg" : "text-w-muted hover:text-w-fg"}`,
+                  p.type === current,
+                )}
+              </li>
+            ))}
+          </ul>
         </nav>
       </header>
       <main>{children}</main>

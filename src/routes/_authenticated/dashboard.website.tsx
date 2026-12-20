@@ -178,8 +178,8 @@ function WebsiteEditor() {
   }, [wedding, theme, accent, fontPair, hero, urls, pages, guestData.events]);
 
   const previewPage: PageType = site.pages.some((p) => p.type === selected) ? selected : "home";
-  const renderLink: RenderLink = (type, label, className) => (
-    <button key={type} type="button" className={className} onClick={() => setSelected(type)}>
+  const renderLink: RenderLink = (type, label, className, current) => (
+    <button key={type} type="button" aria-current={current ? "page" : undefined} className={className} onClick={() => setSelected(type)}>
       {label}
     </button>
   );

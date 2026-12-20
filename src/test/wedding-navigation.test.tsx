@@ -1,0 +1,75 @@
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { SiteFrame, type RenderLink } from "@/components/site/WeddingSite";
+import { PAGE_TYPES, parseContent, type SiteData } from "@/lib/site-types";
+import { Route as WeddingRoute } from "@/routes/w.$slug";
+
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/lib/public-site.functions", () => ({ getPublicSite: vi.fn() }));
+
+const site: SiteData = {
+  slug: "schedule",
+  partnerOne: "Emma",
+  partnerTwo: "Noah",
+  weddingDate: null,
+  location: "",
+  theme: "garden",
+  accent: "",
+  fontPair: "",
+  heroImageUrl: null,
+  coverLayout: null,
+  showCountdown: false,
+  showBranding: false,
+  rsvpDeadline: null,
+  pages: PAGE_TYPES.map((type) => ({ type, title: type.toUpperCase(), content: parseContent({}) })),
+  events: [],
+};
+
+async function showWedding(path: string) {
+  const root = createRootRoute();
+  const component = WeddingRoute.options.component;
+  if (!component) throw new Error("Missing wedding layout");
+  const layout = createRoute({
+    getParentRoute: () => root,
+    path: "/w/$slug",
+    component,
+    loader: () => ({ status: "ok", site, hidden: false } as const),
+  });
+  const home = createRoute({ getParentRoute: () => layout, path: "/", component: () => <h1>Wedding home</h1> });
+  const page = createRoute({ getParentRoute: () => layout, path: "$page", component: () => <h1>Wedding details</h1> });
+  const router = createRouter({
+    routeTree: root.addChildren([layout.addChildren([home, page])]),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  await router.load();
+  render(<RouterProvider router={router} />);
+  return within(await screen.findByRole("navigation", { name: "Wedding site" }));
+}
+
+describe("wedding navigation", () => {
+  it("marks Home, not Schedule, when the wedding address happens to be schedule", async () => {
+    const nav = await showWedding("/w/schedule");
+    expect(nav.getByRole("link", { name: "HOME", current: "page" })).toHaveClass("bg-w-accent");
+    expect(nav.getByRole("link", { name: "SCHEDULE" })).not.toHaveClass("bg-w-accent");
+  });
+
+  it("has just one current nav link on an RSVP URL with a personal token", async () => {
+    const nav = await showWedding("/w/schedule/rsvp?t=11111111-1111-4111-8111-111111111111");
+    expect(nav.getAllByRole("link", { current: "page" })).toEqual([nav.getByRole("link", { name: "RSVP" })]);
+    expect(nav.getByRole("link", { name: "HOME" })).toHaveAttribute("href", "/w/schedule");
+  });
+
+  it("passes the active page to preview buttons and retains every visible page in the nav", () => {
+    const renderLink: RenderLink = (type, label, className, current) => (
+      <button type="button" aria-current={current ? "page" : undefined} className={className}>{label}</button>
+    );
+    const { rerender } = render(<SiteFrame site={site} current="travel" renderLink={renderLink}>Preview</SiteFrame>);
+    const nav = within(screen.getByRole("navigation", { name: "Wedding site" }));
+    expect(nav.getAllByRole("listitem")).toHaveLength(8);
+    expect(nav.getByRole("button", { name: "TRAVEL", current: "page" })).toBeVisible();
+    rerender(<SiteFrame site={site} current="rsvp" renderLink={renderLink}>Preview</SiteFrame>);
+    expect(nav.getAllByRole("button", { current: "page" })).toEqual([nav.getByRole("button", { name: "RSVP" })]);
+  });
+});
