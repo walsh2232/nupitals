@@ -162,6 +162,24 @@ describe("calendar and seating", () => {
     expect(eventCalendar({ id: "e2", name: "Brunch", startsAt: null, venue: "", address: "", description: "" }, "Emma & Noah")).toBeNull();
   });
 
+  it("folds UTF-8 calendar lines without splitting names, emoji or line breaks", () => {
+    const venue = "Téa & Émilie 🌿 ".repeat(10).trim();
+    const text = "Bienvenue 🌿 ".repeat(12);
+    const cal = eventCalendar({
+      id: "e1", name: "Ceremony", startsAt: "2027-06-12T16:30:00Z",
+      venue, address: "", description: `${text}\rFirst\r\nSecond\nThird`,
+    }, "Emma & Noah")!;
+    const ics = decodeURIComponent(cal.ics.split(",")[1]!);
+    const unfolded = ics.replace(/\r\n /g, "");
+    const encoder = new TextEncoder();
+    expect(ics).toContain("\r\n ");
+    expect(ics.split("\r\n").every((line) => encoder.encode(line).length <= 75)).toBe(true);
+    expect(unfolded).toContain(`LOCATION:${venue}\r\n`);
+    expect(unfolded).toContain(`DESCRIPTION:${text}\\nFirst\\nSecond\\nThird\r\n`);
+    expect(unfolded).toContain("UID:e1@everly\r\n");
+    expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+  });
+
   it("leaves declined guests out of the seating chart and flags full tables", () => {
     const responses = [
       { guest_id: "a", response: "attending" },
