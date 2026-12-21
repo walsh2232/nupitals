@@ -1,4 +1,5 @@
 import { InvitationCard } from "@/components/InvitationCard";
+import { GuestEmailPreview } from "@/components/GuestEmailPreview";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
@@ -200,6 +201,7 @@ function MessagesPage() {
                             </span>
                           </span>
                           <div className="flex flex-wrap gap-2">
+                            <GuestEmailPreview subject={m.subject} body={m.body} household={h.name} slug={wedding.slug} token={h.rsvp_token} />
                             <InvitationCard household={h.name} url={linkFor(h.rsvp_token)} heading={KINDS.find((k) => k.id === m.kind)?.heading ?? "Invitation"} subject={m.subject} body={m.body} />
                           <Button variant="outline" size="sm" onClick={() => copyText(h.id, m)}>
                             <Copy aria-hidden="true" /> Copy message

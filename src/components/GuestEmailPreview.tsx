@@ -1,0 +1,54 @@
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { renderGuestEmail } from "@/lib/guest-email";
+
+type Props = Parameters<typeof renderGuestEmail>[0];
+
+function Preview({ message }: { message: Props }) {
+  let email: ReturnType<typeof renderGuestEmail>;
+  try {
+    email = renderGuestEmail(message);
+  } catch {
+    return <p role="alert">This email cannot be previewed because its subject or personal RSVP details are invalid.</p>;
+  }
+  const srcDoc = email.html.replace(
+    "<head>",
+    `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">`,
+  );
+  return (
+    <>
+      <p className="break-words text-sm"><strong>Subject:</strong> {email.subject}</p>
+      <iframe
+        title="Email visual preview"
+        aria-hidden="true"
+        tabIndex={-1}
+        inert
+        sandbox=""
+        srcDoc={srcDoc}
+        className="pointer-events-none h-80 w-full rounded border bg-white"
+      />
+      <details>
+        <summary className="cursor-pointer text-sm">Plain-text version</summary>
+        <pre className="mt-2 whitespace-pre-wrap break-words text-sm font-sans">{email.text}</pre>
+      </details>
+    </>
+  );
+}
+
+export function GuestEmailPreview(message: Props) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" aria-label={`Preview email for ${message.household}`}>Preview email</Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto">
+        <DialogTitle>Email preview for {message.household}</DialogTitle>
+        <DialogDescription>This preview is for one household. No email will be sent.</DialogDescription>
+        {open && <Preview message={message} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
