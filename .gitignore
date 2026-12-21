@@ -36,3 +36,6 @@ dist-ssr
 !.env.example
 supabase/.temp/
 /bootstrap.sql
+
+# Local-only AI task inputs and results
+/.local-ai/

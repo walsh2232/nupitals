@@ -71,3 +71,9 @@ See docs/local-ai.md for the optional offline assistant.
 - Reconciled the recovery fix with the current free release and admin authenticator flow. A failed recovery callback does not fall back to a stored session; visitors can open the reset request form directly.
 - CI smoke checks cover sign-up, direct reset request and the reset loading state on the built app. Component tests cover rejected callbacks and reset form submission with a mocked provider.
 - Fresh signup and recovery email delivery, real mobile links and owner authenticator enrollment remain unverified. Use an authorized non-admin inbox for email acceptance tests; do not use the platform owner's credentials.
+
+## December 20 review and local assistance
+
+Reviewed Dot PRs 1–7 at their submitted heads. Each passed independent test, build, typecheck and smoke checks. The combined review tree matched merged main e4eccf8 exactly. [Combined CI](https://github.com/walsh2232/nupitals/actions/runs/50656160436) passed. The final local suite passed 69 tests in 14 files with no Bun audit findings. Live 9c4325c checks covered separate same-name households, conditional questions and event reminder preparation without sending mail.
+
+The optional local helper uses LM Studio with Gemma 4 E4B and a 30-minute idle unload. Tested a review, a test draft and a mobile QA plan. Reports remain private to the machine. The test draft needed corrections and duplicated existing coverage, so it was excluded. See [local assistance](local-ai.md).

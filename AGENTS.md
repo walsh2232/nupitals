@@ -26,3 +26,7 @@ Preserve published Git history. Keep private keys in the host environment and lo
 - For code changes, run relevant regression tests, then `bun run test`, `bun run build` and `bun run typecheck` before pushing. Review `bun audit` results separately; CI currently does not block on audit findings. Do not commit generated secrets, test credentials, tokens, customer data or local build outputs.
 - Append database migrations rather than changing applied migrations. Keep schema, generated database types and migration journal consistent; never run fresh-install bootstrap against production. Record applied migrations and verify them separately from application deployment.
 - Commit completed changes and update affected roadmap/status/audit entries with evidence and remaining tests. Verify CI and Render after application changes; document if verification is pending. For a documentation-only change, verify the diff rather than rerunning unrelated local tests. Stop at a clean checkpoint if session allowance is low.
+
+## Local assistance
+
+When LM Studio is available on the user's Mac, delegate bounded review, QA planning, test drafts and documentation to `node scripts/local-ai.mjs` as described in docs/local-ai.md. Prefer a small explicit set of tracked project source files. Read the one-line summary first, then only relevant report excerpts. Verify findings before editing and run deterministic checks. Keep credentials, live data and deployment actions outside local model tasks. If unavailable, continue the main work without waiting for local inference.
