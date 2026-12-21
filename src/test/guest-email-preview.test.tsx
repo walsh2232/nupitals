@@ -30,11 +30,12 @@ describe("prepared guest email preview", () => {
     expect(within(dialog).getByText(/Copy message uses the existing copy format/)).toBeInTheDocument();
     const frame = within(dialog).getByTitle("Email visual preview");
     expect(frame).toHaveAttribute("sandbox", "");
-    expect(frame).toHaveAttribute("inert");
+    expect(frame.getAttribute("srcdoc")).not.toMatch(/href=|src=/i);
+    expect(frame.getAttribute("srcdoc")).toContain("overflow-wrap:anywhere");
     expect(frame).toHaveAttribute("tabindex", "-1");
     expect(frame).toHaveAttribute("aria-hidden", "true");
     expect(frame.getAttribute("srcdoc")).toContain("default-src 'none'");
-    expect(frame.getAttribute("srcdoc")).toContain(first.token);
+    expect(frame.getAttribute("srcdoc")).not.toContain(first.token);
     expect(frame.getAttribute("srcdoc")).not.toContain(second.token);
     expect(within(dialog).getByText(/Hello First household/)).toHaveTextContent(first.token);
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
@@ -42,7 +43,8 @@ describe("prepared guest email preview", () => {
     await waitFor(() => expect(trigger).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Preview email for Second household" }));
     const secondFrame = screen.getByTitle("Email visual preview");
-    expect(secondFrame.getAttribute("srcdoc")).toContain(second.token);
+    expect(secondFrame.getAttribute("srcdoc")).not.toContain(second.token);
+    expect(secondFrame.getAttribute("srcdoc")).toContain("Second household");
     expect(secondFrame.getAttribute("srcdoc")).not.toContain(first.token);
   });
 

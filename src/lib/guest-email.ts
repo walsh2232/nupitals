@@ -24,7 +24,7 @@ function lines(value: string): string {
   return escapeHtml(value).replace(/\n/g, "<br>");
 }
 
-export function renderGuestEmail({ subject, body, household, slug, token }: GuestEmail) {
+export function renderGuestEmail({ subject, body, household, slug, token }: GuestEmail, mode: "delivery" | "preview" = "delivery") {
   if (!subject.trim() || /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(subject)) {
     throw new Error("Invalid email subject");
   }
@@ -39,11 +39,11 @@ export function renderGuestEmail({ subject, body, household, slug, token }: Gues
   const html = `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:24px;background:#f6f5f2;color:#222;font-family:Arial,sans-serif;line-height:1.5">
+<body style="margin:0;padding:24px;background:#f6f5f2;color:#222;font-family:Arial,sans-serif;line-height:1.5;overflow-wrap:anywhere;word-wrap:break-word">
 <main style="max-width:600px;margin:0 auto;padding:24px;background:#fff">
 <p>Hello ${lines(name)},</p>
 <p>${lines(message)}</p>
-<p><a href="${escapeHtml(url)}" style="color:#174a75">RSVP using your personal link</a></p>
+<p><a${mode === "preview" ? "" : ` href="${escapeHtml(url)}"`} style="color:#174a75">RSVP using your personal link</a></p>
 <p style="font-size:14px;color:#444">${privacyNote}</p>
 </main>
 </body>
