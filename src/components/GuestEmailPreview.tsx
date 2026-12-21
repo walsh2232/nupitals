@@ -29,7 +29,7 @@ function Preview({ message }: { message: Props }) {
         srcDoc={srcDoc}
         className="pointer-events-none h-80 w-full rounded border bg-white"
       />
-      <details>
+      <details open>
         <summary className="cursor-pointer text-sm">Plain-text version</summary>
         <pre className="mt-2 whitespace-pre-wrap break-words text-sm font-sans">{email.text}</pre>
       </details>
@@ -46,7 +46,7 @@ export function GuestEmailPreview(message: Props) {
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto">
         <DialogTitle>Email preview for {message.household}</DialogTitle>
-        <DialogDescription>This preview is for one household. No email will be sent.</DialogDescription>
+        <DialogDescription>This email-format preview is for one household. No email will be sent. Copy message uses the existing copy format.</DialogDescription>
         {open && <Preview message={message} />}
       </DialogContent>
     </Dialog>

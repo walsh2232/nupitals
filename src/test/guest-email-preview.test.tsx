@@ -26,6 +26,8 @@ describe("prepared guest email preview", () => {
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "Email preview for First household" });
     expect(within(dialog).getByText("An invitation")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Hello First household/)).toBeVisible();
+    expect(within(dialog).getByText(/Copy message uses the existing copy format/)).toBeInTheDocument();
     const frame = within(dialog).getByTitle("Email visual preview");
     expect(frame).toHaveAttribute("sandbox", "");
     expect(frame).toHaveAttribute("inert");
