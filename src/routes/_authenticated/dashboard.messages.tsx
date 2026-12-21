@@ -1,5 +1,5 @@
 import { InvitationCard } from "@/components/InvitationCard";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import { useState, type CSSProperties, type FormEvent } from "react";
@@ -14,7 +14,7 @@ import { guestDataQuery, messagesQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { formatWeddingDate } from "@/lib/site-types";
 import { themeStyle } from "@/lib/themes";
-import { selectAudience } from "@/lib/wedding-rules";
+import { householdEmailReadiness, selectAudience } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/messages")({
   head: () => ({ meta: [
@@ -57,6 +57,7 @@ function MessagesPage() {
 
   const tags = [...new Set(data.guests.flatMap((g) => g.tags))].sort();
   const recipients = selectAudience(audience, data.households, data.guests, data);
+  const readiness = householdEmailReadiness(recipients, data.households, data.guests);
   const heading = KINDS.find((k) => k.id === kind)?.heading ?? "";
   const linkFor = (token: string) => `${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`;
 
@@ -103,7 +104,7 @@ function MessagesPage() {
       <div>
         <h1 className="text-4xl">Invites and messages</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Write a save the date, invitation or update. Each household gets a personal link that opens their own RSVP. Copy a message, share a link or print a personal QR card for each household.
+          Write a save the date, invitation or update. Each household gets a personal link that opens their own RSVP. Copy a message, share a link or print a personal QR card for each household. No emails are sent.
         </p>
       </div>
 
@@ -126,7 +127,7 @@ function MessagesPage() {
           </div>
           <div className="space-y-1">
             <Label htmlFor="msg-audience">Who is it for?</Label>
-            <select id="msg-audience" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={audience} onChange={(e) => setAudience(e.target.value)}>
+            <select id="msg-audience" aria-describedby="email-readiness" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={audience} onChange={(e) => setAudience(e.target.value)}>
               <option value="all">All guests</option>
               <option value="pending">Households with an outstanding RSVP</option>
               {data.events.map((event) => (
@@ -142,9 +143,12 @@ function MessagesPage() {
                 </option>
               ))}
             </select>
-            <p className="text-xs text-muted-foreground" role="status">
-              {recipients.length} {recipients.length === 1 ? "household" : "households"}
-            </p>
+            <div id="email-readiness" className="text-xs text-muted-foreground" role="status">
+              <p>{recipients.length} {recipients.length === 1 ? "household" : "households"} · Email readiness: {readiness.ready} ready, {readiness.missing} missing, {readiness.malformed} malformed, {readiness.ambiguous} shared across households.</p>
+              {readiness.missing + readiness.malformed + readiness.ambiguous > 0 && (
+                <p><Link to="/dashboard/guests" className="text-primary underline underline-offset-4">Edit guests</Link> to review email issues. You can still prepare links and QR cards for everyone.</p>
+              )}
+            </div>
           </div>
           <Button type="submit" disabled={busy}>
             {busy ? "Preparing…" : "Prepare personal links"}

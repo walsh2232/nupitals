@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeTotals,
   findHouseholdIdsByName,
+  householdEmailReadiness,
   isInvited,
   isRsvpOpen,
   isValidSlug,
@@ -118,6 +119,59 @@ describe("message audience", () => {
     expect(selectAudience("all", households, guests)).toEqual(["h1", "h2"]);
     expect(selectAudience("tag:family", households, guests)).toEqual(["h1"]);
     expect(selectAudience("pending", households, guests)).toEqual(["h2"]);
+  });
+});
+
+describe("household email readiness", () => {
+  const guest = (household_id: string, id: string, email: string | null, created_at = "2027-01-01T00:00:00Z") =>
+    ({ household_id, id, email, created_at });
+  const households = ["a", "b", "c", "d"].map((id) => ({ id }));
+
+  it("uses the first non-null, non-empty email by creation time and id, without falling back", () => {
+    const guests = [
+      guest("a", "z", "later@example.com", "2027-01-02T00:00:00Z"),
+      guest("a", "a", "", "2026-01-01T00:00:00Z"),
+      guest("a", "b", null, "2026-01-01T00:00:00Z"),
+      guest("a", "d", "valid@example.com", "2027-01-01T00:00:00.000002Z"),
+      guest("a", "c", "bad", "2027-01-01T00:00:00.000001Z"),
+      guest("b", "b", "valid@example.org"),
+      guest("b", "a", " ", "2027-01-01T00:00:00Z"),
+    ];
+    expect(householdEmailReadiness(["a", "b", "c", "d", "a"], households, guests))
+      .toEqual({ missing: 3, malformed: 1, ambiguous: 0, ready: 0 });
+  });
+
+  it("rejects malformed, multiple and injected addresses, including line breaks around an address", () => {
+    const invalid = [
+      "not-an-email", "a@example.com,b@example.com", "a@example.com; b@example.com",
+      "a@example.com\nBcc: b@example.com", "\na@example.com", "a@example.com\r",
+      "\ta@example.com", "a@example.com\u2028",
+      "a..b@example.com", "a@-example.com", "a@example", `${"a".repeat(65)}@example.com`,
+    ];
+    for (const email of invalid) {
+      expect(householdEmailReadiness(["a"], households, [guest("a", "1", email)]), email)
+        .toEqual({ missing: 0, malformed: 1, ambiguous: 0, ready: 0 });
+    }
+    expect(householdEmailReadiness(["a"], households, [guest("a", "1", " Name+tag@example.co.uk ")]))
+      .toEqual({ missing: 0, malformed: 0, ambiguous: 0, ready: 1 });
+  });
+
+  it("detects shared addresses in other households, even outside the audience or as a secondary email", () => {
+    const guests = [
+      guest("a", "1", " Shared@example.com "),
+      guest("a", "2", "shared@example.com"),
+      guest("b", "3", "different@example.com"),
+      guest("b", "4", "SHARED@example.com"),
+      guest("c", "5", "unique@example.com"),
+      guest("c", "6", "UNIQUE@example.com"),
+      guest("other-wedding", "7", "unique@example.com"),
+    ];
+    expect(householdEmailReadiness(["a", "c"], households, guests))
+      .toEqual({ missing: 0, malformed: 0, ambiguous: 1, ready: 1 });
+    expect(householdEmailReadiness(["b"], households, guests))
+      .toEqual({ missing: 0, malformed: 0, ambiguous: 0, ready: 1 });
+    expect(householdEmailReadiness([], households, guests))
+      .toEqual({ missing: 0, malformed: 0, ambiguous: 0, ready: 0 });
   });
 });
 

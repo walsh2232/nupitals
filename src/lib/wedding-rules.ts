@@ -336,6 +336,52 @@ export function selectAudience(
   return households.filter((h) => selected.has(h.id)).map((h) => h.id);
 }
 
+type MessageEmailGuest = { id: string; household_id: string; created_at: string; email: string | null };
+type EmailReadiness = "missing" | "malformed" | "ambiguous" | "ready";
+
+/** Classify the email chosen by prepare_household_messages for each selected household. */
+export function householdEmailReadiness(
+  selected: string[],
+  households: { id: string }[],
+  guests: MessageEmailGuest[],
+): Record<EmailReadiness, number> {
+  const householdIds = new Set(households.map((h) => h.id));
+  const chosen = new Map<string, MessageEmailGuest>();
+  const owners = new Map<string, Set<string>>();
+  const fraction = (value: string) => (value.match(/\.(\d+)/)?.[1] ?? "").padEnd(6, "0").slice(3, 6);
+  for (const guest of guests) {
+    if (!householdIds.has(guest.household_id) || guest.email === null || guest.email === "") continue;
+    const previous = chosen.get(guest.household_id);
+    const time = Date.parse(guest.created_at);
+    const previousTime = previous ? Date.parse(previous.created_at) : 0;
+    if (!previous || time < previousTime || (time === previousTime &&
+      (fraction(guest.created_at) < fraction(previous.created_at) ||
+       (fraction(guest.created_at) === fraction(previous.created_at) && guest.id < previous.id)))) {
+      chosen.set(guest.household_id, guest);
+    }
+    const address = guest.email.trim().toLowerCase();
+    const addressOwners = owners.get(address) ?? new Set<string>();
+    addressOwners.add(guest.household_id);
+    owners.set(address, addressOwners);
+  }
+
+  const counts: Record<EmailReadiness, number> = { missing: 0, malformed: 0, ambiguous: 0, ready: 0 };
+  for (const id of new Set(selected)) {
+    if (!householdIds.has(id)) continue;
+    const email = chosen.get(id)?.email;
+    const address = email?.trim() ?? "";
+    if (email && Array.from(email).some((char) => {
+      const code = char.charCodeAt(0);
+      return code < 32 || (code >= 127 && code <= 159) || code === 0x2028 || code === 0x2029;
+    })) counts.malformed++;
+    else if (!address) counts.missing++;
+    else if (address.length > 254 || !/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(address) || address.indexOf("@") > 64) counts.malformed++;
+    else if ((owners.get(address.toLowerCase())?.size ?? 0) > 1) counts.ambiguous++;
+    else counts.ready++;
+  }
+  return counts;
+}
+
 /** Every invited guest replies to every event on their invitation, with no duplicate or foreign replies. */
 export function hasCompleteRsvp(
   events: { id: string; guestIds: string[] }[],
