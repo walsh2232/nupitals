@@ -138,3 +138,50 @@ it("removes callback errors without displaying provider details", async () => {
   expect(window.location.hash).toBe("");
   expect(screen.queryByText(/private/)).toBeNull();
 });
+
+describe("returning to shared login", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/auth");
+    mocks.signedIn.mockReturnValue(true);
+  });
+  afterEach(() => window.sessionStorage.removeItem("pendingInvite"));
+
+  it.each([
+    [true, false, "/admin-verify"],
+    [true, true, "/admin"],
+    [false, false, "/dashboard"],
+  ] as const)("routes admin=%s verified=%s to %s", async (isAdmin, verified, to) => {
+    mocks.getAdminAccess.mockResolvedValue({ isAdmin, verified });
+    render(<Auth />);
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to, replace: true }));
+  });
+
+  it("surfaces a role check failure without guessing a destination", async () => {
+    mocks.getAdminAccess.mockRejectedValue(new Error("unavailable"));
+    render(<Auth />);
+    expect(await screen.findByRole("status")).toHaveTextContent("couldn't check your account access");
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("keeps the invite after a failed callback with an old session until sign-in succeeds", async () => {
+    window.history.replaceState(null, "", "/auth?error=access_denied");
+    window.sessionStorage.setItem("pendingInvite", "test-invite");
+    mocks.signInWithPassword.mockResolvedValueOnce({ error: { code: "invalid_credentials" } }).mockResolvedValueOnce({ error: null });
+    render(<Auth />);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "test@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+    const submit = screen.getByRole("button", { name: "Sign in" });
+    fireEvent.click(submit);
+    await waitFor(() => expect(submit).toBeEnabled());
+    expect(window.sessionStorage.getItem("pendingInvite")).toBe("test-invite");
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({
+      to: "/invite/$token", params: { token: "test-invite" }, replace: true,
+    }));
+    expect(window.sessionStorage.getItem("pendingInvite")).toBeNull();
+    expect(mocks.getAdminAccess).not.toHaveBeenCalled();
+  });
+});

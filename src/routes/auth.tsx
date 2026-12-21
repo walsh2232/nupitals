@@ -41,13 +41,14 @@ function AuthPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const [canResend, setCanResend] = useState(false);
-  const [callbackFailed, setCallbackFailed] = useState(false);
+  const [callbackFailed, setCallbackFailed] = useState<boolean | null>(null);
 
   useEffect(() => {
     const url = new URL(window.location.href);
     const hash = new URLSearchParams(url.hash.slice(1));
-    if (![url.searchParams, hash].some(params => params.has("error") || params.has("error_code"))) return;
-    setCallbackFailed(true);
+    const failed = [url.searchParams, hash].some(params => params.has("error") || params.has("error_code"));
+    setCallbackFailed(failed);
+    if (!failed) return;
     for (const name of ["error", "error_code", "error_description"]) url.searchParams.delete(name);
     window.history.replaceState(window.history.state, "", url.pathname + url.search);
   }, []);
@@ -72,7 +73,7 @@ function AuthPage() {
 
   // Once a session exists (password, Google, or a confirmed email link), continue into the app.
   useEffect(() => {
-    if (!signedIn || mode === "forgot") return;
+    if (callbackFailed !== false || !signedIn || mode === "forgot") return;
     let cancelled = false;
     const invite = window.sessionStorage.getItem("pendingInvite");
     if (invite) {
@@ -88,27 +89,27 @@ function AuthPage() {
         }
       });
     return () => { cancelled = true; };
-  }, [signedIn, mode, navigate]);
+  }, [signedIn, mode, navigate, callbackFailed]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setCallbackFailed(false);
     setBusy(true);
     setNotice(null);
     try {
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error?.code === "email_not_confirmed") {
+        if (!error) setCallbackFailed(false);
+        else if (error.code === "email_not_confirmed") {
           setCanResend(true);
           setNotice("Please confirm your email first. Check your inbox for the link.");
-        } else if (error) toast.error("That email and password don't match.");
+        } else toast.error("That email and password don't match.");
       } else if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth` } });
         if (error) toast.error(error.message);
         else if (!data.session) {
           setCanResend(true);
           setNotice(`Check ${email} for a confirmation link to finish creating your account.`);
-        }
+        } else setCallbackFailed(false);
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
         if (error) toast.error(error.message);
