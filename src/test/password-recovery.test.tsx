@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   updateUser: vi.fn(),
   resetPasswordForEmail: vi.fn(),
+  signInWithPassword: vi.fn(),
+  resend: vi.fn(),
   getAdminAccess: vi.fn(),
   navigate: vi.fn(),
   signedIn: vi.fn(),
@@ -113,4 +115,26 @@ describe("password recovery", () => {
     expect(mocks.getAdminAccess).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
+});
+
+it("allows unconfirmed users to request a fresh signup link just once per prompt", async () => {
+  mocks.signInWithPassword.mockResolvedValue({ error: { code: "email_not_confirmed" } });
+  mocks.resend.mockResolvedValue({ error: null });
+  render(<Auth />);
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "test@example.com" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Resend confirmation link" }));
+  await waitFor(() => expect(screen.queryByText("Resend confirmation link")).toBeNull());
+  expect(mocks.resend).toHaveBeenCalledWith({
+    type: "signup", email: "test@example.com", options: { emailRedirectTo: window.location.origin + "/auth" },
+  });
+});
+
+it("removes callback errors without displaying provider details", async () => {
+  window.history.replaceState(null, "", "/auth#error=access_denied&error_description=private");
+  render(<Auth />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Sign-in didn't finish");
+  expect(window.location.hash).toBe("");
+  expect(screen.queryByText(/private/)).toBeNull();
 });

@@ -35,7 +35,7 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 
 ## P2 — free planning tools and growth
 
-- [ ] Configure and test Google OAuth; align login UI with enabled providers.
+- [ ] Configure and test Google OAuth. Login UI checks live provider settings and supports an explicit opt-out.
 - [ ] Guest invitation/update email sending only after verified sender setup (copyable personal links work today).
 - [ ] Verify and polish calendar/map links, dietary summary and follow-up lists in live acceptance testing.
 - [x] Recalculate household RSVP progress and follow-up recipients from current invitations after adding guests or events.

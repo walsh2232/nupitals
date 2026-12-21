@@ -77,3 +77,7 @@ See docs/local-ai.md for the optional offline assistant.
 Reviewed Dot PRs 1–7 at their submitted heads. Each passed independent test, build, typecheck and smoke checks. The combined review tree matched merged main e4eccf8 exactly. [Combined CI](https://github.com/walsh2232/nupitals/actions/runs/50656160436) passed. The final local suite passed 69 tests in 14 files with no Bun audit findings. Live 9c4325c checks covered separate same-name households, conditional questions and event reminder preparation without sending mail.
 
 The optional local helper uses LM Studio with Gemma 4 E4B and a 30-minute idle unload. Tested a review, a test draft and a mobile QA plan. Reports remain private to the machine. The test draft needed corrections and duplicated existing coverage, so it was excluded. See [local assistance](local-ai.md).
+
+## Account delivery and sign-in
+
+Copilot PR #9 adds reviewed Supabase confirmation and recovery templates. Apply the HTML in Supabase Auth when configuring SMTP. The files alone do not activate delivery. IONOS MX and US SPF records were present. No guest sends enabled. The login form supports requesting another confirmation after signup or unconfirmed login. Google visibility follows live Supabase Auth settings unless explicitly disabled with VITE_GOOGLE_OAUTH_ENABLED=false. Google was disabled at the provider check. Live inbox and OAuth acceptance remain pending.

@@ -34,11 +34,41 @@ function AuthPage() {
   const navigate = useNavigate();
   const signedIn = useSignedIn();
   const mode: Mode = search.mode ?? "signin";
-  useEffect(() => { setNotice(null); setPassword(""); }, [mode]);
+  useEffect(() => { setNotice(null); setPassword(""); setCanResend(false); }, [mode]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const [canResend, setCanResend] = useState(false);
+  const [callbackFailed, setCallbackFailed] = useState(false);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    if (![url.searchParams, hash].some(params => params.has("error") || params.has("error_code"))) return;
+    setCallbackFailed(true);
+    for (const name of ["error", "error_code", "error_description"]) url.searchParams.delete(name);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search);
+  }, []);
+
+  async function resend() {
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/auth` },
+      });
+      if (error) throw error;
+      setCanResend(false);
+      setNotice("If your account still needs confirmation, check your inbox for a new link.");
+    } catch {
+      toast.error("Couldn't resend the link. Wait a minute and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   // Once a session exists (password, Google, or a confirmed email link), continue into the app.
   useEffect(() => {
@@ -62,16 +92,23 @@ function AuthPage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    setCallbackFailed(false);
     setBusy(true);
     setNotice(null);
     try {
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) toast.error(error.message.includes("confirm") ? "Please confirm your email first. Check your inbox for the link." : "That email and password don't match.");
+        if (error?.code === "email_not_confirmed") {
+          setCanResend(true);
+          setNotice("Please confirm your email first. Check your inbox for the link.");
+        } else if (error) toast.error("That email and password don't match.");
       } else if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth` } });
         if (error) toast.error(error.message);
-        else if (!data.session) setNotice(`We sent a confirmation link to ${email}. Open it to finish creating your account.`);
+        else if (!data.session) {
+          setCanResend(true);
+          setNotice(`Check ${email} for a confirmation link to finish creating your account.`);
+        }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
         if (error) toast.error(error.message);
@@ -95,23 +132,24 @@ function AuthPage() {
         <h1 className="text-center text-3xl">{title}</h1>
         {mode === "signup" ? <p className="mt-2 text-center text-sm text-muted-foreground">Free to start. Ready in about a minute.</p> : null}
 
+        {callbackFailed && (
+          <p role="alert" className="mt-4 text-sm">Sign-in didn't finish. Try again or request a new confirmation link by signing in with your email and password.</p>
+        )}
         {notice ? (
+          <>
           <p className="mt-6 rounded-md bg-secondary p-4 text-sm" role="status">
             {notice}
           </p>
+          {canResend && (
+            <Button type="button" variant="outline" className="mt-3 w-full" disabled={busy} onClick={resend}>
+              Resend confirmation link
+            </Button>
+          )}
+          </>
         ) : (
           <>
             {mode !== "forgot" ? (
-              import.meta.env["VITE_GOOGLE_OAUTH_ENABLED"] === "true" && <>
-                <div className="mt-6">
-                  <GoogleButton />
-                </div>
-                <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="h-px flex-1 bg-border" />
-                  or
-                  <span className="h-px flex-1 bg-border" />
-                </div>
-              </>
+              <GoogleButton />
             ) : (
               <p className="mt-3 mb-5 text-center text-sm text-muted-foreground">Enter your email and we'll send you a link to choose a new password.</p>
             )}
