@@ -114,6 +114,15 @@ export const planningQuery = (weddingId: string) =>
     },
   });
 
+export const vendorQuotesQuery = (weddingId: string) =>
+  queryOptions({
+    queryKey: ["planning", weddingId, "vendor-quotes"],
+    queryFn: () =>
+      fetchAll<Tables<"vendor_quotes">>((from, to) =>
+        supabase.from("vendor_quotes").select("*").eq("wedding_id", weddingId).order("id").range(from, to),
+      ),
+  });
+
 export const guestPostsQuery = (weddingId: string) =>
   queryOptions({
     queryKey: ["guest-posts", weddingId],

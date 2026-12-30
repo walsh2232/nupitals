@@ -23,6 +23,7 @@ vi.mock("@tanstack/react-router", async () => {
 vi.mock("@tanstack/react-query", () => ({
   queryOptions: (query: unknown) => query,
   useQueryClient: () => ({}),
+  useQuery: () => ({ data: [], isSuccess: true }),
   useSuspenseQuery: () => ({ data: { plans: [], payments: [] } }),
 }));
 vi.mock("@/integrations/supabase/browser", () => ({ supabase: {} }));

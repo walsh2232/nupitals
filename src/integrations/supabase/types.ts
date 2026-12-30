@@ -1048,6 +1048,67 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_quotes: {
+        Row: {
+          currency: string
+          expires_on: string | null
+          id: string
+          inclusions: string
+          name: string
+          price_cents: number
+          reference_url: string
+          selected: boolean
+          status: string
+          vendor_id: string
+          vendor_kind: string | null
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          currency: string
+          expires_on?: string | null
+          id?: string
+          inclusions?: string
+          name: string
+          price_cents: number
+          reference_url?: string
+          selected?: boolean
+          status?: string
+          vendor_id: string
+          vendor_kind?: never
+          wedding_id: string
+        }
+        Update: {
+          currency?: string
+          expires_on?: string | null
+          id?: string
+          inclusions?: string
+          name?: string
+          price_cents?: number
+          reference_url?: string
+          selected?: boolean
+          status?: string
+          vendor_id?: string
+          vendor_kind?: never
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_quotes_currency_fkey"
+            columns: ["wedding_id", "currency"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id", "currency"]
+          },
+          {
+            foreignKeyName: "vendor_quotes_wedding_id_vendor_id_vendor_kind_fkey"
+            columns: ["wedding_id", "vendor_id", "vendor_kind"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["wedding_id", "id", "kind"]
+          },
+        ]
+      }
       wedding_invites: {
         Row: {
           accepted_at: string | null
@@ -1275,6 +1336,10 @@ export type Database = {
       }
       save_site_design: {
         Args: { design: Json; pages: Json; site: string }
+        Returns: undefined
+      }
+      select_vendor_quote: {
+        Args: { p_quote: string; p_vendor: string; p_wedding: string }
         Returns: undefined
       }
       set_event_arrival: {

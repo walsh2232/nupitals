@@ -1,9 +1,10 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { VendorQuotes } from "@/components/VendorQuotes";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -11,11 +12,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWedding, weddingQuery } from "@/hooks/use-wedding";
-import { downloadCsv, downloadFile, planningQuery } from "@/hooks/use-wedding-data";
+import { downloadCsv, downloadFile, planningQuery, vendorQuotesQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import type { Tables } from "@/integrations/supabase/types";
 import {
   budgetSummary,
+  compareVendorQuotes,
   planBalance,
   plannerCalendar,
   plannerDates,
@@ -97,6 +99,8 @@ function Planner({ kind }: { kind: string }) {
   const group = plans.filter((p) => p.kind === kind);
   const complete = group.filter((p) => p.done).length;
   const today = localDate();
+  const quotes = useQuery({ ...vendorQuotesQuery(weddingId), enabled: vendor });
+  const comparison = compareVendorQuotes(vendor ? quotes.data ?? [] : [], today);
   const money = (value: number) => formatMoney(value, wedding.currency);
   const totals = budgetSummary(
     plans.filter((p) => p.kind === "expense"),
@@ -106,7 +110,11 @@ function Planner({ kind }: { kind: string }) {
   const balance = (p: Plan) => planBalance(p, totals.paidByExpense);
   const visible = group.filter((p) => {
     if (openOnly && (task ? p.done : expense ? balance(p) <= 0 : false)) return false;
-    return [p.title, p.owner_name, p.category, p.location, p.notes, p.vendor_status]
+    const options = comparison.vendors.get(p.id)?.options ?? [];
+    return [
+      p.title, p.owner_name, p.category, p.location, p.notes, p.vendor_status,
+      ...options.flatMap(({ quote }) => [quote.name, quote.status, quote.inclusions]),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(search.toLowerCase().trim());
@@ -231,6 +239,29 @@ function Planner({ kind }: { kind: string }) {
   ];
   return (
     <div className="space-y-6">
+      {vendor && (
+        <section className="space-y-2 rounded-xl border bg-card p-5">
+          <h2 className="text-2xl">Compare quotes</h2>
+          {quotes.isError ? (
+            <div role="alert">
+              Couldn’t load vendor quotes.{" "}
+              <Button size="sm" variant="outline" onClick={() => void quotes.refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : quotes.isPending ? (
+            <p role="status">Loading quotes…</p>
+          ) : (
+            <p aria-live="polite" className="font-medium tabular-nums">
+              {comparison.selectedCount} selected across all vendors · {money(comparison.selectedTotal)}
+            </p>
+          )}
+          <p className="text-sm text-muted-foreground">
+            Shortlist any number of quotes and select one per vendor. Selections stay after expiry.
+            Quotes are for comparison only. Add or update an expense in Budget to track the cost.
+          </p>
+        </section>
+      )}
       {expense && (
         <section className="space-y-4 rounded-xl border bg-card p-5">
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -366,7 +397,7 @@ function Planner({ kind }: { kind: string }) {
           const overdue =
             p.due_date && p.due_date < today && ((task && !p.done) || (expense && balance(p) > 0));
           return (
-            <li key={p.id} className="flex items-start gap-3 p-4 sm:p-5">
+            <li key={p.id} className={"flex items-start gap-3 p-4 sm:p-5" + (vendor ? " flex-wrap" : "")}>
               {task && (
                 <Checkbox
                   className="mt-1"
@@ -467,7 +498,9 @@ function Planner({ kind }: { kind: string }) {
                   description={
                     expense
                       ? "Recorded payments for this expense will also be deleted."
-                      : "This cannot be undone."
+                      : vendor
+                        ? "All quotes for this vendor will also be deleted."
+                        : "This cannot be undone."
                   }
                   onConfirm={() =>
                     void change(() => supabase.from("plans").delete().eq("id", p.id))
@@ -478,6 +511,13 @@ function Planner({ kind }: { kind: string }) {
                   </Button>
                 </ConfirmDelete>
               </div>
+              {vendor && quotes.isSuccess && (
+                <VendorQuotes
+                  vendor={p}
+                  currency={wedding.currency}
+                  comparison={comparison.vendors.get(p.id)}
+                />
+              )}
             </li>
           );
         })}

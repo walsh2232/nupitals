@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  compareVendorQuotes,
+  isQuoteReference,
   formatMoney,
   giftSummary,
   giftsCsv,
@@ -19,6 +21,53 @@ import {
   suggestSlug,
   toCsv,
 } from "@/lib/wedding-rules";
+
+describe("vendor quote comparison", () => {
+  const base = {
+    vendor_id: "florist", name: "Bouquets", price_cents: 25050, status: "Shortlisted",
+    expires_on: "2027-04-20", selected: true,
+  };
+
+  it("compares current alternatives per vendor and totals only selections, including zero", () => {
+    const quotes = [
+      { ...base, name: "Expired", price_cents: 100, expires_on: "2027-04-19", selected: false },
+      { ...base, name: "Declined", price_cents: 0, status: "Declined", selected: false },
+      base,
+      { ...base, name: "Simple", price_cents: 19000, selected: false },
+      { ...base, vendor_id: "cake", price_cents: 0, expires_on: null },
+      { ...base, vendor_id: "music", price_cents: 80010 },
+    ];
+    const result = compareVendorQuotes(quotes, "2027-04-20");
+    expect(result.selectedCount).toBe(3);
+    expect(result.selectedTotal).toBe(105060);
+    expect(result.vendors.get("cake")?.lowest).toBe(0);
+    const florist = result.vendors.get("florist");
+    expect(florist?.lowest).toBe(19000);
+    expect(florist?.options.map(({ quote }) => quote.name)).toEqual([
+      "Simple", "Bouquets", "Declined", "Expired",
+    ]);
+    expect(florist?.options[1]?.current).toBe(true);
+  });
+
+  it("keeps expired selections visible, reflects price changes and never assumes a fallback", () => {
+    const edited = { ...base, price_cents: 34001 };
+    const result = compareVendorQuotes([edited], "2027-04-21");
+    expect(result.selectedTotal).toBe(34001);
+    expect(result.vendors.get("florist")?.lowest).toBeNull();
+    expect(result.vendors.get("florist")?.selected).toEqual(edited);
+    expect(compareVendorQuotes([{ ...base, selected: false }], "2027-04-21").selectedTotal).toBe(0);
+    expect(compareVendorQuotes([], "2027-04-21").selectedCount).toBe(0);
+  });
+
+  it("requires credential-free HTTPS references before saving or rendering", () => {
+    expect(isQuoteReference("https://quotes.example:443/files/Q1?email=a@b.test")).toBe(true);
+    for (const link of ["https://", "http://quotes.example", "javascript:alert(1)", "//example.org",
+      "https://user@example.org", "https://user:pass@example.org", "https://@example.org",
+      "https://bad host", "https:///a", "https://a\\b", "https://a/" + "b".repeat(2000)]) {
+      expect(isQuoteReference(link)).toBe(false);
+    }
+  });
+});
 
 describe("CSV exports", () => {
   it("neutralizes spreadsheet formulas while retaining numeric values", () => {
