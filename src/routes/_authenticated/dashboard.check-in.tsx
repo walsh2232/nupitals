@@ -103,6 +103,7 @@ function EventRoster({ site, event }: { site: string; event: CheckInEvent }) {
               <button
                 key={label}
                 type="button"
+                aria-label={`${groups[label].length} ${label}`}
                 aria-pressed={filter === label}
                 onClick={() => {
                   setFilter(label);
