@@ -36,5 +36,6 @@ END $$;
 CREATE TRIGGER check_child BEFORE INSERT OR UPDATE ON public.event_checkins
 FOR EACH ROW EXECUTE FUNCTION public.check_wedding_child();
 
-CREATE TRIGGER check_child BEFORE INSERT OR UPDATE ON public.vendor_quotes
+-- Let caller RLS reject unauthorized row writes before looking up their vendor.
+CREATE TRIGGER check_child AFTER INSERT OR UPDATE ON public.vendor_quotes
 FOR EACH ROW EXECUTE FUNCTION public.check_wedding_child();
