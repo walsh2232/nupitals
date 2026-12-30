@@ -12,9 +12,10 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useWedding, weddingQuery } from "@/hooks/use-wedding";
-import { guestDataQuery, pagesQuery } from "@/hooks/use-wedding-data";
+import { guestDataQuery, pagesQuery, registryQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import { signPhotoPaths, uploadPhoto } from "@/lib/photos";
+import { isSafeLink, registryProgress } from "@/lib/wedding-rules";
 import { validRegistry, contentForSave, isPageType, parseContent, type PageContent, type PageType, type SiteData } from "@/lib/site-types";
 import { ACCENTS, FONT_PAIRS, THEMES } from "@/lib/themes";
 
@@ -51,6 +52,7 @@ function WebsiteEditor() {
   const wedding = useWedding();
   const queryClient = useQueryClient();
   const { data: pageRows } = useSuspenseQuery(pagesQuery(wedding.id));
+  const { data: registry } = useSuspenseQuery(registryQuery(wedding.id));
   const { data: guestData } = useSuspenseQuery(guestDataQuery(wedding.id));
 
   const [theme, setTheme] = useState(wedding.theme);
@@ -70,11 +72,11 @@ function WebsiteEditor() {
 
   // Stored photos are private; fetch viewing links for the ones this site uses.
   useEffect(() => {
-    const paths = [wedding.hero_image_url ?? "", ...pageRows.flatMap((p) => parseContent(p.content).photos.map((ph) => ph.path))];
+    const paths = [wedding.hero_image_url ?? "", ...pageRows.flatMap((p) => parseContent(p.content).photos.map((ph) => ph.path)), ...registry.items.map((i) => i.photo_path ?? "")];
     signPhotoPaths(paths)
       .then((signed) => setUrls((prev) => ({ ...signed, ...prev })))
       .catch(() => toast.error("Some photos couldn't be loaded."));
-  }, [wedding.hero_image_url, pageRows]);
+  }, [wedding.hero_image_url, pageRows, registry.items]);
 
   const page = pages.find((p) => p.type === selected) ?? pages[0];
   const touch = () => setDirty(true);
@@ -174,8 +176,15 @@ function WebsiteEditor() {
         .filter((p) => p.visible)
         .map((p) => ({ type: p.type, title: p.title, content: { ...p.content, photos: p.content.photos.map((ph) => ({ ...ph, url: urls[ph.path] ?? "" })).filter((ph) => ph.url) } })),
       events: guestData.events.filter((e) => e.invite_all).map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
+      registry: {
+        currency: wedding.currency,
+        items: registry.items.map((item) => {
+          const progress = registryProgress(item, registry.gifts);
+          return { id: item.id, kind: item.kind === "fund" ? ("fund" as const) : ("gift" as const), title: item.title, description: item.description, url: isSafeLink(item.url) ? item.url : "", photoUrl: item.photo_path ? (urls[item.photo_path] ?? null) : null, priceCents: item.price_cents, quantity: item.quantity, claimed: progress.claimed, raisedCents: progress.raisedCents };
+        }),
+      },
     };
-  }, [wedding, theme, accent, fontPair, hero, urls, pages, guestData.events]);
+  }, [wedding, theme, accent, fontPair, hero, urls, pages, guestData.events, registry]);
 
   const previewPage: PageType = site.pages.some((p) => p.type === selected) ? selected : "home";
   const renderLink: RenderLink = (type, label, className, current) => (
@@ -436,6 +445,21 @@ function WebsiteEditor() {
                   onChange={(items) => patchContent({ items })}
                 />
               ) : null}
+              {page.type === "registry" ? (
+                <>
+                  <div className="space-y-1">
+                    <Label htmlFor="registry-intro">Message above the registry</Label>
+                    <Textarea id="registry-intro" rows={3} value={page.content.intro} onChange={(e) => patchContent({ intro: e.target.value })} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Gifts and funds are added under{" "}
+                    <Link to="/dashboard/registry" className="text-primary underline underline-offset-4">
+                      Registry
+                    </Link>
+                    .
+                  </p>
+                </>
+              ) : null}
               {page.type === "rsvp" ? (
                 <>
                   <div className="space-y-1">
@@ -490,6 +514,7 @@ function WebsiteEditor() {
                 site={site}
                 page={previewPage}
                 renderLink={renderLink}
+                gift={(item) => (item.kind === "gift" && item.claimed >= item.quantity ? <p className="text-sm text-w-muted">Someone is already giving this.</p> : <p className="rounded-full border border-w-border px-6 py-2.5 text-center text-xs tracking-[0.2em] uppercase text-w-muted">{item.kind === "fund" ? "Contribute" : "I'll give this"}</p>)}
                 rsvp={<p className="rounded-sm border border-w-border bg-w-card p-6 text-center text-sm text-w-muted">Guests open a personal invitation link and reply for their household.</p>}
               />
             </SiteFrame>

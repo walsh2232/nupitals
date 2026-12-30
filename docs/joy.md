@@ -7,7 +7,7 @@ The [Joy product menu](https://withjoy.com/) provides the benchmark. This compar
 | Website and travel | Shared editor and guest pages, themes, photos, FAQ, accommodation links | Hotel block booking and event finder with opt-in discovery |
 | Guest list and RSVP | CSV, households, children, plus-ones, custom questions, event invitations, meals, personal links, reply tracking, conditional questions, optional contact fields and household CSV | Standalone pre-invitation contact collection |
 | Invitations | Save-the-date, invitation and update drafts, manual links, event-specific reminders, native sharing and locally generated printable household QR cards | Verified sender, delivery tracking and automated reminders, physical print fulfillment |
-| Registry | Named external registries and fund links on Home | Integrated catalog, gift tracking, contributions and reconciliation |
+| Registry | Registry page with gifts from any shop, funds with goals, guest claiming with undo, gift and thank-you tracker with CSV; external registry links on Home | Integrated catalog, gift tracking, contributions and reconciliation (Joy also processes payments; Nupitals uses the couple's own payment link) |
 | Planning | Partner access, seating and exports | Mobile apps and shared guest uploads |
 | Launch | Email login, admin controls, all nine designs and seating free | Live multi-account acceptance, verified OAuth and SMTP |
 

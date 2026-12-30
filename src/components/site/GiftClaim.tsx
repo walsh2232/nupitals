@@ -1,0 +1,173 @@
+import { useServerFn } from "@tanstack/react-start";
+import { ExternalLink } from "lucide-react";
+import { useEffect, useId, useState, type FormEvent } from "react";
+
+import { usePublicSite } from "@/components/site/site-context";
+import { claimGift, undoGift } from "@/lib/public-site.functions";
+import type { RegistryEntry } from "@/lib/site-types";
+import { formatMoney, parseMoney } from "@/lib/wedding-rules";
+
+const input = "w-full rounded-sm border border-w-border bg-w-bg px-3 py-2.5 text-w-fg outline-hidden focus-visible:ring-2 focus-visible:ring-w-accent";
+const primary = "inline-flex w-full items-center justify-center rounded-full bg-w-accent px-6 py-2.5 text-xs tracking-[0.2em] uppercase text-w-accent-fg transition-opacity hover:opacity-90 disabled:opacity-50";
+const quiet = "text-sm text-w-muted underline underline-offset-4";
+const label = "mb-1 block text-sm text-w-muted";
+
+interface Mine {
+  token: string;
+  quantity: number;
+  amountCents: number | null;
+  paymentNote: string;
+}
+
+const storageKey = (slug: string, itemId: string) => `gift:${slug}:${itemId}`;
+
+function readMine(slug: string, itemId: string): Mine | null {
+  try {
+    const raw = window.localStorage.getItem(storageKey(slug, itemId));
+    const value = raw ? (JSON.parse(raw) as Partial<Mine>) : null;
+    return value && typeof value.token === "string" ? { token: value.token, quantity: Number(value.quantity) || 1, amountCents: typeof value.amountCents === "number" ? value.amountCents : null, paymentNote: typeof value.paymentNote === "string" ? value.paymentNote : "" } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lets a guest say they are giving one registry entry, and undo it from the same browser. */
+export function GiftClaim({ slug, item, currency }: { slug: string; item: RegistryEntry; currency: string }) {
+  const { password, refresh } = usePublicSite();
+  const claim = useServerFn(claimGift);
+  const undo = useServerFn(undoGift);
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [mine, setMine] = useState<Mine | null>(null);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [amount, setAmount] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => setMine(readMine(slug, item.id)), [slug, item.id]);
+
+  const left = item.quantity - item.claimed;
+  const fund = item.kind === "fund";
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const amountCents = fund ? parseMoney(amount) : null;
+    if (fund && (!amountCents || amountCents < 1)) {
+      setError("Enter the amount you would like to give, for example 50.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await claim({ data: { slug, ...(password ? { password } : {}), itemId: item.id, name, email: email.trim(), quantity: fund ? 1 : quantity, amountCents, message } });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      const saved: Mine = { token: res.token, quantity: fund ? 1 : quantity, amountCents, paymentNote: res.paymentNote };
+      try {
+        window.localStorage.setItem(storageKey(slug, item.id), JSON.stringify(saved));
+      } catch {
+        // Private browsing: the gift is saved, only the undo link is unavailable later.
+      }
+      setMine(saved);
+      setOpen(false);
+      await refresh?.();
+    } catch {
+      setError("We couldn't save that. Please try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onUndo() {
+    if (!mine) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await undo({ data: { slug, token: mine.token } });
+      if (!res.ok) setError("The couple has already recorded this gift, so it can't be changed here.");
+      else {
+        window.localStorage.removeItem(storageKey(slug, item.id));
+        setMine(null);
+        await refresh?.();
+      }
+    } catch {
+      setError("We couldn't change that. Please try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (mine) {
+    return (
+      <div className="rounded-sm border border-w-border p-4 text-sm" role="status">
+        <p className="font-medium">{fund ? `Thank you for giving ${mine.amountCents ? formatMoney(mine.amountCents, currency) : ""}`.trim() : mine.quantity > 1 ? `Thank you. ${mine.quantity} are marked as yours to give.` : "Thank you. This gift is marked as yours to give."}</p>
+        {fund && mine.paymentNote ? <p className="mt-2 whitespace-pre-line text-w-muted">{mine.paymentNote}</p> : null}
+        {item.url ? (
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-w-accent underline underline-offset-4">
+            <ExternalLink aria-hidden="true" className="size-3.5" /> {fund ? "Send your gift" : "Buy this gift"}
+          </a>
+        ) : null}
+        <div className="mt-3">
+          <button type="button" className={quiet} disabled={busy} onClick={() => void onUndo()}>
+            {busy ? "Removing…" : "I changed my mind"}
+          </button>
+        </div>
+        {error ? <p className="mt-2 text-w-accent" role="alert">{error}</p> : null}
+      </div>
+    );
+  }
+
+  if (!fund && left <= 0) return <p className="text-sm text-w-muted">Someone is already giving this.</p>;
+
+  if (!open) {
+    return (
+      <button type="button" className={primary} onClick={() => setOpen(true)}>
+        {fund ? "Contribute" : "I'll give this"}
+      </button>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-3">
+      <div>
+        <label htmlFor={`${id}-name`} className={label}>Your name</label>
+        <input id={`${id}-name`} className={input} required maxLength={200} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div>
+        <label htmlFor={`${id}-email`} className={label}>Email (optional)</label>
+        <input id={`${id}-email`} className={input} type="email" maxLength={320} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
+      {fund ? (
+        <div>
+          <label htmlFor={`${id}-amount`} className={label}>Amount ({currency})</label>
+          <input id={`${id}-amount`} className={input} required inputMode="decimal" placeholder="50" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
+      ) : left > 1 ? (
+        <div>
+          <label htmlFor={`${id}-qty`} className={label}>How many?</label>
+          <select id={`${id}-qty`} className={input} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
+            {Array.from({ length: Math.min(left, 20) }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+      <div>
+        <label htmlFor={`${id}-message`} className={label}>Message for the couple (optional)</label>
+        <textarea id={`${id}-message`} className={input} rows={2} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} />
+      </div>
+      {error ? <p className="text-sm text-w-accent" role="alert">{error}</p> : null}
+      <button type="submit" className={primary} disabled={busy}>
+        {busy ? "Saving…" : fund ? "Confirm contribution" : "Confirm gift"}
+      </button>
+      <button type="button" className={`${quiet} block w-full text-center`} onClick={() => { setOpen(false); setError(null); }}>
+        Cancel
+      </button>
+    </form>
+  );
+}

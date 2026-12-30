@@ -1,7 +1,7 @@
 // Shapes shared by the public wedding site, the editor preview and the server code that feeds them.
 import type { CoverLayout } from "./themes";
 
-export const PAGE_TYPES = ["home", "story", "schedule", "travel", "party", "photos", "faq", "rsvp"] as const;
+export const PAGE_TYPES = ["home", "story", "schedule", "travel", "party", "photos", "faq", "rsvp", "registry"] as const;
 export type PageType = (typeof PAGE_TYPES)[number];
 
 export function isPageType(value: string): value is PageType {
@@ -86,6 +86,20 @@ export interface SiteEvent {
   description: string;
 }
 
+/** One registry entry as guests see it; never includes who is giving what. */
+export interface RegistryEntry {
+  id: string;
+  kind: "gift" | "fund";
+  title: string;
+  description: string;
+  url: string;
+  photoUrl: string | null;
+  priceCents: number | null;
+  quantity: number;
+  claimed: number;
+  raisedCents: number;
+}
+
 export interface SitePage {
   type: PageType;
   title: string;
@@ -108,6 +122,7 @@ export interface SiteData {
   rsvpDeadline: string | null;
   pages: SitePage[];
   events: SiteEvent[];
+  registry: { currency: string; items: RegistryEntry[] };
 }
 
 export interface RsvpParty {

@@ -60,6 +60,7 @@ function WeddingError({ reset }: ErrorComponentProps) {
 function WeddingLayout() {
   const initial = Route.useLoaderData();
   const { slug } = Route.useParams();
+  const router = useRouter();
   const unlock = useServerFn(getPublicSite);
   const [unlocked, setUnlocked] = useState<{ slug: string; site: SiteData; password: string } | null>(null);
   const [password, setPassword] = useState("");
@@ -152,7 +153,7 @@ function WeddingLayout() {
     );
 
   return (
-    <SiteContext.Provider value={currentUnlock ? { site, password: currentUnlock.password } : { site }}>
+    <SiteContext.Provider value={currentUnlock ? { site, password: currentUnlock.password, refresh: () => tryPassword(currentUnlock.password, true) } : { site, refresh: () => router.invalidate() }}>
       <SiteFrame site={site} current={current} renderLink={renderLink} className="min-h-screen">
         <Outlet />
       </SiteFrame>

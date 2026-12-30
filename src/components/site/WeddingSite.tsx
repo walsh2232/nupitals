@@ -2,8 +2,9 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
 
 import defaultHeroAsset from "@/assets/hero-couple.asset.json";
+import { RegistryList } from "@/components/site/Registry";
 import { getTheme, themeStyle } from "@/lib/themes";
-import { validRegistry, formatEventTime, formatWeddingDate, type PageType, type SiteData } from "@/lib/site-types";
+import { validRegistry, formatEventTime, formatWeddingDate, type PageType, type RegistryEntry, type SiteData } from "@/lib/site-types";
 import { directionsUrl, eventCalendar } from "@/lib/wedding-rules";
 
 const defaultHero = defaultHeroAsset.url;
@@ -126,7 +127,7 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="text-center text-w-muted">{children}</p>;
 }
 
-export function SitePageView({ site, page, renderLink, rsvp }: { site: SiteData; page: PageType; renderLink: RenderLink; rsvp: ReactNode }) {
+export function SitePageView({ site, page, renderLink, rsvp, gift }: { site: SiteData; page: PageType; renderLink: RenderLink; rsvp: ReactNode; gift?: (item: RegistryEntry) => ReactNode }) {
   const current = site.pages.find((p) => p.type === page);
   if (!current) return <div className="px-6 py-24 text-center text-w-muted">This page isn't available.</div>;
   const c = current.content;
@@ -285,6 +286,15 @@ export function SitePageView({ site, page, renderLink, rsvp }: { site: SiteData;
         <>
           <PageHeading title={current.title} sub={c.intro} />
           <div className="mx-auto max-w-xl px-6">{rsvp}</div>
+        </>
+      ) : null}
+
+      {page === "registry" ? (
+        <>
+          <PageHeading title={current.title} sub={c.intro} />
+          <div className="mx-auto max-w-5xl px-6">
+            <RegistryList registry={site.registry} claim={gift ?? (() => null)} />
+          </div>
         </>
       ) : null}
     </div>

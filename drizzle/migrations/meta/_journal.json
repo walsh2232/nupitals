@@ -99,6 +99,13 @@
       "when": 1797723000000,
       "tag": "0013_rsvp_followups",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798610400000,
+      "tag": "0014_registry_and_gifts",
+      "breakpoints": true
     }
   ]
 }

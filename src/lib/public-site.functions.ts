@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/session";
-import { checkGuestLimit, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
+import { cancelRegistryClaim, checkGuestLimit, claimRegistryItem, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
 
 const slug = z.string().min(1).max(60);
 const password = z.string().max(200).optional();
@@ -41,6 +41,34 @@ export const sendRsvp = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await checkGuestLimit(data.slug, "reply");
     return submitRsvp(data);
+  });
+
+export const claimGift = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    z
+      .object({
+        slug,
+        password,
+        itemId: z.string().uuid(),
+        name: z.string().trim().min(1).max(200),
+        email: z.union([z.literal(""), z.string().trim().email().max(320)]),
+        quantity: z.number().int().min(1).max(999),
+        amountCents: z.number().int().min(1).max(100_000_000).nullable(),
+        message: text(2000),
+      })
+      .strict()
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    await checkGuestLimit(data.slug, "gift");
+    return claimRegistryItem(data);
+  });
+
+export const undoGift = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ slug, token: z.string().uuid() }).strict().parse(d))
+  .handler(async ({ data }) => {
+    await checkGuestLimit(data.slug, "gift");
+    return cancelRegistryClaim(data.slug, data.token);
   });
 
 /** Sets or clears the guest password. RLS limits the update to the couple's own wedding. */

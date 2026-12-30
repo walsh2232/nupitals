@@ -109,6 +109,76 @@ export type Database = {
           },
         ]
       }
+      gifts: {
+        Row: {
+          amount_cents: number | null
+          cancel_token: string
+          created_at: string
+          giver_email: string
+          giver_name: string
+          id: string
+          item_id: string | null
+          kind: string
+          message: string
+          quantity: number
+          received_at: string | null
+          source: string
+          thanked_at: string | null
+          title: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number | null
+          cancel_token?: string
+          created_at?: string
+          giver_email?: string
+          giver_name: string
+          id?: string
+          item_id?: string | null
+          kind: string
+          message?: string
+          quantity?: number
+          received_at?: string | null
+          source?: string
+          thanked_at?: string | null
+          title: string
+          wedding_id: string
+        }
+        Update: {
+          amount_cents?: number | null
+          cancel_token?: string
+          created_at?: string
+          giver_email?: string
+          giver_name?: string
+          id?: string
+          item_id?: string | null
+          kind?: string
+          message?: string
+          quantity?: number
+          received_at?: string | null
+          source?: string
+          thanked_at?: string | null
+          title?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gifts_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "registry_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gifts_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guests: {
         Row: {
           created_at: string
@@ -322,6 +392,60 @@ export type Database = {
           id?: string
         }
         Relationships: []
+      }
+      registry_items: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          kind: string
+          payment_note: string
+          photo_path: string | null
+          position: number
+          price_cents: number | null
+          quantity: number
+          title: string
+          url: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          kind: string
+          payment_note?: string
+          photo_path?: string | null
+          position?: number
+          price_cents?: number | null
+          quantity?: number
+          title: string
+          url?: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          kind?: string
+          payment_note?: string
+          photo_path?: string | null
+          position?: number
+          price_cents?: number | null
+          quantity?: number
+          title?: string
+          url?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "registry_items_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rsvp_answers: {
         Row: {
@@ -668,6 +792,7 @@ export type Database = {
           accent: string
           created_at: string
           created_by: string
+          currency: string
           font_pair: string
           guest_password_hash: string | null
           hero_image_url: string | null
@@ -687,6 +812,7 @@ export type Database = {
           accent?: string
           created_at?: string
           created_by: string
+          currency?: string
           font_pair?: string
           guest_password_hash?: string | null
           hero_image_url?: string | null
@@ -705,6 +831,7 @@ export type Database = {
           accent?: string
           created_at?: string
           created_by?: string
+          currency?: string
           font_pair?: string
           guest_password_hash?: string | null
           hero_image_url?: string | null
@@ -743,6 +870,14 @@ export type Database = {
         Args: { action: string; client: string; site: string }
         Returns: boolean
       }
+      cancel_registry_claim: {
+        Args: { site: string; token: string }
+        Returns: boolean
+      }
+      claim_registry_item: {
+        Args: { giver: Json; item: string; site: string }
+        Returns: string
+      }
       create_wedding: {
         Args: {
           _location: string
@@ -775,6 +910,10 @@ export type Database = {
       }
       save_household_reply: {
         Args: { invitation: string; payload: Json; site_id: string }
+        Returns: undefined
+      }
+      save_registry_order: {
+        Args: { ordered: string[]; site: string }
         Returns: undefined
       }
       save_site_design: {

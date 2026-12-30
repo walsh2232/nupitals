@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatMoney,
+  giftSummary,
+  giftsCsv,
+  isSafeLink,
+  parseMoney,
+  registryProgress,
   computeTotals,
   findHouseholdIdsByName,
   householdEmailReadiness,
@@ -343,4 +349,59 @@ it("asks follow-ups only for the household's current answers", () => {
   expect(showRsvpQuestion("declined", [no, { response: null }])).toBe(false);
   expect(showRsvpQuestion("declined", [no, no])).toBe(true);
   expect(showRsvpQuestion("declined", [])).toBe(false);
+});
+
+describe("registry and gifts", () => {
+  it("reads typed amounts into minor units", () => {
+    expect(parseMoney("40")).toBe(4000);
+    expect(parseMoney(" 1,250.5 ")).toBe(125050);
+    expect(parseMoney("19.99")).toBe(1999);
+    for (const bad of ["", "abc", "-5", "1.999", "1e3", "12345678", "1000000.01"]) expect(parseMoney(bad)).toBeNull();
+  });
+
+  it("formats money without needless decimals", () => {
+    expect(formatMoney(12000, "USD")).toBe("$120");
+    expect(formatMoney(1999, "GBP")).toBe("£19.99");
+    expect(formatMoney(500, "not-a-currency")).toBe("5 not-a-currency");
+  });
+
+  it("accepts only plain https links", () => {
+    expect(isSafeLink("https://shop.example/item?id=1")).toBe(true);
+    for (const bad of ["http://shop.example", "javascript:alert(1)", "//shop.example", "https://user:pw@shop.example", "shop.example"]) expect(isSafeLink(bad)).toBe(false);
+  });
+
+  it("counts claimed gifts and never reports more than were wanted", () => {
+    const item = { id: "i", kind: "gift", quantity: 4, price_cents: 2000 };
+    const gifts = [
+      { item_id: "i", quantity: 1, amount_cents: null },
+      { item_id: "i", quantity: 2, amount_cents: null },
+      { item_id: "other", quantity: 9, amount_cents: null },
+      { item_id: null, quantity: 1, amount_cents: 500 },
+    ];
+    expect(registryProgress(item, gifts)).toEqual({ claimed: 3, remaining: 1, raisedCents: 0, percent: null });
+    expect(registryProgress({ ...item, quantity: 2 }, gifts)).toMatchObject({ claimed: 2, remaining: 0 });
+  });
+
+  it("totals fund contributions against an optional goal", () => {
+    const gifts = [
+      { item_id: "f", quantity: 1, amount_cents: 5000 },
+      { item_id: "f", quantity: 1, amount_cents: 2500 },
+    ];
+    expect(registryProgress({ id: "f", kind: "fund", quantity: 1, price_cents: 30000 }, gifts)).toEqual({ claimed: 2, remaining: 1, raisedCents: 7500, percent: 25 });
+    expect(registryProgress({ id: "f", kind: "fund", quantity: 1, price_cents: 5000 }, gifts).percent).toBe(100);
+    expect(registryProgress({ id: "f", kind: "fund", quantity: 1, price_cents: null }, gifts).percent).toBeNull();
+  });
+
+  it("summarises gifts and exports them safely", () => {
+    const base = { title: "Honeymoon", kind: "fund", giver_email: "", quantity: 1, message: "", received_at: null, created_at: "2026-05-01T10:00:00Z" };
+    const gifts = [
+      { ...base, giver_name: "Ana", amount_cents: 5000, thanked_at: "2026-06-01T00:00:00Z", received_at: "2026-05-02T00:00:00Z" },
+      { ...base, giver_name: "=cmd()", amount_cents: null, thanked_at: null, kind: "other", title: "Vase" },
+    ];
+    expect(giftSummary(gifts)).toEqual({ gifts: 2, pledgedCents: 5000, awaitingThanks: 1 });
+    const lines = giftsCsv(gifts, "EUR").split("\r\n");
+    expect(lines[0]).toBe("From,Email,Gift,Type,Quantity,Amount (EUR),Message,Added,Received,Thanked");
+    expect(lines[1]).toBe("Ana,,Honeymoon,Fund,1,50.00,,2026-05-01,Yes,Yes");
+    expect(lines[2]).toBe("'=cmd(),,Vase,Other gift,1,,,2026-05-01,No,No");
+  });
 });

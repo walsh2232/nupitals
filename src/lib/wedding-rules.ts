@@ -588,3 +588,91 @@ export function showRsvpQuestion(audience: string, replies: { response: string |
   if (audience === "attending") return replies.some((r) => r.response === "attending");
   return audience === "declined" && replies.length > 0 && replies.every((r) => r.response === "declined");
 }
+
+export const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "NZD", "CHF", "SEK", "NOK", "DKK", "SGD", "ZAR"] as const;
+
+/** Reads an amount typed by a person ("1,250.50", "40") into minor units, or null when it isn't a usable amount. */
+export function parseMoney(text: string): number | null {
+  const cleaned = text.trim().replace(/[\s,]/g, "");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(cleaned)) return null;
+  const cents = Math.round(Number(cleaned) * 100);
+  return cents > 100_000_000 ? null : cents;
+}
+
+export function formatMoney(cents: number, currency: string): string {
+  const whole = cents % 100 === 0;
+  try {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(whole ? 0 : 2)} ${currency}`;
+  }
+}
+
+/** Links shown to guests must be plain https addresses without embedded credentials. */
+export function isSafeLink(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+export interface RegistryProgress {
+  /** Gifts already spoken for, never more than the quantity wanted. */
+  claimed: number;
+  remaining: number;
+  /** Total pledged to a fund, in minor units. */
+  raisedCents: number;
+  /** 0 to 100 toward a fund's goal, or null when the fund has no goal. */
+  percent: number | null;
+}
+
+export function registryProgress(
+  item: { id: string; kind: string; quantity: number; price_cents: number | null },
+  gifts: { item_id: string | null; quantity: number; amount_cents: number | null }[],
+): RegistryProgress {
+  const mine = gifts.filter((g) => g.item_id === item.id);
+  const raisedCents = mine.reduce((sum, g) => sum + (g.amount_cents ?? 0), 0);
+  if (item.kind === "fund") {
+    const percent = item.price_cents && item.price_cents > 0 ? Math.min(100, Math.floor((raisedCents / item.price_cents) * 100)) : null;
+    return { claimed: mine.length, remaining: 1, raisedCents, percent };
+  }
+  const claimed = Math.min(item.quantity, mine.reduce((sum, g) => sum + g.quantity, 0));
+  return { claimed, remaining: item.quantity - claimed, raisedCents, percent: null };
+}
+
+export interface GiftSummary {
+  gifts: number;
+  pledgedCents: number;
+  awaitingThanks: number;
+}
+
+export function giftSummary(gifts: { amount_cents: number | null; thanked_at: string | null }[]): GiftSummary {
+  return {
+    gifts: gifts.length,
+    pledgedCents: gifts.reduce((sum, g) => sum + (g.amount_cents ?? 0), 0),
+    awaitingThanks: gifts.filter((g) => !g.thanked_at).length,
+  };
+}
+
+export function giftsCsv(
+  gifts: { title: string; kind: string; giver_name: string; giver_email: string; quantity: number; amount_cents: number | null; message: string; received_at: string | null; thanked_at: string | null; created_at: string }[],
+  currency: string,
+): string {
+  return toCsv([
+    ["From", "Email", "Gift", "Type", "Quantity", `Amount (${currency})`, "Message", "Added", "Received", "Thanked"],
+    ...gifts.map((g) => [
+      g.giver_name,
+      g.giver_email,
+      g.title,
+      g.kind === "fund" ? "Fund" : g.kind === "gift" ? "Registry gift" : "Other gift",
+      g.quantity,
+      g.amount_cents === null ? "" : (g.amount_cents / 100).toFixed(2),
+      g.message,
+      g.created_at.slice(0, 10),
+      g.received_at ? "Yes" : "No",
+      g.thanked_at ? "Yes" : "No",
+    ]),
+  ]);
+}

@@ -30,6 +30,7 @@ import { Route as AuthenticatedDashboardEventsRouteImport } from './routes/_auth
 import { Route as AuthenticatedDashboardGuestsRouteImport } from './routes/_authenticated/dashboard.guests'
 import { Route as AuthenticatedDashboardMessagesRouteImport } from './routes/_authenticated/dashboard.messages'
 import { Route as AuthenticatedDashboardPremiumRouteImport } from './routes/_authenticated/dashboard.premium'
+import { Route as AuthenticatedDashboardRegistryRouteImport } from './routes/_authenticated/dashboard.registry'
 import { Route as AuthenticatedDashboardRsvpsRouteImport } from './routes/_authenticated/dashboard.rsvps'
 import { Route as AuthenticatedDashboardSeatingRouteImport } from './routes/_authenticated/dashboard.seating'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
@@ -151,6 +152,12 @@ const AuthenticatedDashboardPremiumRoute =
     path: '/premium',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardRegistryRoute =
+  AuthenticatedDashboardRegistryRouteImport.update({
+    id: '/registry',
+    path: '/registry',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardRsvpsRoute =
   AuthenticatedDashboardRsvpsRouteImport.update({
     id: '/rsvps',
@@ -216,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/guests': typeof AuthenticatedDashboardGuestsRoute
   '/dashboard/messages': typeof AuthenticatedDashboardMessagesRoute
   '/dashboard/premium': typeof AuthenticatedDashboardPremiumRoute
+  '/dashboard/registry': typeof AuthenticatedDashboardRegistryRoute
   '/dashboard/rsvps': typeof AuthenticatedDashboardRsvpsRoute
   '/dashboard/seating': typeof AuthenticatedDashboardSeatingRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -243,6 +251,7 @@ export interface FileRoutesByTo {
   '/dashboard/guests': typeof AuthenticatedDashboardGuestsRoute
   '/dashboard/messages': typeof AuthenticatedDashboardMessagesRoute
   '/dashboard/premium': typeof AuthenticatedDashboardPremiumRoute
+  '/dashboard/registry': typeof AuthenticatedDashboardRegistryRoute
   '/dashboard/rsvps': typeof AuthenticatedDashboardRsvpsRoute
   '/dashboard/seating': typeof AuthenticatedDashboardSeatingRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -275,6 +284,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/guests': typeof AuthenticatedDashboardGuestsRoute
   '/_authenticated/dashboard/messages': typeof AuthenticatedDashboardMessagesRoute
   '/_authenticated/dashboard/premium': typeof AuthenticatedDashboardPremiumRoute
+  '/_authenticated/dashboard/registry': typeof AuthenticatedDashboardRegistryRoute
   '/_authenticated/dashboard/rsvps': typeof AuthenticatedDashboardRsvpsRoute
   '/_authenticated/dashboard/seating': typeof AuthenticatedDashboardSeatingRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/dashboard/guests'
     | '/dashboard/messages'
     | '/dashboard/premium'
+    | '/dashboard/registry'
     | '/dashboard/rsvps'
     | '/dashboard/seating'
     | '/dashboard/settings'
@@ -334,6 +345,7 @@ export interface FileRouteTypes {
     | '/dashboard/guests'
     | '/dashboard/messages'
     | '/dashboard/premium'
+    | '/dashboard/registry'
     | '/dashboard/rsvps'
     | '/dashboard/seating'
     | '/dashboard/settings'
@@ -365,6 +377,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/guests'
     | '/_authenticated/dashboard/messages'
     | '/_authenticated/dashboard/premium'
+    | '/_authenticated/dashboard/registry'
     | '/_authenticated/dashboard/rsvps'
     | '/_authenticated/dashboard/seating'
     | '/_authenticated/dashboard/settings'
@@ -538,6 +551,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardPremiumRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/registry': {
+      id: '/_authenticated/dashboard/registry'
+      path: '/registry'
+      fullPath: '/dashboard/registry'
+      preLoaderRoute: typeof AuthenticatedDashboardRegistryRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/rsvps': {
       id: '/_authenticated/dashboard/rsvps'
       path: '/rsvps'
@@ -622,6 +642,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardGuestsRoute: typeof AuthenticatedDashboardGuestsRoute
   AuthenticatedDashboardMessagesRoute: typeof AuthenticatedDashboardMessagesRoute
   AuthenticatedDashboardPremiumRoute: typeof AuthenticatedDashboardPremiumRoute
+  AuthenticatedDashboardRegistryRoute: typeof AuthenticatedDashboardRegistryRoute
   AuthenticatedDashboardRsvpsRoute: typeof AuthenticatedDashboardRsvpsRoute
   AuthenticatedDashboardSeatingRoute: typeof AuthenticatedDashboardSeatingRoute
   AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
@@ -635,6 +656,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardGuestsRoute: AuthenticatedDashboardGuestsRoute,
     AuthenticatedDashboardMessagesRoute: AuthenticatedDashboardMessagesRoute,
     AuthenticatedDashboardPremiumRoute: AuthenticatedDashboardPremiumRoute,
+    AuthenticatedDashboardRegistryRoute: AuthenticatedDashboardRegistryRoute,
     AuthenticatedDashboardRsvpsRoute: AuthenticatedDashboardRsvpsRoute,
     AuthenticatedDashboardSeatingRoute: AuthenticatedDashboardSeatingRoute,
     AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,

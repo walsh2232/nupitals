@@ -3,7 +3,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/admin.server";
 import { isPageType, parseContent, type RsvpParty, type SiteData } from "./site-types";
 import { getTheme } from "./themes";
-import { showRsvpQuestion, hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, todayIso } from "./wedding-rules";
+import { showRsvpQuestion, hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, isSafeLink, registryProgress, todayIso } from "./wedding-rules";
 
 const BUCKET = "wedding-photos";
 
@@ -87,6 +87,8 @@ export async function loadPublicSite(slug: string, password: string | undefined)
   const parsed = (pages ?? []).flatMap((p) => (isPageType(p.type) ? [{ type: p.type, title: p.title, content: parseContent(p.content) }] : []));
   const homeContent = parsed.find((p) => p.type === "home")?.content;
   const paths = parsed.flatMap((p) => p.content.photos.map((ph) => ph.path));
+  const registry = parsed.some((p) => p.type === "registry") ? await loadRegistry(wedding.id) : { items: [], gifts: [] };
+  for (const item of registry.items) if (item.photo_path) paths.push(item.photo_path);
   if (wedding.hero_image_url) paths.push(wedding.hero_image_url);
   const signed = await signPaths(wedding.id, paths);
   for (const p of parsed) {
@@ -111,8 +113,74 @@ export async function loadPublicSite(slug: string, password: string | undefined)
       rsvpDeadline: wedding.rsvp_deadline,
       pages: parsed,
       events: (events ?? []).map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
+      registry: {
+        currency: wedding.currency,
+        items: registry.items.map((item) => {
+          const progress = registryProgress(item, registry.gifts);
+          return {
+            id: item.id,
+            kind: item.kind === "fund" ? ("fund" as const) : ("gift" as const),
+            title: item.title,
+            description: item.description,
+            url: isSafeLink(item.url) ? item.url : "",
+            photoUrl: item.photo_path ? (signed.get(item.photo_path) ?? null) : null,
+            priceCents: item.price_cents,
+            quantity: item.quantity,
+            claimed: progress.claimed,
+            raisedCents: progress.raisedCents,
+          };
+        }),
+      },
     },
   };
+}
+
+async function loadRegistry(weddingId: string) {
+  const [{ data: items }, { data: gifts }] = await Promise.all([
+    supabaseAdmin.from("registry_items").select("*").eq("wedding_id", weddingId).order("position").order("created_at"),
+    supabaseAdmin.from("gifts").select("item_id,quantity,amount_cents").eq("wedding_id", weddingId).not("item_id", "is", null),
+  ]);
+  return { items: items ?? [], gifts: gifts ?? [] };
+}
+
+export interface RegistryClaim {
+  slug: string;
+  password?: string | undefined;
+  itemId: string;
+  name: string;
+  email: string;
+  quantity: number;
+  amountCents: number | null;
+  message: string;
+}
+
+export type ClaimResult = { ok: true; token: string; paymentNote: string } | { ok: false; error: string };
+
+/** A guest says they are giving an item or contributing to a fund. The site password applies. */
+export async function claimRegistryItem(input: RegistryClaim): Promise<ClaimResult> {
+  const wedding = await getPublishedWedding(input.slug);
+  if (!wedding || !(await passwordOk(wedding, input.password))) return { ok: false, error: "This wedding site is not available." };
+  const { data, error } = await supabaseAdmin.rpc("claim_registry_item", {
+    site: wedding.id,
+    item: input.itemId,
+    giver: { name: input.name, email: input.email, quantity: input.quantity, amount_cents: input.amountCents, message: input.message },
+  });
+  if (error || !data) {
+    const reason = error?.message ?? "";
+    if (reason.includes("unavailable")) return { ok: false, error: "Someone else has just chosen this gift. Refresh the page to see what is still available." };
+    if (reason.includes("amount_required")) return { ok: false, error: "Enter the amount you would like to give." };
+    return { ok: false, error: "We couldn't save that. Please try again." };
+  }
+  // Payment details are only given to guests who have said they are contributing.
+  const { data: item } = await supabaseAdmin.from("registry_items").select("payment_note").eq("id", input.itemId).eq("wedding_id", wedding.id).maybeSingle();
+  return { ok: true, token: data, paymentNote: item?.payment_note ?? "" };
+}
+
+export async function cancelRegistryClaim(slug: string, token: string): Promise<{ ok: boolean }> {
+  const wedding = await getPublishedWedding(slug);
+  if (!wedding) return { ok: false };
+  const { data, error } = await supabaseAdmin.rpc("cancel_registry_claim", { site: wedding.id, token });
+  return { ok: !error && data === true };
 }
 
 async function buildParty(wedding: { id: string; rsvp_deadline: string | null }, householdId: string): Promise<RsvpParty | null> {
@@ -212,7 +280,7 @@ export async function submitRsvp(input: RsvpSubmission): Promise<SubmitResult> {
   return error ? { ok: false, error: "We couldn't save your reply. Reopen your invitation and try again." } : { ok: true };
 }
 
-export async function checkGuestLimit(site: string, action: "password" | "lookup" | "reply") {
+export async function checkGuestLimit(site: string, action: "password" | "lookup" | "reply" | "gift") {
   const { getRequestHeader, getRequestIP } = await import("@tanstack/react-start/server");
   const { createHmac } = await import("node:crypto");
   const address = getRequestHeader("x-forwarded-for")?.split(",").at(-1)?.trim() || getRequestIP() || "unknown";
