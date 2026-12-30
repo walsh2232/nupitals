@@ -753,6 +753,58 @@ export function starterTasks(date: string | null) {
   }));
 }
 
+export function isQuoteReference(value: string): boolean {
+  return value.length <= 2000 && !/[\s\\]/.test(value) &&
+    /^https:\/\/[^/?#@:]+(:\d{1,5})?([/?#]|$)/i.test(value) && isSafeLink(value);
+}
+
+type Quote = {
+  vendor_id: string;
+  name: string;
+  selected: boolean;
+  status: string;
+  expires_on: string | null;
+  price_cents: number;
+};
+
+export type VendorComparison<T extends Quote> = {
+  options: { quote: T; expired: boolean; current: boolean }[];
+  lowest: number | null;
+  selected: T | null;
+};
+
+/** Compare packages within each vendor. Expiry never silently changes a couple's selection. */
+export function compareVendorQuotes<T extends Quote>(quotes: T[], today: string) {
+  const vendors = new Map<string, VendorComparison<T>>();
+  let selectedTotal = 0;
+  let selectedCount = 0;
+  for (const quote of quotes) {
+    if (!vendors.has(quote.vendor_id)) {
+      vendors.set(quote.vendor_id, { options: [], lowest: null, selected: null });
+    }
+    const vendor = vendors.get(quote.vendor_id)!;
+    const expired = !!quote.expires_on && quote.expires_on < today;
+    const current = !expired && quote.status !== "Declined";
+    vendor.options.push({ quote, expired, current });
+    if (current && (vendor.lowest === null || quote.price_cents < vendor.lowest)) {
+      vendor.lowest = quote.price_cents;
+    }
+    if (quote.selected) {
+      vendor.selected = quote;
+      selectedTotal += quote.price_cents;
+      selectedCount++;
+    }
+  }
+  for (const vendor of vendors.values()) {
+    vendor.options.sort((a, b) =>
+      Number(b.current) - Number(a.current) ||
+      a.quote.price_cents - b.quote.price_cents ||
+      a.quote.name.localeCompare(b.quote.name)
+    );
+  }
+  return { vendors, selectedTotal, selectedCount };
+}
+
 type Expense = { id: string; estimate_cents: number | null; actual_cents: number | null };
 type Payment = { expense_id: string; amount_cents: number };
 

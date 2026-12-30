@@ -96,7 +96,10 @@ function RegistryPage() {
 
   async function setCurrency(value: string) {
     const { error } = await supabase.from("weddings").update({ currency: value }).eq("id", wedding.id);
-    if (error) toast.error(error.message.includes("currency_locked") ? "Clear budget amounts and expenses before changing currency." : "We couldn’t change currency.");
+    if (error) {
+      const locked = error.message.includes("currency_locked") || error.message.includes("vendor_quotes_currency_fkey");
+      toast.error(locked ? "Budget amounts, expenses and vendor quotes lock your currency." : "We couldn’t change currency.");
+    }
     await queryClient.invalidateQueries({ queryKey: weddingQuery.queryKey });
   }
 
