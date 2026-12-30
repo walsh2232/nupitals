@@ -59,6 +59,53 @@ export type Database = {
           },
         ]
       }
+      event_checkins: {
+        Row: {
+          arrived_at: string | null
+          event_id: string
+          guest_id: string
+          revision: number
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          arrived_at?: string | null
+          event_id: string
+          guest_id: string
+          revision: number
+          wedding_id: string
+        }
+        Update: {
+          arrived_at?: string | null
+          event_id?: string
+          guest_id?: string
+          revision?: number
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_checkins_event_id_wedding_id_fkey"
+            columns: ["event_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "event_checkins_guest_id_wedding_id_fkey"
+            columns: ["guest_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "event_checkins_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_invites: {
         Row: {
           event_id: string
@@ -1182,6 +1229,20 @@ export type Database = {
         }
         Returns: string
       }
+      event_checkin_roster: {
+        Args: { occasion: string; site: string }
+        Returns: {
+          arrival: string
+          first_name: string
+          guest_id: string
+          household: string
+          is_plus_one: boolean
+          last_name: string
+          reply: string
+          revision: number
+          table_name: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1214,6 +1275,16 @@ export type Database = {
       }
       save_site_design: {
         Args: { design: Json; pages: Json; site: string }
+        Returns: undefined
+      }
+      set_event_arrival: {
+        Args: {
+          arrived: boolean
+          expected_revision: number
+          guest: string
+          occasion: string
+          site: string
+        }
         Returns: undefined
       }
       slug_available: { Args: { _slug: string }; Returns: boolean }
