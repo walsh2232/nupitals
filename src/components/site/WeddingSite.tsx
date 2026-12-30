@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
 
-import { LanguageContext, spanishContent, spanishTitles, useLanguage } from "./language";
+import { LanguageContext, spanishContent, spanishTitles, translatePhrases, useLanguage } from "./language";
 import defaultHeroAsset from "@/assets/hero-couple.asset.json";
 import { GuestbookList, GuestPhotoGrid, SongList, type GuestPostKind } from "@/components/site/GuestPosts";
 import { RegistryList } from "@/components/site/Registry";
@@ -137,7 +137,8 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post, contact
   const current = site.pages.find((p) => p.type === page);
   if (!current) return <div className="px-6 py-24 text-center text-w-muted">This page isn't available.</div>;
   const c = locale==="es"?spanishContent(current.content):current.content;
-  const title=t(current.title,c.spanishTitle.trim()||spanishTitles[page]);
+  const title = t(current.title, c.spanishTitle.trim() || spanishTitles[page]);
+  const translate = locale === "es" ? translatePhrases(c) : (value: string) => value;
   const hasRsvp = site.pages.some((p) => p.type === "rsvp");
 
   if (page === "home") {
@@ -207,7 +208,7 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post, contact
             {site.events.length === 0 && !isSafeLink(c.streamUrl) ? <Empty>{t("The schedule is coming soon.","Pronto publicaremos el programa.")}</Empty> : null}
             {site.events.map((e) => (
               <article key={e.id} className="rounded-sm border border-w-border bg-w-card p-6">
-                <h2 className="font-w-display text-2xl">{e.name}</h2>
+                <h2 className="font-w-display text-2xl">{translate(e.name)}</h2>
                 <p className="mt-3 flex items-start gap-2 text-sm text-w-muted">
                   <CalendarDays className="mt-0.5 size-4 shrink-0 text-w-accent" aria-hidden="true" />
                   {formatEventTime(e.startsAt,locale)}
@@ -222,7 +223,7 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post, contact
                     </span>
                   </p>
                 ) : null}
-                {e.description ? <p className="mt-4 whitespace-pre-line">{e.description}</p> : null}
+                {e.description ? <p className="mt-4 whitespace-pre-line">{translate(e.description)}</p> : null}
                 <EventLinks site={site} event={e} />
               </article>
             ))}
@@ -356,7 +357,7 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post, contact
         <>
           <PageHeading title={title} sub={c.intro} />
           <div className="mx-auto max-w-5xl px-6">
-            <RegistryList registry={site.registry} claim={gift ?? (() => null)} />
+            <RegistryList registry={site.registry} translate={translate} claim={gift ?? (() => null)} />
           </div>
         </>
       ) : null}
@@ -367,7 +368,26 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post, contact
 export function SiteFrame({ site, current, renderLink, children, className }: { site: SiteData; current: PageType | null; renderLink: RenderLink; children: ReactNode; className?: string }) {
   const [choice,setChoice]=useState<{slug:string;locale:"en"|"es"}|null>(null);
   const bilingual=site.pages.some(p=>p.type==="home" && p.content.spanish);
-  const locale=bilingual && choice?.slug===site.slug?choice.locale:"en";
+  const locale = bilingual && choice?.slug === site.slug ? choice.locale : "en";
+  const languageKey = "nupitals-language:" + site.slug;
+  useEffect(() => {
+    if (!bilingual) return;
+    try {
+      if (sessionStorage.getItem(languageKey) === "es") setChoice({ slug: site.slug, locale: "es" });
+    } catch {
+      // Language selection also works when browser storage is unavailable.
+    }
+  }, [bilingual, languageKey, site.slug]);
+
+  function switchLanguage(value: string) {
+    const locale = value === "es" ? "es" : "en";
+    setChoice({ slug: site.slug, locale });
+    try {
+      sessionStorage.setItem(languageKey, locale);
+    } catch {
+      // Keep the choice in memory for this visit.
+    }
+  }
   return (
     <LanguageContext.Provider value={locale}>
     <div lang={locale} style={themeStyle(site.theme, site.accent, site.fontPair) as CSSProperties} className={`@container min-h-full bg-w-bg font-w-body text-w-fg ${className ?? ""}`}>
@@ -376,7 +396,7 @@ export function SiteFrame({ site, current, renderLink, children, className }: { 
           {renderLink("home", <span className="font-w-display text-2xl">{site.partnerOne} &amp; {site.partnerTwo}</span>, "inline-block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-w-fg")}
         </div>
         {bilingual && <div className="mt-3 text-center">
-          <select aria-label="Language / Idioma" value={locale} onChange={e=>setChoice({slug:site.slug,locale:e.target.value==="es"?"es":"en"})} className="rounded-full border border-w-border bg-w-bg px-3 py-1 text-sm text-w-fg">
+          <select aria-label="Language / Idioma" value={locale} onChange={(e) => switchLanguage(e.target.value)} className="rounded-full border border-w-border bg-w-bg px-3 py-1 text-sm text-w-fg">
             <option value="en">English</option><option value="es">Español</option>
           </select>
         </div>}

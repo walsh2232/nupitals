@@ -190,3 +190,33 @@ export function fromLocalInput(value: string): string | null {
 export function validRegistry(entry: PageContent["registries"][number]) {
   return !!entry.name.trim() && isSafeLink(entry.url);
 }
+
+/** Only authored text can be translated. URLs, codes, money and photo paths stay canonical. */
+export function pagePhrases(c: PageContent, page: PageType, events: { name: string; description: string }[], items: { title: string; description: string }[]) {
+  return [
+    ...new Set(
+      [
+        ...(page === "schedule" ? events.flatMap((e) => [e.name, e.description]) : []),
+        ...(page === "registry" ? items.flatMap((item) => [item.title, item.description]) : []),
+        c.welcome,
+        c.intro,
+        c.body,
+        c.note,
+        ...c.items.flatMap((i) => [i.q, i.a]),
+        ...c.milestones.flatMap((m) => [m.date, m.title, m.body]),
+        ...c.hotels.flatMap((h) => [h.deadline, h.note, h.rate]),
+        ...c.members.flatMap((m) => [m.role, m.bio]),
+        ...c.photos.map((p) => p.caption),
+        ...c.registries.map((r) => r.note),
+        ...c.activities.flatMap((a) => [a.name, a.note]),
+      ].filter(Boolean),
+    ),
+  ];
+}
+
+
+/** Remove obsolete translations, especially after a previously public event becomes private. */
+export function currentTranslations(...args: Parameters<typeof pagePhrases>) {
+  const phrases = new Set(pagePhrases(...args));
+  return args[0].translations.filter((t) => t.translation.trim() && phrases.has(t.original));
+}

@@ -14,13 +14,13 @@ const label = "mb-1.5 block text-sm text-w-muted";
 
 type Choice = { response: "attending" | "declined" | null; meal: string };
 
-function guestName(g: { firstName: string; lastName: string; isPlusOne: boolean }) {
+function guestName(g: { firstName: string; lastName: string; isPlusOne: boolean }, t: ReturnType<typeof useLanguage>["t"]) {
   const name = `${g.firstName} ${g.lastName}`.trim();
-  return name || (g.isPlusOne ? "Your guest" : "Guest");
+  return name || (g.isPlusOne ? t("Your guest", "Tu acompañante") : t("Guest", "Invitado"));
 }
 
 export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: string }) {
-  const { locale, t }=useLanguage();
+  const { locale, t, feedback } = useLanguage();
   const { site } = usePublicSite();
   const [token, setToken] = useState(initialToken);
   const [attempt, setAttempt] = useState(0);
@@ -169,10 +169,10 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
                 const showError = unanswered === key;
                 return (
                   <div key={id} className="border-t border-w-border pt-4 first:border-t-0 first:pt-0">
-                    <p className="font-medium">{guestName(g)}</p>
+                    <p className="font-medium">{guestName(g, t)}</p>
                     <div
                       role="radiogroup"
-                      aria-label={`${guestName(g)}, ${ev.name}`}
+                      aria-label={`${guestName(g, t)}, ${ev.name}`}
                       aria-required="true"
                       aria-invalid={showError || undefined}
                       aria-describedby={showError ? errorId : undefined}
@@ -200,7 +200,7 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
                     </div>
                     {showError ? (
                       <p id={errorId} role="alert" className="mt-2 text-sm text-w-fg">
-                        {t("Choose Accept or Decline for","Elige Aceptar o Rechazar para")} {guestName(g)} {t("at","en")} {ev.name}.
+                        {t("Choose Accept or Decline for","Elige Aceptar o Rechazar para")} {guestName(g, t)} {t("at","en")} {ev.name}.
                       </p>
                     ) : null}
                     {choice.response === "attending" && ev.mealOptions.length > 0 ? (
@@ -230,7 +230,7 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
             const patch = (p: Partial<typeof g>) => setGuests((prev) => prev.map((x, j) => (j === i ? { ...x, ...p } : x)));
             return (
               <div key={g.id} className="rounded-sm border border-w-border bg-w-card p-5">
-                <p className="font-medium">{guestName(g)}</p>
+                <p className="font-medium">{guestName(g, t)}</p>
                 {g.isPlusOne ? (
                   <div className="mt-3 grid gap-3 @xl:grid-cols-2">
                     <div>
@@ -267,7 +267,11 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
             return (
             <div key={q.id}>
               <label className={label} htmlFor={`q-${q.id}`}>
-                {q.prompt}
+                {field ? t(q.prompt, {
+                  email: "Correo electrónico para novedades de la boda (opcional)",
+                  tel: "Teléfono para novedades de la boda (opcional)",
+                  address: "Dirección postal completa con código postal y país (opcional)",
+                }[field.type]) : q.prompt}
               </label>
               {field?.type === "address" ? <textarea {...props} rows={3} /> : <input {...props} type={field?.type ?? "text"} />}
               {field && <p className="text-xs text-w-muted">{t("Shared with the couple and anyone with your household link.","La pareja y quienes tengan el enlace de tu familia podrán ver esta información.")}</p>}
@@ -282,7 +286,7 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
         </fieldset>
         {message ? (
           <p className="text-center text-sm text-w-accent" role="alert">
-            {message}
+            {feedback(message)}
           </p>
         ) : null}
         {party.open ? (
@@ -298,7 +302,7 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
     <div className="space-y-4 text-center" role="status">
       <h2 className="font-w-display text-3xl">{t("Your invitation","Tu invitación")}</h2>
       <p className="text-w-muted">
-        {message ?? (token ? t("Opening your invitation…","Abriendo tu invitación…") : t("Open the personal RSVP link the couple shared with you. If you need another copy, please ask them to resend it.","Abre el enlace personal que te envió la pareja. Si lo necesitas, pídeles otra copia."))}
+        {message ? feedback(message) : (token ? t("Opening your invitation…","Abriendo tu invitación…") : t("Open the personal RSVP link the couple shared with you. If you need another copy, please ask them to resend it.","Abre el enlace personal que te envió la pareja. Si lo necesitas, pídeles otra copia."))}
       </p>
       {(!token || message) && (
         <form className="space-y-3" onSubmit={(event) => {

@@ -1,9 +1,9 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { SiteFrame, type RenderLink } from "@/components/site/WeddingSite";
-import { PAGE_TYPES, parseContent, type SiteData } from "@/lib/site-types";
+import { SiteFrame, SitePageView, type RenderLink } from "@/components/site/WeddingSite";
+import { currentTranslations, PAGE_TYPES, parseContent, type SiteData } from "@/lib/site-types";
 import { Route as WeddingRoute } from "@/routes/w.$slug";
 
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
@@ -76,8 +76,6 @@ describe("wedding navigation", () => {
   });
 });
 
-import {fireEvent} from "@testing-library/react";
-import {SitePageView} from "@/components/site/WeddingSite";
 
 it("uses Spanish navigation and authored travel copy with original text fallback", () => {
   const bilingual = {...site, pages:site.pages.map(p=>({...p,content:parseContent({
@@ -95,4 +93,23 @@ it("uses Spanish navigation and authored travel copy with original text fallback
   expect(screen.getByText("Inicio")).toBeVisible();
   expect(screen.getByText("SUMMER")).toBeVisible();
   expect(screen.getByText("Park").closest("a")).toBeNull();
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "en" } });
+  expect(screen.getByText("Ferry")).toBeVisible();
+  expect(screen.queryByText("Transbordador")).toBeNull();
+});
+
+it("drops obsolete and private translations before rendering the guest site", () => {
+  const content = parseContent({
+    translations: [
+      { original: "Dinner", translation: "Cena" },
+      { original: "Private rehearsal", translation: "Ensayo privado" },
+      { original: "Plates", translation: "Platos" },
+      { original: "On the terrace", translation: " " },
+    ],
+  });
+  const events = [{ name: "Dinner", description: "On the terrace" }];
+  const items = [{ title: "Plates", description: "" }];
+  expect(currentTranslations(content, "schedule", events, items)).toEqual([content.translations[0]]);
+  expect(currentTranslations(content, "registry", events, items)).toEqual([content.translations[2]]);
+  expect(currentTranslations(content, "schedule", [], items)).toEqual([]);
 });

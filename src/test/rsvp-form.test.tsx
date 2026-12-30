@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LanguageContext } from "@/components/site/language";
 import { RsvpForm } from "@/components/site/RsvpForm";
 import type { RsvpParty } from "@/lib/site-types";
 
@@ -78,4 +79,18 @@ describe("guest RSVP validation", () => {
     fireEvent.submit(radios[0]!.closest("form")!);
     expect(api.send).not.toHaveBeenCalled();
   });
+});
+
+it("keeps the current invitation and translates feedback when the guest switches language", async () => {
+  api.find.mockResolvedValue({ status: "missing" });
+  const form = (locale: "es" | "en") => (
+    <LanguageContext.Provider value={locale}>
+      <RsvpForm slug="example" token="invalid-link" />
+    </LanguageContext.Provider>
+  );
+  const { rerender } = render(form("en"));
+  expect(await screen.findByText(/This invitation link isn't valid/)).toBeVisible();
+  rerender(form("es"));
+  expect(screen.getByText(/El enlace de invitación no es válido/)).toBeVisible();
+  expect(api.find).toHaveBeenCalledTimes(1);
 });

@@ -34,7 +34,7 @@ function readMine(slug: string, itemId: string): Mine | null {
 
 /** Lets a guest say they are giving one registry entry, and undo it from the same browser. */
 export function GiftClaim({ slug, item, currency }: { slug: string; item: RegistryEntry; currency: string }) {
-  const { t }=useLanguage();
+  const { t, feedback } = useLanguage();
   const { password, refresh } = usePublicSite();
   const claim = useServerFn(claimGift);
   const undo = useServerFn(undoGift);
@@ -132,7 +132,7 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
   if (mine) {
     return (
       <div className="rounded-sm border border-w-border p-4 text-sm" role="status">
-        <p className="font-medium">{fund ? `${t("Thank you for giving","Gracias por aportar")} ${mine.amountCents ? formatMoney(mine.amountCents, currency) : ""}`.trim() : mine.quantity > 1 ? `Thank you. ${mine.quantity} are marked as yours to give.` : t("Thank you. This gift is marked as yours to give.","Gracias. Has reservado este regalo.")}</p>
+        <p className="font-medium">{fund ? `${t("Thank you for giving","Gracias por aportar")} ${mine.amountCents ? formatMoney(mine.amountCents, currency) : ""}`.trim() : mine.quantity > 1 ? t(`Thank you. ${mine.quantity} are marked as yours to give.`, `Gracias. Has reservado ${mine.quantity} regalos.`) : t("Thank you. This gift is marked as yours to give.","Gracias. Has reservado este regalo.")}</p>
         {fund && mine.paymentNote ? <p className="mt-2 whitespace-pre-line text-w-muted">{mine.paymentNote}</p> : null}
         {item.url ? (
           <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-w-accent underline underline-offset-4">
@@ -144,7 +144,7 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
             {busy ? t("Removing…","Eliminando…") : t("I changed my mind","He cambiado de opinión")}
           </button>
         </div>
-        {error ? <p className="mt-2 text-w-accent" role="alert">{error}</p> : null}
+        {error ? <p className="mt-2 text-w-accent" role="alert">{feedback(error)}</p> : null}
       </div>
     );
   }
@@ -188,7 +188,7 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
         <label htmlFor={`${id}-message`} className={label}>{t("Message for the couple (optional)","Mensaje para la pareja (opcional)")}</label>
         <textarea id={`${id}-message`} className={input} rows={2} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} />
       </div>
-      {error ? <p className="text-sm text-w-accent" role="alert">{error}</p> : null}
+      {error ? <p className="text-sm text-w-accent" role="alert">{feedback(error)}</p> : null}
       <button type="submit" className={primary} disabled={busy}>
         {busy ? t("Saving…","Guardando…") : fund ? t("Confirm contribution","Confirmar aportación") : t("Confirm gift","Confirmar regalo")}
       </button>

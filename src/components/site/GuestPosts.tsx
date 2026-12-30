@@ -117,7 +117,7 @@ const copy = {
 
 /** The form guests use to add a guestbook note, a song request or a photo. */
 export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKind }) {
-  const { t } = useLanguage();
+  const { t, feedback } = useLanguage();
   const { password, refresh } = usePublicSite();
   const post = useServerFn(postToSite);
   const share = useServerFn(sharePhoto);
@@ -188,7 +188,7 @@ export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKin
       setArtist("");
       if (file.current) file.current.value = "";
       if (res.status === "approved")
-        await refresh?.().catch(() => setDone(text.approved + " Reload the page to see it."));
+        await refresh?.().catch(() => setDone(text.approved + t(" Reload the page to see it.", " Actualiza la página para verla.")));
     } catch {
       setError("We couldn't send that. Please try again in a moment.");
     } finally {
@@ -270,7 +270,7 @@ export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKin
       ) : null}
       {error ? (
         <p role="alert" className="text-sm text-w-fg">
-          {error}
+          {feedback(error)}
         </p>
       ) : null}
       {done ? (

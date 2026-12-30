@@ -1,7 +1,7 @@
 // Server-only: everything signed-out guests can reach. Uses the admin client, so every
 // function here checks publication, the guest password and household ownership itself.
 import { supabaseAdmin } from "@/integrations/supabase/admin.server";
-import { isPageType, parseContent, type RsvpParty, type SiteData } from "./site-types";
+import { currentTranslations, isPageType, parseContent, type RsvpParty, type SiteData } from "./site-types";
 import { getTheme } from "./themes";
 import { showRsvpQuestion, hasCompleteRsvp, isWeddingPhotoPath, isInvited, isRsvpOpen, isSafeLink, registryProgress, todayIso } from "./wedding-rules";
 
@@ -94,6 +94,9 @@ export async function loadPublicSite(slug: string, password: string | undefined)
   if (wedding.hero_image_url) paths.push(wedding.hero_image_url);
   const signed = await signPaths(wedding.id, paths);
   for (const p of parsed) {
+    p.content.translations = homeContent?.spanish
+      ? currentTranslations(p.content, p.type, events ?? [], registry.items)
+      : [];
     p.content.photos = p.content.photos.map((ph) => ({ ...ph, url: signed.get(ph.path) ?? "" })).filter((ph) => ph.url);
   }
   return {

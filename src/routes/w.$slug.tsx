@@ -1,6 +1,6 @@
 import { Link, Outlet, createFileRoute, notFound, useMatches, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 
 import { SiteContext } from "@/components/site/site-context";
 import { SiteFrame, type RenderLink } from "@/components/site/WeddingSite";
@@ -103,10 +103,17 @@ function WeddingLayout() {
   const site = initial.status === "ok" ? initial.site : currentUnlock?.site;
 
   const viewKey = site?.viewKey;
+  const lastVisit = useRef<string | null>(null);
   useEffect(() => {
-    if (!viewKey || !current) return;
-    void recordVisit({data:{slug, page:current, viewKey}}).catch(()=>undefined);
-  }, [slug,current,viewKey]);
+    if (!viewKey || !current) {
+      lastVisit.current = null;
+      return;
+    }
+    const visit = [slug, current, viewKey].join("/");
+    if (lastVisit.current === visit) return;
+    lastVisit.current = visit;
+    void recordVisit({ data: { slug, page: current, viewKey } }).catch(() => undefined);
+  }, [slug, current, viewKey]);
 
   if (!site) {
     if (initial.status !== "locked") return null;

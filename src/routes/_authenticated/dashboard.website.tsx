@@ -4,7 +4,8 @@ import { ArrowDown, ArrowUp, Monitor, Smartphone, Trash2, Upload } from "lucide-
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import {pagePhrases,spanishTitles} from "@/components/site/language";
+import { currentTranslations, pagePhrases } from "@/lib/site-types";
+import { spanishTitles } from "@/components/site/language";
 import { ListEditor } from "@/components/ListEditor";
 import { SiteFrame, SitePageView, type RenderLink } from "@/components/site/WeddingSite";
 import { Button } from "@/components/ui/button";
@@ -145,7 +146,13 @@ function WebsiteEditor() {
       const { error } = await supabase.rpc("save_site_design", {
         site: wedding.id,
         design: { theme, accent, font_pair: fontPair, hero_image_url: hero },
-        pages: pages.map((p, pos) => ({ id: p.id, title: p.title.trim() || p.type, visible: p.visible, pos, content: contentForSave({...p.content,translations:p.content.translations.filter(t=>t.translation.trim() && pagePhrases(p.content).includes(t.original))}) })),
+        pages: pages.map((p, pos) => ({
+          id: p.id, title: p.title.trim() || p.type, visible: p.visible, pos,
+          content: contentForSave({
+            ...p.content,
+            translations: currentTranslations(p.content, p.type, site.events, site.registry.items),
+          }),
+        })),
       });
       if (error) throw error;
       await Promise.all([queryClient.invalidateQueries({ queryKey: weddingQuery.queryKey }), queryClient.invalidateQueries({ queryKey: pagesQuery(wedding.id).queryKey })]);
@@ -360,7 +367,7 @@ function WebsiteEditor() {
                 <label className="text-sm">Page title
                   <Input value={page.content.spanishTitle} placeholder={spanishTitles[page.type]} onChange={e=>patchContent({spanishTitle:e.target.value})}/>
                 </label>
-                {pagePhrases(page.content).map(original=><label key={original} className="mt-3 block break-words text-sm">
+                {pagePhrases(page.content, page.type, site.events, site.registry.items).map(original=><label key={original} className="mt-3 block break-words text-sm">
                   {original}
                   <Textarea lang="es" value={page.content.translations.find(item=>item.original===original)?.translation??""}
                     onChange={e=>patchContent({translations:[...page.content.translations.filter(item=>item.original!==original),{original,translation:e.target.value}]})}/>

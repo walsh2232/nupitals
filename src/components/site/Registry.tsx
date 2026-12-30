@@ -6,7 +6,7 @@ import type { RegistryEntry, SiteData } from "@/lib/site-types";
 import { formatMoney } from "@/lib/wedding-rules";
 
 /** The registry as guests see it. `claim` supplies the give/contribute control for one entry. */
-export function RegistryList({ registry, claim }: { registry: SiteData["registry"]; claim: (item: RegistryEntry) => ReactNode }) {
+export function RegistryList({ registry, claim, translate = (text) => text }: { translate?: (text: string) => string; registry: SiteData["registry"]; claim: (item: RegistryEntry) => ReactNode }) {
   const { t }=useLanguage();
   if (registry.items.length === 0) return <p className="text-center text-w-muted">{t("The registry is coming soon.","Pronto publicaremos la lista.")}</p>;
   return (
@@ -26,13 +26,13 @@ export function RegistryList({ registry, claim }: { registry: SiteData["registry
             )}
             <div className="flex flex-1 flex-col p-5">
               <p className="text-xs tracking-[0.2em] uppercase text-w-muted">{item.kind === "fund" ? t("Fund","Fondo") : t("Gift","Regalo")}</p>
-              <h2 className="mt-1 font-w-display text-2xl [overflow-wrap:anywhere]">{item.title}</h2>
-              {item.description ? <p className="mt-2 whitespace-pre-line text-sm text-w-muted">{item.description}</p> : null}
+              <h2 className="mt-1 font-w-display text-2xl [overflow-wrap:anywhere]">{translate(item.title)}</h2>
+              {item.description ? <p className="mt-2 whitespace-pre-line text-sm text-w-muted">{translate(item.description)}</p> : null}
               {item.kind === "gift" ? (
                 <p className="mt-3 text-sm">
                   {item.priceCents !== null ? <span className="font-medium">{formatMoney(item.priceCents, registry.currency)}</span> : null}
                   {item.priceCents !== null ? " · " : ""}
-                  {left <= 0 ? t("Already chosen","Ya elegido") : item.quantity > 1 ? `${left} of ${item.quantity} still wanted` : t("Still wanted","Disponible")}
+                  {left <= 0 ? t("Already chosen","Ya elegido") : item.quantity > 1 ? t(`${left} of ${item.quantity} still wanted`, `Quedan ${left} de ${item.quantity}`) : t("Still wanted","Disponible")}
                 </p>
               ) : (
                 <div className="mt-3 text-sm">
