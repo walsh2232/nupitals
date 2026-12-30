@@ -62,6 +62,10 @@ function WebsiteEditor() {
   const [pages, setPages] = useState<DraftPage[]>(() =>
     pageRows.flatMap((p) => (isPageType(p.type) ? [{ id: p.id, type: p.type, title: p.title, visible: p.visible, content: parseContent(p.content) }] : [])),
   );
+  // Pages can be shown or hidden from other dashboard screens while this editor is open.
+  useEffect(() => {
+    setPages((draft) => draft.map((p) => ({ ...p, visible: pageRows.find((r) => r.id === p.id)?.visible ?? p.visible })));
+  }, [pageRows]);
   const [selected, setSelected] = useState<PageType>("home");
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
