@@ -6,7 +6,7 @@ import { GuestbookList, GuestPhotoGrid, SongList, type GuestPostKind } from "@/c
 import { RegistryList } from "@/components/site/Registry";
 import { getTheme, themeStyle } from "@/lib/themes";
 import { validRegistry, formatEventTime, formatWeddingDate, type PageType, type RegistryEntry, type SiteData } from "@/lib/site-types";
-import { directionsUrl, eventCalendar } from "@/lib/wedding-rules";
+import { directionsUrl, eventCalendar, isSafeLink } from "@/lib/wedding-rules";
 
 const defaultHero = defaultHeroAsset.url;
 
@@ -128,7 +128,7 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="text-center text-w-muted">{children}</p>;
 }
 
-export function SitePageView({ site, page, renderLink, rsvp, gift, post }: { site: SiteData; page: PageType; renderLink: RenderLink; rsvp: ReactNode; gift?: (item: RegistryEntry) => ReactNode; post?: (kind: GuestPostKind) => ReactNode }) {
+export function SitePageView({ site, page, renderLink, rsvp, gift, post, contact }: { site: SiteData; page: PageType; renderLink: RenderLink; rsvp: ReactNode; contact?: ReactNode; gift?: (item: RegistryEntry) => ReactNode; post?: (kind: GuestPostKind) => ReactNode }) {
   const current = site.pages.find((p) => p.type === page);
   if (!current) return <div className="px-6 py-24 text-center text-w-muted">This page isn't available.</div>;
   const c = current.content;
@@ -180,7 +180,15 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post }: { sit
         <>
           <PageHeading title={current.title} />
           <div className="mx-auto max-w-2xl px-6">
-            {c.body ? <p className="whitespace-pre-line text-lg leading-relaxed">{c.body}</p> : <Empty>Our story is coming soon.</Empty>}
+            {c.body ? <p className="whitespace-pre-line text-lg leading-relaxed">{c.body}</p> : !c.milestones.length && <Empty>Our story is coming soon.</Empty>}
+            <ol className="mt-8 space-y-7 border-l border-w-border pl-6">
+              {c.milestones.map((m,i)=><li className="relative" key={i}>
+                <span className="absolute -left-[29px] top-2 size-2 rounded-full bg-w-accent" />
+                <p className="text-sm text-w-muted">{m.date}</p>
+                <h2 className="font-w-display text-2xl">{m.title}</h2>
+                <p className="mt-2 whitespace-pre-line">{m.body}</p>
+              </li>)}
+            </ol>
           </div>
         </>
       ) : null}
@@ -189,7 +197,8 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post }: { sit
         <>
           <PageHeading title={current.title} sub={c.note} />
           <div className="mx-auto max-w-2xl space-y-4 px-6">
-            {site.events.length === 0 ? <Empty>The schedule is coming soon.</Empty> : null}
+            {isSafeLink(c.streamUrl) && <a className="block rounded-full bg-w-accent px-5 py-3 text-center text-w-accent-fg" href={c.streamUrl} target="_blank" rel="noreferrer">Watch the livestream</a>}
+            {site.events.length === 0 && !isSafeLink(c.streamUrl) ? <Empty>The schedule is coming soon.</Empty> : null}
             {site.events.map((e) => (
               <article key={e.id} className="rounded-sm border border-w-border bg-w-card p-6">
                 <h2 className="font-w-display text-2xl">{e.name}</h2>
@@ -223,6 +232,9 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post }: { sit
               <article key={i} className="rounded-sm border border-w-border bg-w-card p-6">
                 <h2 className="font-w-display text-2xl">{h.name}</h2>
                 {h.address ? <p className="mt-2 text-sm text-w-muted">{h.address}</p> : null}
+                {h.rate && <p className="mt-3">{h.rate}</p>}
+                {h.bookingCode && <p className="mt-2 text-sm">Booking code <strong>{h.bookingCode}</strong></p>}
+                {h.deadline && <p className="mt-1 text-sm text-w-muted">Book by {h.deadline}</p>}
                 {h.note ? <p className="mt-3 whitespace-pre-line text-sm">{h.note}</p> : null}
                 {/^https?:\/\//.test(h.url) ? (
                   <a href={h.url} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm text-w-accent underline underline-offset-4">
@@ -235,6 +247,14 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post }: { sit
         </>
       ) : null}
 
+      {page === "travel" && c.activities.length > 0 && <section className="mx-auto mt-10 max-w-3xl space-y-5 px-6">
+        <h2 className="font-w-display text-3xl">Things to do</h2>
+        {c.activities.map((a,i)=><article className="border-t border-w-border pt-4" key={i}>
+          <h3 className="font-w-display text-xl">{isSafeLink(a.url) ? <a className="text-w-accent underline underline-offset-4" target="_blank" rel="noreferrer" href={a.url}>{a.name}</a>:a.name}</h3>
+          <p className="mt-1 whitespace-pre-line">{a.note}</p>
+        </article>)}
+      </section>}
+      {page === "contact" && <><PageHeading title={current.title} sub={c.intro}/><div className="mx-auto max-w-lg px-6">{contact}</div></>}
       {page === "party" ? (
         <>
           <PageHeading title={current.title} />
@@ -347,7 +367,7 @@ export function SiteFrame({ site, current, renderLink, children, className }: { 
         </div>
         <nav aria-label="Wedding site">
           <ul className="mx-auto flex max-w-6xl flex-wrap justify-center gap-1.5 px-4 py-3">
-            {site.pages.map((p) => (
+            {site.pages.filter(p=>p.type!=="contact").map((p) => (
               <li key={p.type} className="min-w-0 max-w-full">
                 {renderLink(
                   p.type,

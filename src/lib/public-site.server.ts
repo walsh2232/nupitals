@@ -383,3 +383,10 @@ export async function checkGuestLimit(site: string, action: "password" | "lookup
   const { data, error } = await supabaseAdmin.rpc("allow_guest_request", { site, client, action });
   if (error || !data) throw new Error("Please wait a minute before trying again.");
 }
+
+export async function collectContact(slug:string,password:string|undefined,details:Record<string,string>) {
+  const wedding=await getPublishedWedding(slug);
+  if(!wedding || !(await passwordOk(wedding,password))) return false;
+  const {error}=await supabaseAdmin.rpc("submit_contact",{site:wedding.id,details});
+  return !error;
+}

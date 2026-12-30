@@ -120,6 +120,13 @@
       "when": 1798611500000,
       "tag": "0016_planner",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798611600000,
+      "tag": "0017_contact_collection",
+      "breakpoints": true
     }
   ]
 }

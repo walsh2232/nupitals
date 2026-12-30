@@ -1,7 +1,7 @@
 // Shapes shared by the public wedding site, the editor preview and the server code that feeds them.
 import type { CoverLayout } from "./themes";
 
-export const PAGE_TYPES = ["home", "story", "schedule", "travel", "party", "photos", "faq", "rsvp", "registry", "guestbook", "songs"] as const;
+export const PAGE_TYPES = ["home", "story", "schedule", "travel", "party", "photos", "faq", "rsvp", "registry", "guestbook", "songs", "contact"] as const;
 export type PageType = (typeof PAGE_TYPES)[number];
 
 export function isPageType(value: string): value is PageType {
@@ -9,6 +9,9 @@ export function isPageType(value: string): value is PageType {
 }
 
 export type Hotel = {
+  bookingCode: string;
+  deadline: string;
+  rate: string;
   name: string;
   address: string;
   url: string;
@@ -41,6 +44,9 @@ export interface PageContent {
   showBranding: boolean;
   registries: { name: string; url: string; note: string }[];
   hotels: Hotel[];
+  activities: { name: string; url: string; note: string }[];
+  milestones: { date: string; title: string; body: string }[];
+  streamUrl: string;
   members: PartyMember[];
   photos: Photo[];
   items: FaqItem[];
@@ -65,7 +71,10 @@ export function parseContent(raw: unknown): PageContent {
     showCountdown: c["showCountdown"] !== false,
     showBranding: c["showBranding"] === true,
     registries: list(c["registries"]).map((r) => ({ name: str(r["name"]), url: str(r["url"]), note: str(r["note"]) })),
-    hotels: list(c["hotels"]).map((h) => ({ name: str(h["name"]), address: str(h["address"]), url: str(h["url"]), note: str(h["note"]) })),
+    streamUrl: str(c["streamUrl"]),
+    activities: list(c["activities"]).map((a) => ({ name: str(a["name"]), url: str(a["url"]), note: str(a["note"]) })),
+    milestones: list(c["milestones"]).map((m) => ({ date: str(m["date"]), title: str(m["title"]), body: str(m["body"]) })),
+    hotels: list(c["hotels"]).map((h) => ({ bookingCode: str(h["bookingCode"]), deadline: str(h["deadline"]), rate: str(h["rate"]), name: str(h["name"]), address: str(h["address"]), url: str(h["url"]), note: str(h["note"]) })),
     members: list(c["members"]).map((m) => ({ name: str(m["name"]), role: str(m["role"]), bio: str(m["bio"]) })),
     photos: list(c["photos"]).map((p) => ({ path: str(p["path"]), url: str(p["url"]), caption: str(p["caption"]) })),
     items: list(c["items"]).map((i) => ({ q: str(i["q"]), a: str(i["a"]) })),

@@ -4,6 +4,7 @@ import { Download, Link2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { ContactInbox } from "@/components/ContactInbox";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Badge } from "@/components/ui/badge";
@@ -189,6 +190,7 @@ function GuestsPage() {
         </Button>
       </div>
 
+      <ContactInbox />
       {data.households.length === 0 ? (
         <div className="mt-8 rounded-lg border border-dashed p-10 text-center">
           <h2 className="text-2xl">No guests yet</h2>

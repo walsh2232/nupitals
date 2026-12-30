@@ -97,3 +97,7 @@ Local migration 0015 adds guestbook notes, songs and photo moderation. Only appr
 ## Planner
 
 Migration 0016 applied locally. The planner includes a wedding-date checklist, budget, payment ledger, vendors and venue-local timeline. Cross-wedding and anonymous access checks passed along with 130 tests, build and typecheck.
+
+## Travel, story and guest contact details
+
+Migration 0017 applied locally. Contact collection uses a hidden-by-default direct link and separate private inbox, with an explicit household import and address export. Verified local SQL isolation and import, plus server-rendered sample travel, milestones, contact form and photo page, 130 tests, build and typecheck.

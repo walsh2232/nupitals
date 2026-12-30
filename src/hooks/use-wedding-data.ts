@@ -89,6 +89,11 @@ export const registryQuery = (weddingId: string) =>
     },
   });
 
+export const contactsQuery = (weddingId:string) => queryOptions({
+  queryKey:["contacts",weddingId],
+  queryFn:()=>fetchAll<Tables<"contact_submissions">>((a,b)=>supabase.from("contact_submissions").select("*").eq("wedding_id",weddingId).order("created_at",{ascending:false}).order("id").range(a,b)),
+});
+
 export const planningQuery = (weddingId: string) =>
   queryOptions({
     queryKey: ["planning", weddingId],

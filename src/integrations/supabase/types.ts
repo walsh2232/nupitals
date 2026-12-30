@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      contact_submissions: {
+        Row: {
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          imported_at: string | null
+          last_name: string
+          mailing_address: string
+          phone: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          first_name: string
+          id?: string
+          imported_at?: string | null
+          last_name: string
+          mailing_address: string
+          phone: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          imported_at?: string | null
+          last_name?: string
+          mailing_address?: string
+          phone?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_submissions_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_invites: {
         Row: {
           event_id: string
@@ -1065,6 +1110,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_contact: { Args: { entry: string }; Returns: undefined }
       is_wedding_member: { Args: { _wedding_id: string }; Returns: boolean }
       prepare_household_messages: {
         Args: { draft: Json; recipients: string[]; site: string }
@@ -1091,6 +1137,10 @@ export type Database = {
         Returns: undefined
       }
       slug_available: { Args: { _slug: string }; Returns: boolean }
+      submit_contact: {
+        Args: { details: Json; site: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

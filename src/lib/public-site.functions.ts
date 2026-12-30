@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/session";
-import { addGuestPhoto, addGuestPost, cancelRegistryClaim, checkGuestLimit, claimRegistryItem, findRegistryClaim, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
+import { collectContact, addGuestPhoto, addGuestPost, cancelRegistryClaim, checkGuestLimit, claimRegistryItem, findRegistryClaim, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
 
 const slug = z.string().min(1).max(60);
 const password = z.string().max(200).optional();
@@ -122,4 +122,20 @@ export const setGuestPassword = createServerFn({ method: "POST" })
     const { data: rows, error } = await context.supabase.from("weddings").update({ guest_password_hash: hash }).eq("id", data.weddingId).select("id");
     if (error || !rows || rows.length === 0) return { ok: false as const };
     return { ok: true as const };
+  });
+
+export const sendContact = createServerFn({ method: "POST" })
+  .validator((d)=>z.object({
+    slug, password,
+    firstName:z.string().trim().min(1).max(100),
+    lastName:z.string().trim().max(100),
+    email:z.string().trim().email().max(254),
+    phone:z.string().trim().max(60),
+    address:z.string().trim().max(500),
+  }).strict().parse(d))
+  .handler(async ({data})=>{
+    await checkGuestLimit(data.slug,"post");
+    if(data.password) await checkGuestLimit(data.slug,"password");
+    const {slug, password, ...details}=data;
+    return collectContact(slug,password,details);
   });

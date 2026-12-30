@@ -129,6 +129,12 @@ function WebsiteEditor() {
 
 
   async function save() {
+    const stream = pages.find(p => p.type === "schedule")?.content.streamUrl;
+    const travel = pages.find(p => p.type === "travel")?.content;
+    if ((stream && !isSafeLink(stream)) || travel?.activities.some(a => !a.name.trim() || (a.url && !isSafeLink(a.url)))) {
+      toast.error("Name each activity and use https:// links for activities and the livestream.");
+      return;
+    }
     if (pages.find((p) => p.type === "home")?.content.registries.some((r) => !validRegistry(r))) {
       toast.error("Give each registry on Home a name and an https:// link, or remove it.");
       return;
@@ -392,6 +398,9 @@ function WebsiteEditor() {
               ) : null}
               {page.type === "story" ? (
                 <div className="space-y-1">
+                  <ListEditor id="milestone" items={page.content.milestones} empty={{date:"",title:"",body:""}}
+                    addLabel="Add a story milestone" fields={[{key:"date",label:"When"},{key:"title",label:"Milestone"},{key:"body",label:"Memory",multiline:true}]}
+                    onChange={milestones=>patchContent({milestones})} />
                   <Label htmlFor="story">Your story</Label>
                   <Textarea id="story" rows={10} value={page.content.body} onChange={(e) => patchContent({ body: e.target.value })} />
                 </div>
@@ -399,6 +408,8 @@ function WebsiteEditor() {
               {page.type === "schedule" ? (
                 <>
                   <div className="space-y-1">
+                    <Label htmlFor="stream">Livestream link (https://)</Label>
+                    <Input id="stream" type="url" value={page.content.streamUrl} onChange={e=>patchContent({streamUrl:e.target.value.trim()})} />
                     <Label htmlFor="schedule-note">Note above the schedule (optional)</Label>
                     <Textarea id="schedule-note" rows={3} value={page.content.note} onChange={(e) => patchContent({ note: e.target.value })} />
                   </div>
@@ -419,18 +430,29 @@ function WebsiteEditor() {
                   <ListEditor
                     id="hotel"
                     items={page.content.hotels}
-                    empty={{ name: "", address: "", url: "", note: "" }}
+                    empty={{ name: "", address: "", url: "", note: "", bookingCode:"", rate:"", deadline:"" }}
                     addLabel="Add a place to stay"
                     fields={[
                       { key: "name", label: "Hotel name" },
                       { key: "address", label: "Address" },
                       { key: "url", label: "Booking link" },
-                      { key: "note", label: "Note (room block, discount code)", multiline: true },
+                      { key: "bookingCode", label: "Room block code" },
+                      { key: "rate", label: "Group rate including currency" },
+                      { key: "deadline", label: "Book by" },
+                      { key: "note", label: "Note", multiline: true },
                     ]}
                     onChange={(hotels) => patchContent({ hotels })}
                   />
+                  <ListEditor id="activity" items={page.content.activities} empty={{name:"",url:"",note:""}}
+                    addLabel="Add a thing to do" fields={[{key:"name",label:"Activity"},{key:"url",label:"Link"},{key:"note",label:"Recommendation",multiline:true}]}
+                    onChange={activities=>patchContent({activities})}/>
                 </>
               ) : null}
+              {page.type === "contact" && <div className="space-y-2">
+                <Label htmlFor="contact-intro">Message above contact form</Label>
+                <Textarea id="contact-intro" value={page.content.intro} onChange={e=>patchContent({intro:e.target.value})}/>
+                <p className="text-sm">This form is available by direct link. Manage submissions under <Link className="underline" to="/dashboard/guests">Guests</Link>.</p>
+              </div>}
               {page.type === "party" ? (
                 <ListEditor
                   id="member"
@@ -543,6 +565,7 @@ function WebsiteEditor() {
                 page={previewPage}
                 renderLink={renderLink}
                 gift={(item) => (item.kind === "gift" && item.claimed >= item.quantity ? <p className="text-sm text-w-muted">Someone is already giving this.</p> : <p className="rounded-full border border-w-border px-6 py-2.5 text-center text-xs tracking-[0.2em] uppercase text-w-muted">{item.kind === "fund" ? "Contribute" : "I'll give this"}</p>)}
+                contact={<p>Guests can share their name, email, phone and mailing address here.</p>}
                 post={(kind) => <p className="rounded-sm border border-w-border bg-w-card p-6 text-center text-sm text-w-muted">{kind === "photo" ? "Guests share a photo here." : kind === "song" ? "Guests request a song here." : "Guests sign your guestbook here."}</p>}
                 rsvp={<p className="rounded-sm border border-w-border bg-w-card p-6 text-center text-sm text-w-muted">Guests open a personal invitation link and reply for their household.</p>}
               />
