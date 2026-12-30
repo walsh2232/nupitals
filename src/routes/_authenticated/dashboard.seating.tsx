@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useWedding } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName, seatingQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
-import { autoSeat, currentReplies, declinedGuestIds, seatingSummary, toCsv } from "@/lib/wedding-rules";
+import { autoSeat, currentReplies, declinedGuestIds, seatingGuestIds, seatingSummary, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/seating")({
   head: () => ({
@@ -43,8 +43,10 @@ function SeatingPage() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: seatingQuery(wedding.id).queryKey });
   const guestIds = guestData.guests.map((g) => g.id);
-  const declined = declinedGuestIds(guestIds, currentReplies(guestData.events, guestData.invites, guestData.responses));
-  const summary = seatingSummary(seating.tables, seating.seats, guestIds, declined);
+  const eligibleIds = seatingGuestIds(guestIds, guestData.events, guestData.invites);
+  const eligible = new Set(eligibleIds);
+  const declined = declinedGuestIds(eligibleIds, currentReplies(guestData.events, guestData.invites, guestData.responses));
+  const summary = seatingSummary(seating.tables, seating.seats, eligibleIds, declined);
   const guestById = new Map(guestData.guests.map((g) => [g.id, g]));
   const householdName = (id: string) =>
     guestData.households.find((h) => h.id === guestById.get(id)?.household_id)?.name ?? "";
@@ -112,11 +114,12 @@ function SeatingPage() {
     );
 
   async function fill() {
-    const placed = autoSeat(seating.tables, seating.seats, guestData.guests, declined);
+    const candidates = guestData.guests.filter((guest) => eligible.has(guest.id));
+    const placed = autoSeat(seating.tables, seating.seats, candidates, declined);
     if (placed.length === 0) {
       toast.info(
         summary.unseated.length === 0
-          ? "Everyone is already seated."
+          ? "No guests are waiting for seats."
           : "There are no free seats. Add a table first.",
       );
       return;
@@ -239,7 +242,9 @@ function SeatingPage() {
                         >
                           <span className="truncate">
                             {guestFullName(g)}
-                            {declined.includes(id) ? (
+                            {!eligible.has(id) ? (
+                              <span className="text-destructive"> · not invited</span>
+                            ) : declined.includes(id) ? (
                               <span className="text-destructive"> · declined</span>
                             ) : null}
                           </span>
@@ -265,10 +270,14 @@ function SeatingPage() {
 
         <section aria-label="Still to seat" className="rounded-lg border bg-card p-4 lg:self-start">
           <h2 className="text-2xl">Still to seat</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Guests who declined are left out.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {guestData.events.length > 0
+              ? "Guest list includes current invitations and excludes guests who declined."
+              : "You can plan seating before sending invitations."}
+          </p>
           {summary.unseated.length === 0 ? (
             <p className="mt-3 text-sm">
-              {guestIds.length === 0 ? "Add guests first." : "Everyone has a seat."}
+              {guestIds.length === 0 ? "Add guests first." : "No guests are waiting for seats."}
             </p>
           ) : null}
           <ul className="mt-3 space-y-2">

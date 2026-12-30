@@ -281,7 +281,7 @@ describe("wedding photos", () => {
   });
 });
 
-import { calendarStamp, declinedGuestIds, eventCalendar, seatingSummary } from "@/lib/wedding-rules";
+import { calendarStamp, declinedGuestIds, eventCalendar, seatingGuestIds, seatingSummary } from "@/lib/wedding-rules";
 
 describe("calendar and seating", () => {
 
@@ -341,6 +341,20 @@ describe("calendar and seating", () => {
 import { autoSeat } from "@/lib/wedding-rules";
 
 describe("automatic seating", () => {
+  it("keeps a guest eligible only while they have a current invitation after events are added", () => {
+    const guests = ["withdrawn", "pending", "confirmed"];
+    const dinner = { id: "dinner", invite_all: false };
+    const lunch = { id: "lunch", invite_all: false };
+    const invites = [
+      { event_id: "removed", guest_id: "withdrawn" },
+      { event_id: "dinner", guest_id: "pending" },
+      { event_id: "lunch", guest_id: "confirmed" },
+    ];
+    expect(seatingGuestIds(guests, [dinner, lunch], invites)).toEqual(["pending", "confirmed"]);
+    expect(seatingGuestIds(guests, [], invites)).toEqual(guests);
+    expect(seatingGuestIds(guests, [{ ...dinner, invite_all: true }], invites)).toEqual(guests);
+  });
+
   it("keeps households together and never overfills a table", () => {
     const guests = [
       { id: "a1", household_id: "A" },

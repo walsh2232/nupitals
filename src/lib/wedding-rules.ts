@@ -531,6 +531,18 @@ export function declinedGuestIds(guestIds: string[], responses: { guest_id: stri
   });
 }
 
+/** Plan with the guest list until events exist, then use current invitations. */
+export function seatingGuestIds(
+  guestIds: string[],
+  events: InviteEvent[],
+  invites: { event_id: string; guest_id: string }[],
+) {
+  if (events.length === 0 || events.some((event) => event.invite_all)) return guestIds;
+  const eventIds = new Set(events.map((event) => event.id));
+  const invited = new Set(invites.filter((row) => eventIds.has(row.event_id)).map((row) => row.guest_id));
+  return guestIds.filter((id) => invited.has(id));
+}
+
 export interface SeatingSummary {
   tables: { tableId: string; guestIds: string[]; capacity: number; free: number; over: boolean }[];
   /** Guests still to seat: everyone not seated who has not declined. */
