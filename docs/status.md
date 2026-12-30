@@ -110,4 +110,12 @@ Applied 0018 and 0019 locally. Guests can switch to Spanish when enabled on Home
 
 Applied 0020 and 0021 locally. Preparation requires a published site with an open RSVP deadline. A reminder appears on the dashboard when due. Preparing it locks the reminder, checks current event invitations and replies, and creates one batch of personal links for households with outstanding replies. Couples can filter by name, email or sharing status and mark individual messages shared. Supported devices can use the system share sheet. Provider delivery, delivery receipts and scheduled email still require sender configuration and verification.
 
-A disposable local database with the Supabase auth and storage schemas accepted all 22 journal entries through the bootstrap script and passed all seven SQL suites. The final local checkpoint passed 137 tests, build, typecheck and dependency audit. Production still needs migrations 0014 through 0021 in order, Render verification, and desktop and mobile acceptance.
+## Pre-production integration — 2026-12-31
+
+Applied 0022 (event check-in), 0023 (vendor quotes), 0024 (shared child validation) and 0025 (recorded arrivals after RSVP changes) locally. A disposable database with Supabase auth and storage schemas bootstrapped all 26 journal entries and passed all nine SQL suites. The integrated build passed 170 tests, typecheck, production build and Bun audit.
+
+Chrome checks at 1440 × 1000 and an emulated 390 × 844 covered the sample wedding, check-in and undo, roster and catering CSVs, print visibility of place cards, guest import warning, cancellation and save, changing a selected vendor quote, and photo moderation and download. Local Supabase checks used two weddings and a signed-out client. Approved WebP and ZIP contents matched the original stored images. Pending and hidden photos stayed off the guest page. Private object access and moderation were denied to unrelated and signed-out users.
+
+Review flagged that arrival writes use an owner-privileged RPC. The current function authorizes the caller by locking their wedding membership and keeps arrival and revision updates atomic. Direct writes are denied. Changing it to the existing caller-RLS pattern requires new enforcement for direct writes and remains a review decision.
+
+Production still needs migrations 0014 through 0025 in order, a private wedding-photos bucket check, hosted acceptance and Render verification. Full browser coverage of account recovery, admin and other routes remains pending.

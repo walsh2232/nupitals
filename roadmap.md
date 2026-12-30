@@ -40,6 +40,10 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 - [x] Date-based checklist, budget, payment history, vendors, deadline overview, day-of timeline and calendar exports.
 - [x] Hotel blocks, things to do, milestones, livestream and private contact collection with explicit guest import.
 - [x] Daily page views, optional English and Spanish guest pages, scheduled dashboard follow-ups and manual sharing status.
+- [x] Review guest spreadsheet households and repeated contact details before saving.
+- [x] Generate event catering lists and place cards, check in confirmed guests and export arrival times.
+- [x] Compare vendor quotes, shortlist packages and select one per vendor separately from budget expenses.
+- [x] Review photos in batches and export approved images as private WebP or ZIP downloads.
 
 - [ ] Configure and test Google OAuth. Login UI checks live provider settings and supports an explicit opt-out.
 - [ ] Guest invitation/update email sending only after verified sender setup. Household email readiness, copyable personal links and individual prepared-email previews are available; previews do not send mail.
