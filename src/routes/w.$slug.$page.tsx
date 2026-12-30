@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 
+import { GuestPostForm } from "@/components/site/GuestPosts";
 import { GiftClaim } from "@/components/site/GiftClaim";
 import { RsvpForm } from "@/components/site/RsvpForm";
 import { usePublicSite } from "@/components/site/site-context";
@@ -38,5 +39,5 @@ function WeddingPage() {
     );
   }
   const rsvpProps = { slug, ...(t ? { token: t } : {}) };
-  return <SitePageView site={site} page={page} renderLink={renderLink} rsvp={page === "rsvp" ? <RsvpForm key={JSON.stringify([slug, t])} {...rsvpProps} /> : null} gift={(item) => <GiftClaim key={item.id} slug={slug} item={item} currency={site.registry.currency} />} />;
+  return <SitePageView site={site} page={page} renderLink={renderLink} rsvp={page === "rsvp" ? <RsvpForm key={JSON.stringify([slug, t])} {...rsvpProps} /> : null} gift={(item) => <GiftClaim key={item.id} slug={slug} item={item} currency={site.registry.currency} />} post={(kind) => <GuestPostForm key={kind} slug={slug} kind={kind} />} />;
 }

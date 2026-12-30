@@ -1,7 +1,7 @@
 // Shapes shared by the public wedding site, the editor preview and the server code that feeds them.
 import type { CoverLayout } from "./themes";
 
-export const PAGE_TYPES = ["home", "story", "schedule", "travel", "party", "photos", "faq", "rsvp", "registry"] as const;
+export const PAGE_TYPES = ["home", "story", "schedule", "travel", "party", "photos", "faq", "rsvp", "registry", "guestbook", "songs"] as const;
 export type PageType = (typeof PAGE_TYPES)[number];
 
 export function isPageType(value: string): value is PageType {
@@ -100,6 +100,16 @@ export interface RegistryEntry {
   raisedCents: number;
 }
 
+/** An approved guest contribution as other guests see it. */
+export interface GuestPost {
+  id: string;
+  name: string;
+  body: string;
+  artist: string;
+  photoUrl: string | null;
+  createdAt: string;
+}
+
 export interface SitePage {
   type: PageType;
   title: string;
@@ -123,6 +133,7 @@ export interface SiteData {
   pages: SitePage[];
   events: SiteEvent[];
   registry: { currency: string; items: RegistryEntry[] };
+  guestPosts: { notes: GuestPost[]; songs: GuestPost[]; photos: GuestPost[]; photosOpen: boolean };
 }
 
 export interface RsvpParty {

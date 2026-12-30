@@ -27,6 +27,7 @@ import { Route as AuthenticatedAdminTeamRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminWeddingsRouteImport } from './routes/_authenticated/admin.weddings'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardEventsRouteImport } from './routes/_authenticated/dashboard.events'
+import { Route as AuthenticatedDashboardGuestbookRouteImport } from './routes/_authenticated/dashboard.guestbook'
 import { Route as AuthenticatedDashboardGuestsRouteImport } from './routes/_authenticated/dashboard.guests'
 import { Route as AuthenticatedDashboardMessagesRouteImport } from './routes/_authenticated/dashboard.messages'
 import { Route as AuthenticatedDashboardPremiumRouteImport } from './routes/_authenticated/dashboard.premium'
@@ -134,6 +135,12 @@ const AuthenticatedDashboardEventsRoute =
     path: '/events',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardGuestbookRoute =
+  AuthenticatedDashboardGuestbookRouteImport.update({
+    id: '/guestbook',
+    path: '/guestbook',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardGuestsRoute =
   AuthenticatedDashboardGuestsRouteImport.update({
     id: '/guests',
@@ -220,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/dashboard/events': typeof AuthenticatedDashboardEventsRoute
+  '/dashboard/guestbook': typeof AuthenticatedDashboardGuestbookRoute
   '/dashboard/guests': typeof AuthenticatedDashboardGuestsRoute
   '/dashboard/messages': typeof AuthenticatedDashboardMessagesRoute
   '/dashboard/premium': typeof AuthenticatedDashboardPremiumRoute
@@ -248,6 +256,7 @@ export interface FileRoutesByTo {
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/dashboard/events': typeof AuthenticatedDashboardEventsRoute
+  '/dashboard/guestbook': typeof AuthenticatedDashboardGuestbookRoute
   '/dashboard/guests': typeof AuthenticatedDashboardGuestsRoute
   '/dashboard/messages': typeof AuthenticatedDashboardMessagesRoute
   '/dashboard/premium': typeof AuthenticatedDashboardPremiumRoute
@@ -281,6 +290,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/team': typeof AuthenticatedAdminTeamRoute
   '/_authenticated/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
   '/_authenticated/dashboard/events': typeof AuthenticatedDashboardEventsRoute
+  '/_authenticated/dashboard/guestbook': typeof AuthenticatedDashboardGuestbookRoute
   '/_authenticated/dashboard/guests': typeof AuthenticatedDashboardGuestsRoute
   '/_authenticated/dashboard/messages': typeof AuthenticatedDashboardMessagesRoute
   '/_authenticated/dashboard/premium': typeof AuthenticatedDashboardPremiumRoute
@@ -314,6 +324,7 @@ export interface FileRouteTypes {
     | '/admin/team'
     | '/admin/weddings'
     | '/dashboard/events'
+    | '/dashboard/guestbook'
     | '/dashboard/guests'
     | '/dashboard/messages'
     | '/dashboard/premium'
@@ -342,6 +353,7 @@ export interface FileRouteTypes {
     | '/admin/team'
     | '/admin/weddings'
     | '/dashboard/events'
+    | '/dashboard/guestbook'
     | '/dashboard/guests'
     | '/dashboard/messages'
     | '/dashboard/premium'
@@ -374,6 +386,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/team'
     | '/_authenticated/admin/weddings'
     | '/_authenticated/dashboard/events'
+    | '/_authenticated/dashboard/guestbook'
     | '/_authenticated/dashboard/guests'
     | '/_authenticated/dashboard/messages'
     | '/_authenticated/dashboard/premium'
@@ -530,6 +543,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardEventsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/guestbook': {
+      id: '/_authenticated/dashboard/guestbook'
+      path: '/guestbook'
+      fullPath: '/dashboard/guestbook'
+      preLoaderRoute: typeof AuthenticatedDashboardGuestbookRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/guests': {
       id: '/_authenticated/dashboard/guests'
       path: '/guests'
@@ -639,6 +659,7 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardEventsRoute: typeof AuthenticatedDashboardEventsRoute
+  AuthenticatedDashboardGuestbookRoute: typeof AuthenticatedDashboardGuestbookRoute
   AuthenticatedDashboardGuestsRoute: typeof AuthenticatedDashboardGuestsRoute
   AuthenticatedDashboardMessagesRoute: typeof AuthenticatedDashboardMessagesRoute
   AuthenticatedDashboardPremiumRoute: typeof AuthenticatedDashboardPremiumRoute
@@ -653,6 +674,7 @@ interface AuthenticatedDashboardRouteChildren {
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
     AuthenticatedDashboardEventsRoute: AuthenticatedDashboardEventsRoute,
+    AuthenticatedDashboardGuestbookRoute: AuthenticatedDashboardGuestbookRoute,
     AuthenticatedDashboardGuestsRoute: AuthenticatedDashboardGuestsRoute,
     AuthenticatedDashboardMessagesRoute: AuthenticatedDashboardMessagesRoute,
     AuthenticatedDashboardPremiumRoute: AuthenticatedDashboardPremiumRoute,

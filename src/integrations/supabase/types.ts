@@ -179,6 +179,51 @@ export type Database = {
           },
         ]
       }
+      guest_posts: {
+        Row: {
+          artist: string
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          photo_path: string | null
+          status: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist?: string
+          body?: string
+          created_at?: string
+          id?: string
+          kind: string
+          name: string
+          photo_path?: string | null
+          status?: string
+          wedding_id: string
+        }
+        Update: {
+          artist?: string
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          photo_path?: string | null
+          status?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_posts_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guests: {
         Row: {
           created_at: string
@@ -795,6 +840,8 @@ export type Database = {
           currency: string
           font_pair: string
           guest_password_hash: string | null
+          guest_photos_open: boolean
+          guest_posts_need_approval: boolean
           hero_image_url: string | null
           id: string
           location: string
@@ -815,6 +862,8 @@ export type Database = {
           currency?: string
           font_pair?: string
           guest_password_hash?: string | null
+          guest_photos_open?: boolean
+          guest_posts_need_approval?: boolean
           hero_image_url?: string | null
           id?: string
           location?: string
@@ -834,6 +883,8 @@ export type Database = {
           currency?: string
           font_pair?: string
           guest_password_hash?: string | null
+          guest_photos_open?: boolean
+          guest_posts_need_approval?: boolean
           hero_image_url?: string | null
           id?: string
           location?: string
@@ -854,6 +905,7 @@ export type Database = {
     }
     Functions: {
       accept_wedding_invite: { Args: { _token: string }; Returns: string }
+      add_guest_post: { Args: { post: Json; site: string }; Returns: string }
       admin_create_site: {
         Args: {
           first_partner: string

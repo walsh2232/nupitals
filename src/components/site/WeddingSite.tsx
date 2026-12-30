@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
 
 import defaultHeroAsset from "@/assets/hero-couple.asset.json";
+import { GuestbookList, GuestPhotoGrid, SongList, type GuestPostKind } from "@/components/site/GuestPosts";
 import { RegistryList } from "@/components/site/Registry";
 import { getTheme, themeStyle } from "@/lib/themes";
 import { validRegistry, formatEventTime, formatWeddingDate, type PageType, type RegistryEntry, type SiteData } from "@/lib/site-types";
@@ -127,7 +128,7 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="text-center text-w-muted">{children}</p>;
 }
 
-export function SitePageView({ site, page, renderLink, rsvp, gift }: { site: SiteData; page: PageType; renderLink: RenderLink; rsvp: ReactNode; gift?: (item: RegistryEntry) => ReactNode }) {
+export function SitePageView({ site, page, renderLink, rsvp, gift, post }: { site: SiteData; page: PageType; renderLink: RenderLink; rsvp: ReactNode; gift?: (item: RegistryEntry) => ReactNode; post?: (kind: GuestPostKind) => ReactNode }) {
   const current = site.pages.find((p) => p.type === page);
   if (!current) return <div className="px-6 py-24 text-center text-w-muted">This page isn't available.</div>;
   const c = current.content;
@@ -254,7 +255,7 @@ export function SitePageView({ site, page, renderLink, rsvp, gift }: { site: Sit
         <>
           <PageHeading title={current.title} />
           <div className="mx-auto max-w-5xl px-6">
-            {c.photos.length === 0 ? <Empty>Photos are coming soon.</Empty> : null}
+            {c.photos.length === 0 && site.guestPosts.photos.length === 0 && !site.guestPosts.photosOpen ? <Empty>Photos are coming soon.</Empty> : null}
             <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3">
               {c.photos.map((p, i) => (
                 <figure key={i}>
@@ -263,6 +264,42 @@ export function SitePageView({ site, page, renderLink, rsvp, gift }: { site: Sit
                 </figure>
               ))}
             </div>
+            {site.guestPosts.photosOpen || site.guestPosts.photos.length > 0 ? (
+              <section className="mt-14" aria-labelledby="guest-photos">
+                <h2 id="guest-photos" className="text-center font-w-display text-3xl">
+                  From our guests
+                </h2>
+                {site.guestPosts.photosOpen ? (
+                  <div className="mx-auto mt-6 max-w-xl">
+                    <p className="mb-4 text-center text-w-muted">Share your photos of the celebration with us.</p>
+                    {post?.("photo")}
+                  </div>
+                ) : null}
+                <div className="mt-8">
+                  <GuestPhotoGrid photos={site.guestPosts.photos} />
+                </div>
+              </section>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+
+      {page === "guestbook" ? (
+        <>
+          <PageHeading title={current.title} sub={c.intro} />
+          <div className="mx-auto max-w-2xl space-y-10 px-6">
+            {post?.("note")}
+            <GuestbookList notes={site.guestPosts.notes} />
+          </div>
+        </>
+      ) : null}
+
+      {page === "songs" ? (
+        <>
+          <PageHeading title={current.title} sub={c.intro} />
+          <div className="mx-auto max-w-2xl space-y-10 px-6">
+            {post?.("song")}
+            <SongList songs={site.guestPosts.songs} />
           </div>
         </>
       ) : null}

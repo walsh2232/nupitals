@@ -14,9 +14,10 @@ interface CardProps {
   heading: string;
   subject: string;
   body: string;
+  photoSharing?: boolean;
 }
 
-export function InvitationCard({ household, url, heading, subject, body }: CardProps) {
+export function InvitationCard({ household, url, heading, subject, body, photoSharing = false }: CardProps) {
   const wedding = useWedding();
   const [open, setOpen] = useState(false);
   async function share() {
@@ -32,9 +33,9 @@ export function InvitationCard({ household, url, heading, subject, body }: CardP
         <Button variant="outline" size="sm" aria-label={`QR card for ${household}`}><QrCode aria-hidden="true" />QR card</Button>
       </DialogTrigger>
       <DialogContent className="invitation-dialog max-h-[92dvh] overflow-y-auto">
-        <DialogTitle>Invitation for {household}</DialogTitle>
+        <DialogTitle>{photoSharing ? "Photo sharing" : "Invitation for " + household}</DialogTitle>
         <DialogDescription>
-          Only share this code with this household. Anyone with it can view and change their replies.
+          {photoSharing ? "Print this card for guests to scan at the reception." : "Only share this code with this household. Anyone with it can view and change their replies."}
           {!wedding.published && " Publish your site before sharing."}
           {wedding.privacy === "password" && " Share the site password separately."}
         </DialogDescription>
@@ -46,9 +47,9 @@ export function InvitationCard({ household, url, heading, subject, body }: CardP
             <p className="text-sm text-w-muted">{formatWeddingDate(wedding.wedding_date)}{wedding.location && " · " + wedding.location}</p>
             <p className="mt-6 font-w-display text-2xl">{household}</p>
             <p className="mx-auto mt-2 max-w-sm whitespace-pre-line text-sm">{body}</p>
-            <a href={url} target="_blank" rel="noreferrer" className="mt-5 inline-block" aria-label="Open personal RSVP">
+            <a href={url} target="_blank" rel="noreferrer" className="mt-5 inline-block" aria-label={photoSharing ? "Open shared gallery" : "Open personal RSVP"}>
               <QRCodeSVG value={url} size={144} marginSize={4} level="M" />
-              <span className="mt-1 block text-xs uppercase tracking-widest">Scan to RSVP</span>
+              <span className="mt-1 block text-xs uppercase tracking-widest">{photoSharing ? "Scan to share photos" : "Scan to RSVP"}</span>
             </a>
           </div>
         </article>

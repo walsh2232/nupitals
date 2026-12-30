@@ -82,6 +82,37 @@ export const undoGift = createServerFn({ method: "POST" })
     return cancelRegistryClaim(data.slug, data.token);
   });
 
+export const postToSite = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    z
+      .object({ slug, password, kind: z.enum(["note", "song"]), name: z.string().trim().min(1).max(120), body: z.string().trim().min(1).max(2000), artist: z.string().trim().max(200) })
+      .strict()
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    await checkGuestLimit(data.slug, "post");
+    if (data.password) await checkGuestLimit(data.slug, "password");
+    return addGuestPost(data);
+  });
+
+export const sharePhoto = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => {
+    if (!(input instanceof FormData)) throw new Error("Photo required");
+    const file = input.get("photo");
+    if (!(file instanceof File)) throw new Error("Photo required");
+    const pw = input.get("password");
+    return {
+      ...z.object({ slug, name: z.string().trim().min(1).max(120), caption: z.string().trim().max(300) }).parse({ slug: input.get("slug"), name: input.get("name"), caption: input.get("caption") ?? "" }),
+      ...(typeof pw === "string" && pw ? { password: password.parse(pw) } : {}),
+      file,
+    };
+  })
+  .handler(async ({ data }) => {
+    await checkGuestLimit(data.slug, "photo");
+    if (data.password) await checkGuestLimit(data.slug, "password");
+    return addGuestPhoto(data);
+  });
+
 /** Sets or clears the guest password. RLS limits the update to the couple's own wedding. */
 export const setGuestPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -26,6 +26,7 @@ const site: SiteData = {
   pages: PAGE_TYPES.map((type) => ({ type, title: type.toUpperCase(), content: parseContent({}) })),
   events: [],
   registry: { currency: "USD", items: [] },
+  guestPosts: { notes: [], songs: [], photos: [], photosOpen: false },
 };
 
 async function showWedding(path: string) {
@@ -68,7 +69,7 @@ describe("wedding navigation", () => {
     );
     const { rerender } = render(<SiteFrame site={site} current="travel" renderLink={renderLink}>Preview</SiteFrame>);
     const nav = within(screen.getByRole("navigation", { name: "Wedding site" }));
-    expect(nav.getAllByRole("listitem")).toHaveLength(9);
+    expect(nav.getAllByRole("listitem")).toHaveLength(PAGE_TYPES.length);
     expect(nav.getByRole("button", { name: "TRAVEL", current: "page" })).toBeVisible();
     rerender(<SiteFrame site={site} current="rsvp" renderLink={renderLink}>Preview</SiteFrame>);
     expect(nav.getAllByRole("button", { current: "page" })).toEqual([nav.getByRole("button", { name: "RSVP" })]);

@@ -89,6 +89,12 @@ export const registryQuery = (weddingId: string) =>
     },
   });
 
+export const guestPostsQuery = (weddingId: string) =>
+  queryOptions({
+    queryKey: ["guest-posts", weddingId],
+    queryFn: () => fetchAll<Tables<"guest_posts">>((a, b) => supabase.from("guest_posts").select("*").eq("wedding_id", weddingId).order("created_at", { ascending: false }).order("id").range(a, b)),
+  });
+
 export function guestFullName(g: { first_name: string; last_name: string; is_plus_one: boolean }): string {
   const name = `${g.first_name} ${g.last_name}`.trim();
   return name || (g.is_plus_one ? "Plus-one (name to come)" : "Unnamed guest");

@@ -89,3 +89,7 @@ The callback fix passed [CI](https://github.com/walsh2232/nupitals/actions/runs/
 ## Registry and gifts
 
 Migration 0014 adds `registry_items`, `gifts`, `weddings.currency` and a hidden Registry page per wedding. Couples manage gifts and funds under `/dashboard/registry`; guests claim through `claimGift`/`undoGift` in `src/lib/public-site.server.ts` (service role only, rate limited, site password enforced). Guests never receive giver names, and a fund's payment note is returned only after a contribution. Verified locally: unit and component tests, `scripts/tests/registry.sql` (RLS, cross-tenant denial, quantity limits, undo rules) and an SSR check of a seeded registry page against local Supabase. Pending: apply 0014 to production, signed-in browser acceptance on desktop and mobile. No payments are processed; funds point to the couple's own payment link.
+
+## Guest contributions
+
+Local migration 0015 adds guestbook notes, songs and photo moderation. Only approved posts on visible pages are sent to guests. Tested the three SQL suites against local Supabase, 128 Vitest tests, build, typecheck and public HTML for the seeded guest pages. Mobile and desktop browser acceptance and hosted deployment are pending.

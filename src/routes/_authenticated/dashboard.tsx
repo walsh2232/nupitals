@@ -39,6 +39,7 @@ const NAV = [
   { to: "/dashboard/rsvps", label: "RSVPs", exact: false },
   { to: "/dashboard/seating", label: "Seating", exact: false },
   { to: "/dashboard/registry", label: "Registry", exact: false },
+  { to: "/dashboard/guestbook", label: "Guest posts", exact: false },
   { to: "/dashboard/messages", label: "Invites", exact: false },
   { to: "/dashboard/settings", label: "Settings", exact: false },
 ] as const;

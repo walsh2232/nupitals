@@ -678,3 +678,35 @@ export function giftsCsv(
     ]),
   ]);
 }
+
+export interface GuestPostSummary {
+  pending: number;
+  notes: number;
+  songs: number;
+  photos: number;
+}
+
+/** Counts for the guest posts dashboard. Hidden posts are not counted as received content. */
+export function guestPostSummary(posts: { kind: string; status: string }[]): GuestPostSummary {
+  const shown = posts.filter((p) => p.status !== "hidden");
+  return {
+    pending: posts.filter((p) => p.status === "pending").length,
+    notes: shown.filter((p) => p.kind === "note").length,
+    songs: shown.filter((p) => p.kind === "song").length,
+    photos: shown.filter((p) => p.kind === "photo").length,
+  };
+}
+
+/** Song requests for a DJ or band: one row per distinct song, most requested first. Hidden requests are left out. */
+export function songsCsv(posts: { kind: string; status: string; body: string; artist: string; name: string }[]): string {
+  const songs = new Map<string, { title: string; artist: string; names: string[] }>();
+  for (const p of posts) {
+    if (p.kind !== "song" || p.status === "hidden") continue;
+    const key = `${p.body.trim().toLowerCase()}|${p.artist.trim().toLowerCase()}`;
+    const entry = songs.get(key) ?? { title: p.body.trim(), artist: p.artist.trim(), names: [] };
+    entry.names.push(p.name);
+    songs.set(key, entry);
+  }
+  const rows = [...songs.values()].sort((a, b) => b.names.length - a.names.length || a.title.localeCompare(b.title));
+  return toCsv([["Song", "Artist", "Requests", "Requested by"], ...rows.map((s) => [s.title, s.artist, s.names.length, s.names.join("; ")])]);
+}

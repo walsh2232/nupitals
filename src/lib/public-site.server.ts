@@ -89,6 +89,8 @@ export async function loadPublicSite(slug: string, password: string | undefined)
   const paths = parsed.flatMap((p) => p.content.photos.map((ph) => ph.path));
   const registry = parsed.some((p) => p.type === "registry") ? await loadRegistry(wedding.id) : { items: [], gifts: [] };
   for (const item of registry.items) if (item.photo_path) paths.push(item.photo_path);
+  const posts = await loadGuestPosts(wedding.id, parsed.map((p) => p.type));
+  for (const post of posts) if (post.photo_path) paths.push(post.photo_path);
   if (wedding.hero_image_url) paths.push(wedding.hero_image_url);
   const signed = await signPaths(wedding.id, paths);
   for (const p of parsed) {
@@ -113,6 +115,12 @@ export async function loadPublicSite(slug: string, password: string | undefined)
       rsvpDeadline: wedding.rsvp_deadline,
       pages: parsed,
       events: (events ?? []).map((e) => ({ id: e.id, name: e.name, startsAt: e.starts_at, venue: e.venue, address: e.address, description: e.description })),
+      guestPosts: {
+        notes: posts.filter((p) => p.kind === "note").map((p) => toGuestPost(p, signed)),
+        songs: posts.filter((p) => p.kind === "song").map((p) => toGuestPost(p, signed)),
+        photos: posts.filter((p) => p.kind === "photo").map((p) => toGuestPost(p, signed)).filter((p) => p.photoUrl),
+        photosOpen: wedding.guest_photos_open,
+      },
       registry: {
         currency: wedding.currency,
         items: registry.items.map((item) => {
@@ -133,6 +141,77 @@ export async function loadPublicSite(slug: string, password: string | undefined)
       },
     },
   };
+}
+
+type PostRow = { id: string; kind: string; name: string; body: string; artist: string; photo_path: string | null; created_at: string };
+
+function toGuestPost(p: PostRow, signed: Map<string, string>) {
+  return { id: p.id, name: p.name, body: p.body, artist: p.artist, photoUrl: p.photo_path ? (signed.get(p.photo_path) ?? null) : null, createdAt: p.created_at };
+}
+
+/** Approved contributions for the pages this site shows. Pending and hidden posts never leave the server. */
+async function loadGuestPosts(weddingId: string, pages: string[]): Promise<PostRow[]> {
+  const kinds = [...(pages.includes("guestbook") ? ["note"] : []), ...(pages.includes("songs") ? ["song"] : []), ...(pages.includes("photos") ? ["photo"] : [])];
+  if (kinds.length === 0) return [];
+  const { data } = await supabaseAdmin
+    .from("guest_posts")
+    .select("id,kind,name,body,artist,photo_path,created_at")
+    .eq("wedding_id", weddingId)
+    .eq("status", "approved")
+    .in("kind", kinds)
+    .order("created_at", { ascending: false })
+    .limit(600);
+  return data ?? [];
+}
+
+export interface GuestPostInput {
+  slug: string;
+  password?: string | undefined;
+  kind: "note" | "song";
+  name: string;
+  body: string;
+  artist: string;
+}
+
+export type GuestPostResult = { ok: true; status: "pending" | "approved" } | { ok: false; error: string };
+
+function postError(reason: string): GuestPostResult {
+  if (reason.includes("full")) return { ok: false, error: "This page has reached its limit. Thank you for wanting to add to it." };
+  if (reason.includes("closed")) return { ok: false, error: "The couple isn't accepting these at the moment." };
+  return { ok: false, error: "We couldn't save that. Please try again." };
+}
+
+export async function addGuestPost(input: GuestPostInput): Promise<GuestPostResult> {
+  const wedding = await getPublishedWedding(input.slug);
+  if (!wedding || !(await passwordOk(wedding, input.password))) return { ok: false, error: "This wedding site is not available." };
+  const { data, error } = await supabaseAdmin.rpc("add_guest_post", { site: wedding.id, post: { kind: input.kind, name: input.name, body: input.body, artist: input.artist } });
+  if (error || !data) return postError(error?.message ?? "");
+  return { ok: true, status: data === "approved" ? "approved" : "pending" };
+}
+
+/** Stores a guest's photo privately, then records it for the couple to review. */
+export async function addGuestPhoto(input: { slug: string; password?: string | undefined; name: string; caption: string; file: File }): Promise<GuestPostResult> {
+  const wedding = await getPublishedWedding(input.slug);
+  if (!wedding || !(await passwordOk(wedding, input.password))) return { ok: false, error: "This wedding site is not available." };
+  if (!wedding.guest_photos_open) return postError("closed");
+  const { data: page } = await supabaseAdmin.from("site_pages").select("id").eq("wedding_id", wedding.id).eq("type", "photos").eq("visible", true).maybeSingle();
+  if (!page) return postError("closed");
+  let bytes: Buffer;
+  try {
+    const { preparePhoto } = await import("./photo-content.server");
+    bytes = await preparePhoto(input.file);
+  } catch {
+    return { ok: false, error: "Use a JPG, PNG or WebP photo under 8 MB." };
+  }
+  const path = `${wedding.id}/${crypto.randomUUID()}.webp`;
+  const stored = await supabaseAdmin.storage.from("wedding-photos").upload(path, bytes, { contentType: "image/webp" });
+  if (stored.error) return { ok: false, error: "We couldn't save that photo. Please try again." };
+  const { data, error } = await supabaseAdmin.rpc("add_guest_post", { site: wedding.id, post: { kind: "photo", name: input.name, body: input.caption, photo_path: path } });
+  if (error || !data) {
+    await supabaseAdmin.storage.from("wedding-photos").remove([path]);
+    return postError(error?.message ?? "");
+  }
+  return { ok: true, status: data === "approved" ? "approved" : "pending" };
 }
 
 async function loadRegistry(weddingId: string) {
@@ -295,7 +374,7 @@ export async function submitRsvp(input: RsvpSubmission): Promise<SubmitResult> {
   return error ? { ok: false, error: "We couldn't save your reply. Reopen your invitation and try again." } : { ok: true };
 }
 
-export async function checkGuestLimit(site: string, action: "password" | "lookup" | "reply" | "gift") {
+export async function checkGuestLimit(site: string, action: "password" | "lookup" | "reply" | "gift" | "post" | "photo") {
   const { getRequestHeader, getRequestIP } = await import("@tanstack/react-start/server");
   const { createHmac } = await import("node:crypto");
   const address = getRequestHeader("x-forwarded-for")?.split(",").at(-1)?.trim() || getRequestIP() || "unknown";
