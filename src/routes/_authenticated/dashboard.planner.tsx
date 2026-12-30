@@ -160,7 +160,7 @@ function Planner() {
       amount(p.estimate_cents),
       amount(p.actual_cents),
       expense ? amount(paid(p)) : "",
-      expense ? amount(balance(p)) : "",
+      expense ? balance(p) / 100 : "",
     ]);
     downloadCsv(
       kind + ".csv",
