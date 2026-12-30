@@ -356,6 +356,9 @@ describe("registry and gifts", () => {
     expect(parseMoney("40")).toBe(4000);
     expect(parseMoney(" 1,250.5 ")).toBe(125050);
     expect(parseMoney("19.99")).toBe(1999);
+    expect(parseMoney("10,50")).toBe(1050);
+    expect(parseMoney("1,250")).toBe(125000);
+    expect(parseMoney("1 250,5")).toBe(125050);
     for (const bad of ["", "abc", "-5", "1.999", "1e3", "12345678", "1000000.01"]) expect(parseMoney(bad)).toBeNull();
   });
 

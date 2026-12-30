@@ -593,7 +593,9 @@ export const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "NZD", "CHF", "SEK
 
 /** Reads an amount typed by a person ("1,250.50", "40") into minor units, or null when it isn't a usable amount. */
 export function parseMoney(text: string): number | null {
-  const cleaned = text.trim().replace(/[\s,]/g, "");
+  const typed = text.trim().replace(/\s/g, "");
+  // "10,50" is a decimal comma; "1,250" and "1,250.50" use commas to group thousands.
+  const cleaned = /^\d+,\d{1,2}$/.test(typed) ? typed.replace(",", ".") : typed.replace(/,/g, "");
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(cleaned)) return null;
   const cents = Math.round(Number(cleaned) * 100);
   return cents > 100_000_000 ? null : cents;
