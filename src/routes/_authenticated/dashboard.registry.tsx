@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
+import { ThankYouDraft } from "@/components/ThankYouDraft";
 import { Stat } from "@/components/Stat";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -359,6 +360,7 @@ function RegistryPage() {
                     {g.source === "guest" ? " · marked by guest" : ""}
                   </p>
                   {g.giver_email ? <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{g.giver_email}</p> : null}
+                  <ThankYouDraft gift={g} onSave={refresh} />
                   {g.message ? <p className="mt-2 whitespace-pre-line text-sm">“{g.message}”</p> : null}
                   <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
                     <label className="flex items-center gap-2">

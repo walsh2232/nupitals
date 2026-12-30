@@ -101,3 +101,7 @@ Migration 0016 applied locally. The planner includes a wedding-date checklist, b
 ## Travel, story and guest contact details
 
 Migration 0017 applied locally. Contact collection uses a hidden-by-default direct link and separate private inbox, with an explicit household import and address export. Verified local SQL isolation and import, plus server-rendered sample travel, milestones, contact form and photo page, 130 tests, build and typecheck.
+
+## Guest site languages, activity and notes
+
+Applied 0018 and 0019 locally. Guests can switch to Spanish when enabled on Home. Couples provide page translations, with original text as fallback. Event and registry item descriptions, custom questions and some feedback messages retain the original language. The dashboard counts page views by day and page for a rolling 30 days. The registry saves editable thank-you drafts. Local checks passed for 131 tests, six SQL suites, build and typecheck.

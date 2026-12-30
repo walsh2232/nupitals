@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 
 import { CopyLinkButton } from "@/components/CopyLinkButton";
+import { SiteInsights } from "@/components/SiteInsights";
 import { Stat } from "@/components/Stat";
 import { useWedding } from "@/hooks/use-wedding";
 import { guestDataQuery } from "@/hooks/use-wedding-data";
@@ -73,6 +74,7 @@ function Overview() {
         </div>
       </section>
 
+      <SiteInsights />
       <section>
         <h2 className="text-3xl">Next steps</h2>
         <ul className="mt-4 divide-y rounded-lg border bg-card">

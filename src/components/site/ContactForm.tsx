@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { sendContact } from "@/lib/public-site.functions";
@@ -6,6 +7,7 @@ import { usePublicSite } from "./site-context";
 const style =
   "mt-1 w-full rounded-sm border border-w-border bg-w-bg px-3 py-2 text-w-fg focus-visible:outline-w-accent";
 export function ContactForm() {
+  const { t } = useLanguage();
   const { site, password } = usePublicSite();
   const send = useServerFn(sendContact);
   const [status, setStatus] = useState<"idle" | "saving" | "done" | "error">("idle");
@@ -34,17 +36,20 @@ export function ContactForm() {
   if (status === "done")
     return (
       <p role="status">
-        Thank you for sharing your details with {site.partnerOne} and {site.partnerTwo}.
+        {t("Thank you for sharing your details with", "Gracias por compartir tus datos con")}{" "}
+        {site.partnerOne} {t("and", "y")} {site.partnerTwo}.
       </p>
     );
   return (
     <form onSubmit={submit} className="grid gap-4">
       <p className="text-sm text-w-muted">
-        Only the couple and their wedding managers can see these details. Invitations and RSVPs are
-        handled separately.
+        {t(
+          "Only the couple and their wedding managers can see these details. Invitations and RSVPs are handled separately.",
+          "Solo la pareja y sus organizadores pueden ver tus datos. Las invitaciones y confirmaciones se gestionan por separado.",
+        )}
       </p>
       <label>
-        First name
+        {t("First name", "Nombre")}
         <input
           className={style}
           name="firstName"
@@ -54,11 +59,11 @@ export function ContactForm() {
         />
       </label>
       <label>
-        Last name
+        {t("Last name", "Apellido")}
         <input className={style} name="lastName" autoComplete="family-name" maxLength={100} />
       </label>
       <label>
-        Email
+        {t("Email", "Correo electrónico")}
         <input
           className={style}
           name="email"
@@ -69,11 +74,11 @@ export function ContactForm() {
         />
       </label>
       <label>
-        Phone (optional)
+        {t("Phone (optional)", "Teléfono (opcional)")}
         <input className={style} name="phone" type="tel" autoComplete="tel" maxLength={60} />
       </label>
       <label>
-        Mailing address (optional)
+        {t("Mailing address (optional)", "Dirección postal (opcional)")}
         <textarea
           className={style}
           name="address"
@@ -83,13 +88,20 @@ export function ContactForm() {
         />
       </label>
       {status === "error" && (
-        <p role="alert">Couldn’t save your details. Check the form or try again later.</p>
+        <p role="alert">
+          {t(
+            "Couldn’t save your details. Check the form or try again later.",
+            "No se pudieron guardar tus datos. Revisa el formulario o inténtalo más tarde.",
+          )}
+        </p>
       )}
       <button
         className="rounded-full bg-w-accent px-5 py-3 text-w-accent-fg"
         disabled={status === "saving"}
       >
-        {status === "saving" ? "Sharing…" : "Share my details"}
+        {status === "saving"
+          ? t("Sharing…", "Enviando…")
+          : t("Share my details", "Compartir mis datos")}
       </button>
     </form>
   );

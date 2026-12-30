@@ -1,4 +1,5 @@
 // Shapes shared by the public wedding site, the editor preview and the server code that feeds them.
+import { isSafeLink } from "./wedding-rules";
 import type { CoverLayout } from "./themes";
 
 export const PAGE_TYPES = ["home", "story", "schedule", "travel", "party", "photos", "faq", "rsvp", "registry", "guestbook", "songs", "contact"] as const;
@@ -35,6 +36,9 @@ export type FaqItem = {
 export type CoverLayoutChoice = CoverLayout | "theme";
 
 export interface PageContent {
+  spanish: boolean;
+  spanishTitle: string;
+  translations: {original:string;translation:string}[];
   welcome: string;
   body: string;
   note: string;
@@ -63,6 +67,9 @@ function list(value: unknown): Record<string, unknown>[] {
 export function parseContent(raw: unknown): PageContent {
   const c = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   return {
+    spanish: c["spanish"]===true,
+    spanishTitle: str(c["spanishTitle"]),
+    translations: list(c["translations"]).map(t=>({original:str(t["original"]),translation:str(t["translation"])})),
     welcome: str(c["welcome"]),
     body: str(c["body"]),
     note: str(c["note"]),
@@ -126,6 +133,7 @@ export interface SitePage {
 }
 
 export interface SiteData {
+  viewKey?: string;
   slug: string;
   partnerOne: string;
   partnerTwo: string;
@@ -158,18 +166,18 @@ export interface RsvpParty {
 }
 
 // Event times are wall-clock times at the venue, stored as if UTC and always shown in UTC.
-export function formatEventTime(iso: string | null): string {
-  if (!iso) return "Time to be announced";
+export function formatEventTime(iso: string | null, locale="en-US"): string {
+  if (!iso) return locale==="es"?"Hora por confirmar":"Time to be announced";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Time to be announced";
-  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(d);
+  if (Number.isNaN(d.getTime())) return locale==="es"?"Hora por confirmar":"Time to be announced";
+  return new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(d);
 }
 
-export function formatWeddingDate(date: string | null): string {
-  if (!date) return "Date to be announced";
+export function formatWeddingDate(date: string | null, locale="en-US"): string {
+  if (!date) return locale==="es"?"Fecha por confirmar":"Date to be announced";
   const d = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return "Date to be announced";
-  return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(d);
+  if (Number.isNaN(d.getTime())) return locale==="es"?"Fecha por confirmar":"Date to be announced";
+  return new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(d);
 }
 
 export function toLocalInput(iso: string | null): string {
@@ -180,10 +188,5 @@ export function fromLocalInput(value: string): string | null {
 }
 
 export function validRegistry(entry: PageContent["registries"][number]) {
-  try {
-    const url = new URL(entry.url);
-    return !!entry.name.trim() && url.protocol === "https:" && !url.username && !url.password;
-  } catch {
-    return false;
-  }
+  return !!entry.name.trim() && isSafeLink(entry.url);
 }

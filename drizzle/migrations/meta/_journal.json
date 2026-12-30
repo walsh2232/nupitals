@@ -127,6 +127,20 @@
       "when": 1798611600000,
       "tag": "0017_contact_collection",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798611700000,
+      "tag": "0018_site_views_and_thanks",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798611800000,
+      "tag": "0019_view_rate_limit",
+      "breakpoints": true
     }
   ]
 }

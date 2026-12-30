@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/session";
-import { collectContact, addGuestPhoto, addGuestPost, cancelRegistryClaim, checkGuestLimit, claimRegistryItem, findRegistryClaim, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
+import { PAGE_TYPES } from "./site-types";
+import { countView, collectContact, addGuestPhoto, addGuestPost, cancelRegistryClaim, checkGuestLimit, claimRegistryItem, findRegistryClaim, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
 
 const slug = z.string().min(1).max(60);
 const password = z.string().max(200).optional();
@@ -138,4 +139,11 @@ export const sendContact = createServerFn({ method: "POST" })
     if(data.password) await checkGuestLimit(data.slug,"password");
     const {slug, password, ...details}=data;
     return collectContact(slug,password,details);
+  });
+
+export const recordVisit = createServerFn({ method: "POST" })
+  .validator((input)=>z.object({slug,page:z.enum(PAGE_TYPES),viewKey:z.string().uuid()}).strict().parse(input))
+  .handler(async ({data})=>{
+    await checkGuestLimit(data.slug,"view");
+    await countView(data.slug,data.viewKey,data.page);
   });

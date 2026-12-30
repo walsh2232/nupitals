@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { ExternalLink, Gift } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -6,7 +7,8 @@ import { formatMoney } from "@/lib/wedding-rules";
 
 /** The registry as guests see it. `claim` supplies the give/contribute control for one entry. */
 export function RegistryList({ registry, claim }: { registry: SiteData["registry"]; claim: (item: RegistryEntry) => ReactNode }) {
-  if (registry.items.length === 0) return <p className="text-center text-w-muted">The registry is coming soon.</p>;
+  const { t }=useLanguage();
+  if (registry.items.length === 0) return <p className="text-center text-w-muted">{t("The registry is coming soon.","Pronto publicaremos la lista.")}</p>;
   return (
     <ul className="grid gap-5 @xl:grid-cols-2 @3xl:grid-cols-3">
       {registry.items.map((item) => {
@@ -23,14 +25,14 @@ export function RegistryList({ registry, claim }: { registry: SiteData["registry
               </div>
             )}
             <div className="flex flex-1 flex-col p-5">
-              <p className="text-xs tracking-[0.2em] uppercase text-w-muted">{item.kind === "fund" ? "Fund" : "Gift"}</p>
+              <p className="text-xs tracking-[0.2em] uppercase text-w-muted">{item.kind === "fund" ? t("Fund","Fondo") : t("Gift","Regalo")}</p>
               <h2 className="mt-1 font-w-display text-2xl [overflow-wrap:anywhere]">{item.title}</h2>
               {item.description ? <p className="mt-2 whitespace-pre-line text-sm text-w-muted">{item.description}</p> : null}
               {item.kind === "gift" ? (
                 <p className="mt-3 text-sm">
                   {item.priceCents !== null ? <span className="font-medium">{formatMoney(item.priceCents, registry.currency)}</span> : null}
                   {item.priceCents !== null ? " · " : ""}
-                  {left <= 0 ? "Already chosen" : item.quantity > 1 ? `${left} of ${item.quantity} still wanted` : "Still wanted"}
+                  {left <= 0 ? t("Already chosen","Ya elegido") : item.quantity > 1 ? `${left} of ${item.quantity} still wanted` : t("Still wanted","Disponible")}
                 </p>
               ) : (
                 <div className="mt-3 text-sm">
@@ -40,19 +42,19 @@ export function RegistryList({ registry, claim }: { registry: SiteData["registry
                         <div className="h-full bg-w-accent" style={{ width: `${percent ?? 0}%` }} />
                       </div>
                       <p className="mt-2">
-                        <span className="font-medium">{formatMoney(item.raisedCents, registry.currency)}</span> of {formatMoney(goal, registry.currency)}
+                        <span className="font-medium">{formatMoney(item.raisedCents, registry.currency)}</span> {t("of","de")} {formatMoney(goal, registry.currency)}
                       </p>
                     </>
                   ) : item.raisedCents > 0 ? (
                     <p>
-                      <span className="font-medium">{formatMoney(item.raisedCents, registry.currency)}</span> given so far
+                      <span className="font-medium">{formatMoney(item.raisedCents, registry.currency)}</span> {t("given so far","aportados")}
                     </p>
                   ) : null}
                 </div>
               )}
               {item.url && item.kind === "gift" ? (
                 <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm text-w-accent underline underline-offset-4">
-                  <ExternalLink aria-hidden="true" className="size-3.5" /> View at {new URL(item.url).hostname.replace(/^www\./, "")}
+                  <ExternalLink aria-hidden="true" className="size-3.5" /> {t("View at","Ver en")} {new URL(item.url).hostname.replace(/^www\./, "")}
                 </a>
               ) : null}
               <div className="mt-auto pt-5">{claim(item)}</div>

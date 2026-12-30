@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Monitor, Smartphone, Trash2, Upload } from "lucide-
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import {pagePhrases,spanishTitles} from "@/components/site/language";
 import { ListEditor } from "@/components/ListEditor";
 import { SiteFrame, SitePageView, type RenderLink } from "@/components/site/WeddingSite";
 import { Button } from "@/components/ui/button";
@@ -144,7 +145,7 @@ function WebsiteEditor() {
       const { error } = await supabase.rpc("save_site_design", {
         site: wedding.id,
         design: { theme, accent, font_pair: fontPair, hero_image_url: hero },
-        pages: pages.map((p, pos) => ({ id: p.id, title: p.title.trim() || p.type, visible: p.visible, pos, content: contentForSave(p.content) })),
+        pages: pages.map((p, pos) => ({ id: p.id, title: p.title.trim() || p.type, visible: p.visible, pos, content: contentForSave({...p.content,translations:p.content.translations.filter(t=>t.translation.trim() && pagePhrases(p.content).includes(t.original))}) })),
       });
       if (error) throw error;
       await Promise.all([queryClient.invalidateQueries({ queryKey: weddingQuery.queryKey }), queryClient.invalidateQueries({ queryKey: pagesQuery(wedding.id).queryKey })]);
@@ -349,6 +350,22 @@ function WebsiteEditor() {
           {page ? (
             <section className="space-y-4 rounded-lg border bg-card p-4">
               <h2 className="text-2xl">Edit: {page.title}</h2>
+              {page.type==="home" && <label className="flex items-center justify-between gap-3 text-sm">
+                Offer Spanish to guests
+                <Switch checked={page.content.spanish} onCheckedChange={spanish=>patchContent({spanish})}/>
+              </label>}
+              {pages.some(p=>p.type==="home" && p.content.spanish) && <details className="rounded-lg border p-3">
+                <summary className="cursor-pointer">Spanish translation</summary>
+                <p className="my-2 text-xs text-muted-foreground">Translate the text on this page. Guests see your original wording where a translation is blank.</p>
+                <label className="text-sm">Page title
+                  <Input value={page.content.spanishTitle} placeholder={spanishTitles[page.type]} onChange={e=>patchContent({spanishTitle:e.target.value})}/>
+                </label>
+                {pagePhrases(page.content).map(original=><label key={original} className="mt-3 block break-words text-sm">
+                  {original}
+                  <Textarea lang="es" value={page.content.translations.find(item=>item.original===original)?.translation??""}
+                    onChange={e=>patchContent({translations:[...page.content.translations.filter(item=>item.original!==original),{original,translation:e.target.value}]})}/>
+                </label>)}
+              </details>}
               {page.type !== "home" ? (
                 <div className="space-y-1">
                   <Label htmlFor="page-title">Page name</Label>

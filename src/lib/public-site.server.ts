@@ -101,6 +101,7 @@ export async function loadPublicSite(slug: string, password: string | undefined)
     hidden: wedding.privacy !== "public",
     site: {
       slug: wedding.slug,
+      viewKey: wedding.view_key,
       partnerOne: wedding.partner_one,
       partnerTwo: wedding.partner_two,
       weddingDate: wedding.wedding_date,
@@ -385,7 +386,7 @@ export async function submitRsvp(input: RsvpSubmission): Promise<SubmitResult> {
   return error ? { ok: false, error: "We couldn't save your reply. Reopen your invitation and try again." } : { ok: true };
 }
 
-export async function checkGuestLimit(site: string, action: "password" | "lookup" | "reply" | "gift" | "post" | "photo") {
+export async function checkGuestLimit(site: string, action: "password" | "lookup" | "reply" | "gift" | "post" | "photo" | "view") {
   const { getRequestHeader, getRequestIP } = await import("@tanstack/react-start/server");
   const { createHmac } = await import("node:crypto");
   const address = getRequestHeader("x-forwarded-for")?.split(",").at(-1)?.trim() || getRequestIP() || "unknown";
@@ -400,4 +401,9 @@ export async function collectContact(slug:string,password:string|undefined,detai
   if(!wedding || !(await passwordOk(wedding,password))) return false;
   const {error}=await supabaseAdmin.rpc("submit_contact",{site:wedding.id,details});
   return !error;
+}
+
+/** The write-only key is delivered after unlock. The database also checks publication and visibility. */
+export async function countView(slug:string, viewKey:string, page:string) {
+  await supabaseAdmin.rpc("count_site_view",{site_slug:slug,view_key_input:viewKey,page_type:page});
 }

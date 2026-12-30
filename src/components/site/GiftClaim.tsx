@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
@@ -33,6 +34,7 @@ function readMine(slug: string, itemId: string): Mine | null {
 
 /** Lets a guest say they are giving one registry entry, and undo it from the same browser. */
 export function GiftClaim({ slug, item, currency }: { slug: string; item: RegistryEntry; currency: string }) {
+  const { t }=useLanguage();
   const { password, refresh } = usePublicSite();
   const claim = useServerFn(claimGift);
   const undo = useServerFn(undoGift);
@@ -81,7 +83,7 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
     setError(null);
     const amountCents = fund ? parseMoney(amount) : null;
     if (fund && (!amountCents || amountCents < 1)) {
-      setError("Enter the amount you would like to give, for example 50.");
+      setError(t("Enter the amount you would like to give, for example 50.","Indica cuánto quieres aportar, por ejemplo 50."));
       return;
     }
     setBusy(true);
@@ -130,16 +132,16 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
   if (mine) {
     return (
       <div className="rounded-sm border border-w-border p-4 text-sm" role="status">
-        <p className="font-medium">{fund ? `Thank you for giving ${mine.amountCents ? formatMoney(mine.amountCents, currency) : ""}`.trim() : mine.quantity > 1 ? `Thank you. ${mine.quantity} are marked as yours to give.` : "Thank you. This gift is marked as yours to give."}</p>
+        <p className="font-medium">{fund ? `${t("Thank you for giving","Gracias por aportar")} ${mine.amountCents ? formatMoney(mine.amountCents, currency) : ""}`.trim() : mine.quantity > 1 ? `Thank you. ${mine.quantity} are marked as yours to give.` : t("Thank you. This gift is marked as yours to give.","Gracias. Has reservado este regalo.")}</p>
         {fund && mine.paymentNote ? <p className="mt-2 whitespace-pre-line text-w-muted">{mine.paymentNote}</p> : null}
         {item.url ? (
           <a href={item.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-w-accent underline underline-offset-4">
-            <ExternalLink aria-hidden="true" className="size-3.5" /> {fund ? "Send your gift" : "Buy this gift"}
+            <ExternalLink aria-hidden="true" className="size-3.5" /> {fund ? t("Send your gift","Enviar tu regalo") : t("Buy this gift","Comprar el regalo")}
           </a>
         ) : null}
         <div className="mt-3">
           <button type="button" className={quiet} disabled={busy} onClick={() => void onUndo()}>
-            {busy ? "Removing…" : "I changed my mind"}
+            {busy ? t("Removing…","Eliminando…") : t("I changed my mind","He cambiado de opinión")}
           </button>
         </div>
         {error ? <p className="mt-2 text-w-accent" role="alert">{error}</p> : null}
@@ -147,12 +149,12 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
     );
   }
 
-  if (!fund && left <= 0) return <p className="text-sm text-w-muted">Someone is already giving this.</p>;
+  if (!fund && left <= 0) return <p className="text-sm text-w-muted">{t("Someone is already giving this.","Alguien ya eligió este regalo.")}</p>;
 
   if (!open) {
     return (
       <button type="button" className={primary} onClick={() => setOpen(true)}>
-        {fund ? "Contribute" : "I'll give this"}
+        {fund ? t("Contribute","Contribuir") : t("I'll give this","Regalar")}
       </button>
     );
   }
@@ -160,21 +162,21 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <div>
-        <label htmlFor={`${id}-name`} className={label}>Your name</label>
+        <label htmlFor={`${id}-name`} className={label}>{t("Your name","Tu nombre")}</label>
         <input id={`${id}-name`} className={input} required maxLength={200} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
-        <label htmlFor={`${id}-email`} className={label}>Email (optional)</label>
+        <label htmlFor={`${id}-email`} className={label}>{t("Email (optional)","Correo electrónico (opcional)")}</label>
         <input id={`${id}-email`} className={input} type="email" maxLength={320} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       {fund ? (
         <div>
-          <label htmlFor={`${id}-amount`} className={label}>Amount ({currency})</label>
+          <label htmlFor={`${id}-amount`} className={label}>{t("Amount","Importe")} ({currency})</label>
           <input id={`${id}-amount`} className={input} required inputMode="decimal" placeholder="50" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
       ) : left > 1 ? (
         <div>
-          <label htmlFor={`${id}-qty`} className={label}>How many?</label>
+          <label htmlFor={`${id}-qty`} className={label}>{t("How many?","¿Cuántos?")}</label>
           <select id={`${id}-qty`} className={input} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
             {Array.from({ length: Math.min(left, 20) }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>{n}</option>
@@ -183,15 +185,15 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
         </div>
       ) : null}
       <div>
-        <label htmlFor={`${id}-message`} className={label}>Message for the couple (optional)</label>
+        <label htmlFor={`${id}-message`} className={label}>{t("Message for the couple (optional)","Mensaje para la pareja (opcional)")}</label>
         <textarea id={`${id}-message`} className={input} rows={2} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} />
       </div>
       {error ? <p className="text-sm text-w-accent" role="alert">{error}</p> : null}
       <button type="submit" className={primary} disabled={busy}>
-        {busy ? "Saving…" : fund ? "Confirm contribution" : "Confirm gift"}
+        {busy ? t("Saving…","Guardando…") : fund ? t("Confirm contribution","Confirmar aportación") : t("Confirm gift","Confirmar regalo")}
       </button>
       <button type="button" className={`${quiet} block w-full text-center`} onClick={() => { setOpen(false); setError(null); }}>
-        Cancel
+        {t("Cancel","Cancelar")}
       </button>
     </form>
   );

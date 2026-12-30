@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { useServerFn } from "@tanstack/react-start";
 import { Music } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
@@ -23,8 +24,13 @@ const day = (iso: string) =>
   });
 
 export function GuestbookList({ notes }: { notes: GuestPost[] }) {
+  const { t } = useLanguage();
   if (notes.length === 0)
-    return <p className="text-center text-w-muted">Be the first to leave a note.</p>;
+    return (
+      <p className="text-center text-w-muted">
+        {t("Be the first to leave a note.", "Sé la primera persona en dejar una nota.")}
+      </p>
+    );
   return (
     <ul className="space-y-4">
       {notes.map((n) => (
@@ -40,8 +46,13 @@ export function GuestbookList({ notes }: { notes: GuestPost[] }) {
 }
 
 export function SongList({ songs }: { songs: GuestPost[] }) {
+  const { t } = useLanguage();
   if (songs.length === 0)
-    return <p className="text-center text-w-muted">No requests yet. What gets you dancing?</p>;
+    return (
+      <p className="text-center text-w-muted">
+        {t("No requests yet. What gets you dancing?", "Aún no hay canciones. ¿Qué te hace bailar?")}
+      </p>
+    );
   return (
     <ul className="divide-y divide-w-border">
       {songs.map((s) => (
@@ -52,7 +63,9 @@ export function SongList({ songs }: { songs: GuestPost[] }) {
               <span className="font-medium">{s.body}</span>
               {s.artist ? <span className="text-w-muted"> · {s.artist}</span> : null}
             </p>
-            <p className="text-sm text-w-muted">Requested by {s.name}</p>
+            <p className="text-sm text-w-muted">
+              {t("Requested by", "Solicitada por")} {s.name}
+            </p>
           </div>
         </li>
       ))}
@@ -104,6 +117,7 @@ const copy = {
 
 /** The form guests use to add a guestbook note, a song request or a photo. */
 export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKind }) {
+  const { t } = useLanguage();
   const { password, refresh } = usePublicSite();
   const post = useServerFn(postToSite);
   const share = useServerFn(sharePhoto);
@@ -115,7 +129,19 @@ export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKin
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const text = copy[kind];
+  const labels = copy[kind];
+  const text = {
+    button: t(
+      labels.button,
+      { note: "Firmar el libro", song: "Pedir una canción", photo: "Compartir una foto" }[kind],
+    ),
+    body: t(
+      labels.body,
+      { note: "Tu mensaje", song: "Canción", photo: "Pie de foto (opcional)" }[kind],
+    ),
+    pending: t(labels.pending, "Gracias. La pareja revisará tu aportación."),
+    approved: t(labels.approved, "Gracias. Tu aportación ya está publicada."),
+  };
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -123,7 +149,7 @@ export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKin
     setDone(null);
     const photo = file.current?.files?.[0];
     if (kind === "photo" && !photo) {
-      setError("Choose a photo to share.");
+      setError(t("Choose a photo to share.", "Elige una foto para compartir."));
       return;
     }
     if (photo && photo.size > 8 * 1024 * 1024) {
@@ -177,7 +203,7 @@ export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKin
     >
       <div>
         <label htmlFor={`${id}-name`} className={label}>
-          Your name
+          {t("Your name", "Tu nombre")}
         </label>
         <input
           id={`${id}-name`}
@@ -192,7 +218,7 @@ export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKin
       {kind === "photo" ? (
         <div>
           <label htmlFor={`${id}-file`} className={label}>
-            Photo (JPG, PNG or WebP, up to 8 MB)
+            {t("Photo (JPG, PNG or WebP, up to 8 MB)", "Foto (JPG, PNG o WebP, hasta 8 MB)")}
           </label>
           <input
             id={`${id}-file`}
@@ -231,7 +257,7 @@ export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKin
       {kind === "song" ? (
         <div>
           <label htmlFor={`${id}-artist`} className={label}>
-            Artist (optional)
+            {t("Artist (optional)", "Artista (opcional)")}
           </label>
           <input
             id={`${id}-artist`}
@@ -253,7 +279,7 @@ export function GuestPostForm({ slug, kind }: { slug: string; kind: GuestPostKin
         </p>
       ) : null}
       <button type="submit" className={primary} disabled={busy}>
-        {busy ? "Sending…" : text.button}
+        {busy ? t("Sending…", "Enviando…") : text.button}
       </button>
     </form>
   );

@@ -168,6 +168,7 @@ export type Database = {
           quantity: number
           received_at: string | null
           source: string
+          thank_you_draft: string
           thanked_at: string | null
           title: string
           wedding_id: string
@@ -186,6 +187,7 @@ export type Database = {
           quantity?: number
           received_at?: string | null
           source?: string
+          thank_you_draft?: string
           thanked_at?: string | null
           title: string
           wedding_id: string
@@ -203,6 +205,7 @@ export type Database = {
           quantity?: number
           received_at?: string | null
           source?: string
+          thank_you_draft?: string
           thanked_at?: string | null
           title?: string
           wedding_id?: string
@@ -907,6 +910,36 @@ export type Database = {
           },
         ]
       }
+      site_views: {
+        Row: {
+          day: string
+          page: string
+          views: number
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day?: string
+          page: string
+          views?: number
+          wedding_id: string
+        }
+        Update: {
+          day?: string
+          page?: string
+          views?: number
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_views_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -1013,6 +1046,7 @@ export type Database = {
           rsvp_deadline: string | null
           slug: string
           theme: string
+          view_key: string
           wedding_date: string | null
         }
         ComputedFields: never
@@ -1036,6 +1070,7 @@ export type Database = {
           rsvp_deadline?: string | null
           slug: string
           theme?: string
+          view_key?: string
           wedding_date?: string | null
         }
         Update: {
@@ -1058,6 +1093,7 @@ export type Database = {
           rsvp_deadline?: string | null
           slug?: string
           theme?: string
+          view_key?: string
           wedding_date?: string | null
         }
         Relationships: []
@@ -1092,6 +1128,10 @@ export type Database = {
       claim_registry_item: {
         Args: { giver: Json; item: string; site: string }
         Returns: string
+      }
+      count_site_view: {
+        Args: { page_type: string; site_slug: string; view_key_input: string }
+        Returns: undefined
       }
       create_wedding: {
         Args: {

@@ -75,3 +75,24 @@ describe("wedding navigation", () => {
     expect(nav.getAllByRole("button", { current: "page" })).toEqual([nav.getByRole("button", { name: "RSVP" })]);
   });
 });
+
+import {fireEvent} from "@testing-library/react";
+import {SitePageView} from "@/components/site/WeddingSite";
+
+it("uses Spanish navigation and authored travel copy with original text fallback", () => {
+  const bilingual = {...site, pages:site.pages.map(p=>({...p,content:parseContent({
+    spanish:p.type==="home",body:"Ferry",translations:[{original:"Ferry",translation:"Transbordador"}],
+    hotels:[{name:"Bay Hotel",bookingCode:"SUMMER",rate:"$100"}],
+    activities:[{name:"Park",url:"https:/bad.example"}],
+  })}))};
+  const renderLink:RenderLink=(_,label)=><span>{label}</span>;
+  render(<SiteFrame current="travel" site={bilingual} renderLink={renderLink}>
+    <SitePageView site={bilingual} page="travel" renderLink={renderLink} rsvp={null}/>
+  </SiteFrame>);
+  expect(screen.getByText("Ferry")).toBeVisible();
+  fireEvent.change(screen.getByRole("combobox"),{target:{value:"es"}});
+  expect(screen.getByText("Transbordador")).toBeVisible();
+  expect(screen.getByText("Inicio")).toBeVisible();
+  expect(screen.getByText("SUMMER")).toBeVisible();
+  expect(screen.getByText("Park").closest("a")).toBeNull();
+});

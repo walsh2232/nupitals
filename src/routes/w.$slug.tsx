@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 import { SiteContext } from "@/components/site/site-context";
 import { SiteFrame, type RenderLink } from "@/components/site/WeddingSite";
-import { getPublicSite } from "@/lib/public-site.functions";
+import { getPublicSite, recordVisit } from "@/lib/public-site.functions";
 import { isPageType, type PageType, type SiteData } from "@/lib/site-types";
 import { themeStyle } from "@/lib/themes";
 
@@ -101,6 +101,12 @@ function WeddingLayout() {
 
   const currentUnlock = unlocked?.slug === slug ? unlocked : null;
   const site = initial.status === "ok" ? initial.site : currentUnlock?.site;
+
+  const viewKey = site?.viewKey;
+  useEffect(() => {
+    if (!viewKey || !current) return;
+    void recordVisit({data:{slug, page:current, viewKey}}).catch(()=>undefined);
+  }, [slug,current,viewKey]);
 
   if (!site) {
     if (initial.status !== "locked") return null;
