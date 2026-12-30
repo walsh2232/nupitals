@@ -37,7 +37,7 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 
 - [x] Built-in registry, gift reservations, funds, receipt tracking and editable thank-you drafts.
 - [x] Guestbook, song requests, private photo uploads, moderation, DJ export and guest QR cards.
-- [x] Date-based checklist, budget, payment history, vendors and day-of timeline.
+- [x] Date-based checklist, budget, payment history, vendors, deadline overview, day-of timeline and calendar exports.
 - [x] Hotel blocks, things to do, milestones, livestream and private contact collection with explicit guest import.
 - [x] Daily page views, optional English and Spanish guest pages, scheduled dashboard follow-ups and manual sharing status.
 

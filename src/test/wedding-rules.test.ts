@@ -409,7 +409,7 @@ describe("registry and gifts", () => {
   });
 });
 
-import { budgetSummary, starterTasks } from "@/lib/wedding-rules";
+import { budgetSummary, plannerCalendar, plannerDates, starterTasks } from "@/lib/wedding-rules";
 
 it("dates the starter checklist from the wedding day, including follow-ups", () => {
   const list = starterTasks("2028-03-01");
@@ -425,4 +425,47 @@ it("uses agreed costs over estimates and keeps credits separate from other bills
   ],[{expense_id:"a",amount_cents:100},{expense_id:"a",amount_cents:80},{expense_id:"b",amount_cents:30}]);
   expect(result).toMatchObject({projected:550,paid:210,outstanding:370});
   expect(result.paidByExpense.get("a")).toBe(180);
+});
+
+describe("planning deadlines and private calendar", () => {
+  const base = {
+    id: "one", kind: "task", title: "Order flowers", due_date: "2028-02-29",
+    done: false, vendor_status: "Booked", starts_at: null, location: "",
+    estimate_cents: null, actual_cents: null,
+  };
+
+  it("keeps dated open items, including partially paid bills and booked vendors", () => {
+    const rows = plannerDates([
+      base,
+      { ...base, id: "done", done: true },
+      { ...base, id: "missing", due_date: null },
+      { ...base, id: "vendor", kind: "vendor", due_date: "2028-01-11" },
+      { ...base, id: "closed", kind: "vendor", vendor_status: "Declined" },
+      { ...base, id: "paid", kind: "expense", actual_cents: 200 },
+      { ...base, id: "bill", kind: "expense", actual_cents: 300, estimate_cents: 800, due_date: "2028-03-01" },
+    ], new Map([["bill", 125], ["paid", 250]]), null);
+    expect(rows.map((r) => r.id)).toEqual(["vendor", "one", "bill"]);
+    expect(rows[2]?.balance).toBe(175);
+    const calendar = plannerCalendar(rows, new Date("2027-10-01T12:30:00Z"));
+    expect(calendar).toContain("DTSTART;VALUE=DATE:20280229\r\n");
+    expect(calendar.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+    expect(calendar).not.toContain("175");
+  });
+
+  it("keeps venue-local time, escapes location text and folds long Unicode lines", () => {
+    const activity = {
+      ...base, kind: "timeline", starts_at: "17:30:00", title: "Cérémonie ".repeat(15),
+      location: "Garden, terrace\nRoom; B",
+    };
+    expect(plannerDates([activity], new Map(), null)).toEqual([]);
+    const rows = plannerDates([activity], new Map(), "2028-03-01");
+    const calendar = plannerCalendar(rows, new Date("2027-10-01T12:30:00Z"));
+    expect(calendar).toContain("DTSTART:20280301T173000\r\n");
+    expect(calendar).toContain("DTSTAMP:20271001T123000Z");
+    expect(calendar).toContain("LOCATION:Garden\\, terrace\\nRoom\\; B");
+    expect(calendar).toContain("CLASS:PRIVATE");
+    for (const line of calendar.split("\r\n")) {
+      expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    }
+  });
 });

@@ -96,7 +96,7 @@ Local migration 0015 adds guestbook notes, songs and photo moderation. Only appr
 
 ## Planner
 
-Migration 0016 applied locally. The planner includes a wedding-date checklist, budget, payment ledger, vendors and venue-local timeline. Cross-wedding and anonymous access checks passed along with 130 tests, build and typecheck.
+Migration 0016 applied locally. The planner includes a wedding-date checklist, budget, payment ledger, vendors and venue-local timeline. The dashboard shows overdue and upcoming deadlines. Planner exports dated open records to private calendar files with venue-local times for the wedding-day schedule. Cross-wedding and anonymous access checks passed along with 130 tests, build and typecheck.
 
 ## Travel, story and guest contact details
 

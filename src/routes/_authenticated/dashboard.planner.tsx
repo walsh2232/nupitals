@@ -11,11 +11,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWedding, weddingQuery } from "@/hooks/use-wedding";
-import { downloadCsv, planningQuery } from "@/hooks/use-wedding-data";
+import { downloadCsv, downloadFile, planningQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import type { Tables } from "@/integrations/supabase/types";
 import {
   budgetSummary,
+  planBalance,
+  plannerCalendar,
+  plannerDates,
   formatMoney,
   parseMoney,
   starterTasks,
@@ -25,7 +28,11 @@ import {
 
 export const Route = createFileRoute("/_authenticated/dashboard/planner")({
   head: () => ({ meta: [{ title: "Planner — Nupitals" }] }),
-  component: Planner,
+  validateSearch: (search): { section?: string } => {
+    const section = sections.find((s) => s.kind === search["section"]);
+    return section ? { section: section.kind } : {};
+  },
+  component: PlannerPage,
 });
 
 const sections = [
@@ -45,14 +52,19 @@ function readMoney(value: string) {
     throw new Error("Enter an amount up to 1,000,000 with at most two decimal places.");
   return cents;
 }
-function Planner() {
+function PlannerPage() {
+  const { section = "task" } = Route.useSearch();
+  return <Planner key={section} kind={section} />;
+}
+
+function Planner({ kind }: { kind: string }) {
+  const navigate = Route.useNavigate();
   const wedding = useWedding();
   const weddingId = wedding.id;
   const client = useQueryClient();
   const {
     data: { plans, payments },
   } = useSuspenseQuery(planningQuery(weddingId));
-  const [kind, setKind] = useState("task");
   const [editor, setEditor] = useState<Editor | null>(null);
   const [busy, setBusy] = useState(false);
   const [openOnly, setOpenOnly] = useState(false);
@@ -72,7 +84,7 @@ function Planner() {
     payments,
   );
   const paid = (p: Plan) => totals.paidByExpense.get(p.id) ?? 0;
-  const balance = (p: Plan) => (p.actual_cents ?? p.estimate_cents ?? 0) - paid(p);
+  const balance = (p: Plan) => planBalance(p, totals.paidByExpense);
   const visible = group.filter((p) => {
     if (openOnly && (task ? p.done : expense ? balance(p) <= 0 : false)) return false;
     return [p.title, p.owner_name, p.category, p.location, p.notes, p.vendor_status]
@@ -81,6 +93,12 @@ function Planner() {
       .includes(search.toLowerCase().trim());
   });
   if (timeline) visible.sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""));
+  const calendarEntries = plannerDates(visible, totals.paidByExpense, wedding.wedding_date);
+  function exportCalendar() {
+    const calendar = plannerCalendar(calendarEntries);
+    downloadFile(kind + ".ics", new Blob([calendar], { type: "text/calendar;charset=utf-8" }));
+  }
+
   async function change(operation: () => PromiseLike<{ error: unknown }>) {
     if (busy) return;
     setBusy(true);
@@ -204,9 +222,7 @@ function Planner() {
       <Tabs
         value={kind}
         onValueChange={(value) => {
-          setSearch("");
-          setOpenOnly(false);
-          setKind(value);
+          void navigate({ search: { section: value }, replace: true, resetScroll: false });
         }}
       >
         <TabsList className="h-auto flex-wrap">
@@ -311,6 +327,15 @@ function Planner() {
           className="ml-auto"
           size="sm"
           variant="outline"
+          disabled={!calendarEntries.length}
+          onClick={exportCalendar}
+        >
+          <Download />
+          Calendar (.ics) · {calendarEntries.length}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
           disabled={!visible.length}
           onClick={exportRows}
         >
@@ -318,6 +343,15 @@ function Planner() {
           Export CSV
         </Button>
       </div>
+      {visible.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {timeline
+            ? wedding.wedding_date
+              ? "Calendar entries use your wedding date and venue times."
+              : "Set a wedding date in Settings to export the timeline to your calendar."
+            : "The calendar includes dated " + (task ? "open tasks." : expense ? "unpaid balances." : "follow-ups for vendors you haven’t declined.")}
+        </p>
+      )}
       {!visible.length && (
         <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
           {group.length

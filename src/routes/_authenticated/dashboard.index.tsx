@@ -1,3 +1,4 @@
+import { PlannerDeadlines } from "@/components/PlannerDeadlines";
 import { FollowUps } from "@/components/FollowUps";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -76,6 +77,7 @@ function Overview() {
       </section>
 
       <FollowUps />
+      <PlannerDeadlines />
       <SiteInsights />
       <section>
         <h2 className="text-3xl">Next steps</h2>

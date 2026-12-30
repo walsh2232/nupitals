@@ -771,3 +771,65 @@ export function budgetSummary(expenses: Expense[], payments: Payment[]) {
   }
   return { paidByExpense, projected, paid, outstanding };
 }
+
+type DatedPlan = Expense & {
+  kind: string;
+  title: string;
+  due_date: string | null;
+  done: boolean;
+  vendor_status: string;
+  starts_at: string | null;
+  location: string;
+};
+
+export function planBalance(plan: Expense, paid: Map<string, number>) {
+  return (plan.actual_cents ?? plan.estimate_cents ?? 0) - (paid.get(plan.id) ?? 0);
+}
+
+/** Calendar and dashboard use the same open items. Times float in the venue's local day. */
+export function plannerDates(plans: DatedPlan[], paid: Map<string, number>, weddingDate: string | null) {
+  return plans.flatMap((plan) => {
+    const timeline = plan.kind === "timeline";
+    const date = timeline ? weddingDate : plan.due_date;
+    if (!date || (timeline && !plan.starts_at)) return [];
+    if (plan.kind === "task" && plan.done) return [];
+    if (plan.kind === "vendor" && plan.vendor_status === "Declined") return [];
+    const balance = plan.kind === "expense" ? planBalance(plan, paid) : null;
+    if (balance !== null && balance <= 0) return [];
+    const label = plan.kind === "vendor" ? "Follow up" : plan.kind === "expense" ? "Payment due" : "Task";
+    return [{
+      id: plan.id,
+      kind: plan.kind,
+      date,
+      time: timeline ? plan.starts_at : null,
+      title: timeline ? plan.title : label + " — " + plan.title,
+      location: timeline ? plan.location : "",
+      balance,
+    }];
+  }).sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title));
+}
+
+/** Export only titles, dates and venues. Billing details and internal notes stay in Planner. */
+export function plannerCalendar(entries: ReturnType<typeof plannerDates>, now = new Date()) {
+  const stamp = calendarStamp(now.toISOString()) + "Z";
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nupitals//Planner//EN"];
+  for (const entry of entries) {
+    const date = entry.date.replaceAll("-", "");
+    const start = entry.time
+      ? "DTSTART:" + date + "T" + entry.time.slice(0, 8).replaceAll(":", "").padEnd(6, "0")
+      : "DTSTART;VALUE=DATE:" + date;
+    lines.push(
+      "BEGIN:VEVENT",
+      "UID:" + entry.id + "@planner.nupitals.com",
+      "DTSTAMP:" + stamp,
+      start,
+      "SUMMARY:" + icsText(entry.title),
+      ...(entry.location ? ["LOCATION:" + icsText(entry.location)] : []),
+      "CLASS:PRIVATE",
+      "END:VEVENT",
+    );
+  }
+  lines.push("END:VCALENDAR");
+  const encoder = new TextEncoder();
+  return lines.map((line) => foldCalendarLine(line, encoder)).join("\r\n") + "\r\n";
+}
