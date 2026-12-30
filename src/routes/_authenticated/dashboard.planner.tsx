@@ -54,11 +54,30 @@ function readMoney(value: string) {
 }
 function PlannerPage() {
   const { section = "task" } = Route.useSearch();
-  return <Planner key={section} kind={section} />;
+  const navigate = Route.useNavigate();
+  return (
+    <div className="space-y-6">
+      <h1 className="font-display text-4xl">Wedding planner</h1>
+      <Tabs
+        value={section}
+        onValueChange={(value) => {
+          void navigate({ search: { section: value }, replace: true, resetScroll: false });
+        }}
+      >
+        <TabsList aria-label="Planner sections" className="h-auto flex-wrap">
+          {sections.map((s) => (
+            <TabsTrigger key={s.kind} value={s.kind}>
+              {s.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      <Planner key={section} kind={section} />
+    </div>
+  );
 }
 
 function Planner({ kind }: { kind: string }) {
-  const navigate = Route.useNavigate();
   const wedding = useWedding();
   const weddingId = wedding.id;
   const client = useQueryClient();
@@ -212,27 +231,6 @@ function Planner({ kind }: { kind: string }) {
   ];
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-4xl">Wedding planner</h1>
-        <Button onClick={() => setEditor({ mode: "plan" })}>
-          <Plus />
-          Add {noun}
-        </Button>
-      </header>
-      <Tabs
-        value={kind}
-        onValueChange={(value) => {
-          void navigate({ search: { section: value }, replace: true, resetScroll: false });
-        }}
-      >
-        <TabsList className="h-auto flex-wrap">
-          {sections.map((s) => (
-            <TabsTrigger key={s.kind} value={s.kind}>
-              {s.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
       {expense && (
         <section className="space-y-4 rounded-xl border bg-card p-5">
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -309,6 +307,10 @@ function Planner({ kind }: { kind: string }) {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-4">
+        <Button onClick={() => setEditor({ mode: "plan" })}>
+          <Plus />
+          Add {noun}
+        </Button>
         <Input
           className="max-w-xs"
           type="search"
