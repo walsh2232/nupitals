@@ -61,7 +61,17 @@ export const claimGift = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     await checkGuestLimit(data.slug, "gift");
+    // A claim also tests the site password, so it draws on the same allowance as unlocking.
+    if (data.password) await checkGuestLimit(data.slug, "password");
     return claimRegistryItem(data);
+  });
+
+/** Tells a guest's browser whether its saved claim still exists, with the fund's current payment note. */
+export const checkGift = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ slug, token: z.string().uuid() }).strict().parse(d))
+  .handler(async ({ data }) => {
+    await checkGuestLimit(data.slug, "lookup");
+    return findRegistryClaim(data.slug, data.token);
   });
 
 export const undoGift = createServerFn({ method: "POST" })
