@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Check, Download, EyeOff, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { InvitationCard } from "@/components/InvitationCard";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
+import { GuestPhotoQueue } from "@/components/GuestPhotoQueue";
 import { Stat } from "@/components/Stat";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,6 @@ import { useWedding, weddingQuery } from "@/hooks/use-wedding";
 import { downloadCsv, guestPostsQuery, pagesQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
 import type { Tables } from "@/integrations/supabase/types";
-import { signPhotoPaths } from "@/lib/photos";
 import { guestPostSummary, songsCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/guestbook")({
@@ -55,24 +54,9 @@ function GuestPostsPage() {
   const queryClient = useQueryClient();
   const { data: posts } = useSuspenseQuery(guestPostsQuery(wedding.id));
   const { data: pages } = useSuspenseQuery(pagesQuery(wedding.id));
-  const [urls, setUrls] = useState<Record<string, string>>({});
   const summary = guestPostSummary(posts);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: guestPostsQuery(wedding.id).queryKey });
-
-  const photoKey = posts
-    .map((p) => p.photo_path ?? "")
-    .filter(Boolean)
-    .join("|");
-  useEffect(() => {
-    let live = true;
-    signPhotoPaths(photoKey ? photoKey.split("|") : [])
-      .then((signed) => live && setUrls(signed))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [photoKey]);
 
   async function setPageVisible(type: string, visible: boolean) {
     const page = pages.find((p) => p.type === type);
@@ -115,7 +99,6 @@ function GuestPostsPage() {
       toast.error("We couldn't delete that. Please try again.");
       return;
     }
-    if (post.photo_path) await supabase.storage.from("wedding-photos").remove([post.photo_path]);
     await refresh();
   }
 
@@ -237,6 +220,19 @@ function GuestPostsPage() {
         </TabsList>
         {KINDS.map((k) => {
           const list = posts.filter((p) => p.kind === k.kind);
+          if (k.kind === "photo") {
+            return (
+              <TabsContent key={k.kind} value={k.kind} className="mt-4">
+                <GuestPhotoQueue
+                  key={wedding.id}
+                  weddingId={wedding.id}
+                  photos={list}
+                  published={wedding.published && visible("photos")}
+                  refresh={refresh}
+                />
+              </TabsContent>
+            );
+          }
           const waiting = list.filter((p) => p.status === "pending").length;
           return (
             <TabsContent key={k.kind} value={k.kind} className="mt-4">
@@ -261,25 +257,9 @@ function GuestPostsPage() {
                   {k.empty}
                 </p>
               ) : null}
-              <ul
-                className={
-                  k.kind === "photo" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "space-y-3"
-                }
-              >
+              <ul className="space-y-3">
                 {list.map((p) => (
                   <li key={p.id} className="rounded-lg border bg-card p-4">
-                    {p.photo_path ? (
-                      urls[p.photo_path] ? (
-                        <img
-                          src={urls[p.photo_path]}
-                          alt={p.body || `Photo from ${p.name}`}
-                          loading="lazy"
-                          className="mb-3 aspect-square w-full rounded-md object-cover"
-                        />
-                      ) : (
-                        <div className="mb-3 aspect-square w-full rounded-md bg-muted" />
-                      )
-                    ) : null}
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="whitespace-pre-line break-words">
