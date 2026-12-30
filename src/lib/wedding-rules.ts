@@ -650,13 +650,14 @@ export const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "NZD", "CHF", "SEK
 
 /** Reads an amount typed by a person ("1,250.50", "40") into minor units, or null when it isn't a usable amount. */
 export function parseMoney(text: string, locale: "en" | "es" = "en"): number | null {
-  const typed = text.trim().replace(/\s/g, "");
+  const typed = text.trim().replace(/\s/g, "").replace(/^[.,](?=\d)/, "0$&");
   const spanishGrouping = locale === "es" && /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(typed);
   // Accept Spanish grouping and keep decimal-comma and decimal-point inputs usable.
   const normalized = spanishGrouping ? typed.replaceAll(".", "") : typed;
-  const cleaned = /^\d+,\d{1,2}$/.test(normalized)
-    ? normalized.replace(",", ".")
-    : normalized.replaceAll(",", "");
+  const decimal = normalized.replace(/^(\d+),(\d{1,2})$/, "$1.$2");
+  const cleaned = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(decimal)
+    ? decimal.replaceAll(",", "")
+    : decimal;
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(cleaned)) return null;
   const cents = Math.round(Number(cleaned) * 100);
   return cents > 100_000_000 ? null : cents;
