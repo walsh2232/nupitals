@@ -93,3 +93,7 @@ Migration 0014 adds `registry_items`, `gifts`, `weddings.currency` and a hidden 
 ## Guest contributions
 
 Local migration 0015 adds guestbook notes, songs and photo moderation. Only approved posts on visible pages are sent to guests. Tested the three SQL suites against local Supabase, 128 Vitest tests, build, typecheck and public HTML for the seeded guest pages. Mobile and desktop browser acceptance and hosted deployment are pending.
+
+## Planner
+
+Migration 0016 applied locally. The planner includes a wedding-date checklist, budget, payment ledger, vendors and venue-local timeline. Cross-wedding and anonymous access checks passed along with 130 tests, build and typecheck.

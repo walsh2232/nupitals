@@ -710,3 +710,58 @@ export function songsCsv(posts: { kind: string; status: string; body: string; ar
   const rows = [...songs.values()].sort((a, b) => b.names.length - a.names.length || a.title.localeCompare(b.title));
   return toCsv([["Song", "Artist", "Requests", "Requested by"], ...rows.map((s) => [s.title, s.artist, s.names.length, s.names.join("; ")])]);
 }
+
+const checklist: [string, string, number][] = [
+  ["Set a budget together", "Budget", 365],
+  ["Draft the guest list", "Guests", 350],
+  ["Choose the ceremony and reception venues", "Venue", 330],
+  ["Book the officiant and check legal requirements", "Ceremony", 300],
+  ["Book photography and video", "Vendors", 270],
+  ["Arrange accommodation blocks", "Travel", 260],
+  ["Send save-the-dates", "Guests", 240],
+  ["Choose wedding outfits", "Attire", 210],
+  ["Book caterer and music", "Vendors", 180],
+  ["Choose flowers and decor", "Vendors", 150],
+  ["Arrange guest transport", "Travel", 120],
+  ["Finalise menu and dietary options", "Reception", 100],
+  ["Publish website and send invitations", "Guests", 90],
+  ["Order rings", "Ceremony", 75],
+  ["Schedule final fittings", "Attire", 45],
+  ["Follow up outstanding RSVPs", "Guests", 30],
+  ["Confirm numbers and seating", "Reception", 21],
+  ["Write vows and speeches", "Ceremony", 14],
+  ["Share the run sheet with vendors", "Vendors", 10],
+  ["Check balances and prepare tips", "Budget", 7],
+  ["Pack rings and documents", "Ceremony", 1],
+  ["Send thank-you notes", "Guests", -21],
+];
+
+export function starterTasks(date: string | null) {
+  return checklist.map(([title, category, days]) => ({
+    title, category, starter_key: title, kind: "task",
+    due_date: date ? todayIso(new Date(Date.parse(date) - days * 86400000)) : null,
+  }));
+}
+
+type Expense = { id: string; estimate_cents: number | null; actual_cents: number | null };
+type Payment = { expense_id: string; amount_cents: number };
+
+export function budgetSummary(expenses: Expense[], payments: Payment[]) {
+  const paidByExpense = new Map<string, number>();
+  for (const payment of payments) {
+    const previous = paidByExpense.get(payment.expense_id) ?? 0;
+    paidByExpense.set(payment.expense_id, previous + payment.amount_cents);
+  }
+  let projected = 0;
+  let paid = 0;
+  let outstanding = 0;
+  for (const expense of expenses) {
+    const cost = expense.actual_cents ?? expense.estimate_cents ?? 0;
+    const received = paidByExpense.get(expense.id) ?? 0;
+    projected += cost;
+    paid += received;
+    // A credit with one supplier cannot settle another supplier's outstanding balance.
+    outstanding += Math.max(0, cost - received);
+  }
+  return { paidByExpense, projected, paid, outstanding };
+}

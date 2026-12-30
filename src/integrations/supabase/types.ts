@@ -419,6 +419,121 @@ export type Database = {
           },
         ]
       }
+      plan_payments: {
+        Row: {
+          amount_cents: number
+          expense_id: string
+          expense_kind: string | null
+          id: string
+          note: string
+          paid_on: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          expense_id: string
+          expense_kind?: never
+          id?: string
+          note?: string
+          paid_on: string
+          wedding_id: string
+        }
+        Update: {
+          amount_cents?: number
+          expense_id?: string
+          expense_kind?: never
+          id?: string
+          note?: string
+          paid_on?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_payments_wedding_id_expense_id_expense_kind_fkey"
+            columns: ["wedding_id", "expense_id", "expense_kind"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["wedding_id", "id", "kind"]
+          },
+          {
+            foreignKeyName: "plan_payments_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          actual_cents: number | null
+          category: string
+          done: boolean
+          due_date: string | null
+          email: string
+          estimate_cents: number | null
+          id: string
+          kind: string
+          location: string
+          notes: string
+          owner_name: string
+          phone: string
+          starter_key: string | null
+          starts_at: string | null
+          title: string
+          vendor_status: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_cents?: number | null
+          category?: string
+          done?: boolean
+          due_date?: string | null
+          email?: string
+          estimate_cents?: number | null
+          id?: string
+          kind: string
+          location?: string
+          notes?: string
+          owner_name?: string
+          phone?: string
+          starter_key?: string | null
+          starts_at?: string | null
+          title: string
+          vendor_status?: string
+          wedding_id: string
+        }
+        Update: {
+          actual_cents?: number | null
+          category?: string
+          done?: boolean
+          due_date?: string | null
+          email?: string
+          estimate_cents?: number | null
+          id?: string
+          kind?: string
+          location?: string
+          notes?: string
+          owner_name?: string
+          phone?: string
+          starter_key?: string | null
+          starts_at?: string | null
+          title?: string
+          vendor_status?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plans_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -835,6 +950,7 @@ export type Database = {
       weddings: {
         Row: {
           accent: string
+          budget_cents: number | null
           created_at: string
           created_by: string
           currency: string
@@ -857,6 +973,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accent?: string
+          budget_cents?: number | null
           created_at?: string
           created_by: string
           currency?: string
@@ -878,6 +995,7 @@ export type Database = {
         }
         Update: {
           accent?: string
+          budget_cents?: number | null
           created_at?: string
           created_by?: string
           currency?: string

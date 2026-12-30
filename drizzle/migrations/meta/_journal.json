@@ -113,6 +113,13 @@
       "when": 1798611400000,
       "tag": "0015_guest_contributions",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798611500000,
+      "tag": "0016_planner",
+      "breakpoints": true
     }
   ]
 }

@@ -408,3 +408,21 @@ describe("registry and gifts", () => {
     expect(lines[2]).toBe("'=cmd(),,Vase,Other gift,1,,,2026-05-01,No,No");
   });
 });
+
+import { budgetSummary, starterTasks } from "@/lib/wedding-rules";
+
+it("dates the starter checklist from the wedding day, including follow-ups", () => {
+  const list = starterTasks("2028-03-01");
+  expect(list.at(-2)?.due_date).toBe("2028-02-29");
+  expect(list.at(-1)?.due_date).toBe("2028-03-22");
+  expect(new Set(list.map(t=>t.starter_key)).size).toBe(list.length);
+  expect(starterTasks(null).every(t=>t.due_date===null)).toBe(true);
+});
+
+it("uses agreed costs over estimates and keeps credits separate from other bills", () => {
+  const result = budgetSummary([
+    {id:"a",estimate_cents:200,actual_cents:150}, {id:"b",estimate_cents:400,actual_cents:null}, {id:"c",estimate_cents:900,actual_cents:0},
+  ],[{expense_id:"a",amount_cents:100},{expense_id:"a",amount_cents:80},{expense_id:"b",amount_cents:30}]);
+  expect(result).toMatchObject({projected:550,paid:210,outstanding:370});
+  expect(result.paidByExpense.get("a")).toBe(180);
+});

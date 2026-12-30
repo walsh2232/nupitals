@@ -91,11 +91,11 @@ function RegistryPage() {
     };
   }, [photoKey]);
 
-  const hasAmounts = data.gifts.some((g) => g.amount_cents !== null);
+  const hasAmounts = wedding.budget_cents !== null || data.items.some(i => i.price_cents !== null) || data.gifts.some((g) => g.amount_cents !== null);
 
   async function setCurrency(value: string) {
     const { error } = await supabase.from("weddings").update({ currency: value }).eq("id", wedding.id);
-    if (error) toast.error("We couldn't change the currency. Please try again.");
+    if (error) toast.error(error.message.includes("currency_locked") ? "Clear budget amounts and expenses before changing currency." : "We couldn’t change currency.");
     await queryClient.invalidateQueries({ queryKey: weddingQuery.queryKey });
   }
 
@@ -276,7 +276,7 @@ function RegistryPage() {
           </Select>
           {hasAmounts ? (
             <p id="registry-currency-note" className="max-w-48 text-xs text-muted-foreground">
-              Fixed once a gift has an amount, so recorded amounts keep their meaning.
+              Currency is fixed while you have prices, gifts with amounts or a budget.
             </p>
           ) : null}
         </div>

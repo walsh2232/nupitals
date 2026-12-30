@@ -33,6 +33,7 @@ function DashboardError({ reset }: ErrorComponentProps) {
 
 const NAV = [
   { to: "/dashboard", label: "Overview", exact: true },
+  { to: "/dashboard/planner", label: "Planner", exact: false },
   { to: "/dashboard/website", label: "Website", exact: false },
   { to: "/dashboard/guests", label: "Guests", exact: false },
   { to: "/dashboard/events", label: "Events", exact: false },
@@ -81,7 +82,7 @@ function DashboardLayout() {
             </Button>
           </div>
         </div>
-        <nav aria-label="Wedding planning" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 pb-2">
+        <nav aria-label="Wedding planning" className="mx-auto flex max-w-6xl flex-wrap gap-1 px-3 pb-2">
           {NAV.map((item) => (
             <Link
               key={item.to}

@@ -89,6 +89,18 @@ export const registryQuery = (weddingId: string) =>
     },
   });
 
+export const planningQuery = (weddingId: string) =>
+  queryOptions({
+    queryKey: ["planning", weddingId],
+    queryFn: async () => {
+      const [plans, payments] = await Promise.all([
+        fetchAll<Tables<"plans">>((a,b) => supabase.from("plans").select("*").eq("wedding_id",weddingId).order("due_date").order("starts_at").order("title").order("id").range(a,b)),
+        fetchAll<Tables<"plan_payments">>((a,b) => supabase.from("plan_payments").select("*").eq("wedding_id",weddingId).order("paid_on").order("id").range(a,b)),
+      ]);
+      return {plans,payments};
+    },
+  });
+
 export const guestPostsQuery = (weddingId: string) =>
   queryOptions({
     queryKey: ["guest-posts", weddingId],
