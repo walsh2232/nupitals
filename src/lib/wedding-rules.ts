@@ -597,10 +597,14 @@ export function showRsvpQuestion(audience: string, replies: { response: string |
 export const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "NZD", "CHF", "SEK", "NOK", "DKK", "SGD", "ZAR"] as const;
 
 /** Reads an amount typed by a person ("1,250.50", "40") into minor units, or null when it isn't a usable amount. */
-export function parseMoney(text: string): number | null {
+export function parseMoney(text: string, locale: "en" | "es" = "en"): number | null {
   const typed = text.trim().replace(/\s/g, "");
-  // "10,50" is a decimal comma; "1,250" and "1,250.50" use commas to group thousands.
-  const cleaned = /^\d+,\d{1,2}$/.test(typed) ? typed.replace(",", ".") : typed.replace(/,/g, "");
+  const spanishGrouping = locale === "es" && /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(typed);
+  // Accept Spanish grouping and keep decimal-comma and decimal-point inputs usable.
+  const normalized = spanishGrouping ? typed.replaceAll(".", "") : typed;
+  const cleaned = /^\d+,\d{1,2}$/.test(normalized)
+    ? normalized.replace(",", ".")
+    : normalized.replaceAll(",", "");
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(cleaned)) return null;
   const cents = Math.round(Number(cleaned) * 100);
   return cents > 100_000_000 ? null : cents;

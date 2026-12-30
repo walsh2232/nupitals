@@ -34,7 +34,7 @@ function readMine(slug: string, itemId: string): Mine | null {
 
 /** Lets a guest say they are giving one registry entry, and undo it from the same browser. */
 export function GiftClaim({ slug, item, currency }: { slug: string; item: RegistryEntry; currency: string }) {
-  const { t, feedback } = useLanguage();
+  const { locale, t, feedback } = useLanguage();
   const { password, refresh } = usePublicSite();
   const claim = useServerFn(claimGift);
   const undo = useServerFn(undoGift);
@@ -81,7 +81,7 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const amountCents = fund ? parseMoney(amount) : null;
+    const amountCents = fund ? parseMoney(amount, locale) : null;
     if (fund && (!amountCents || amountCents < 1)) {
       setError(t("Enter the amount you would like to give, for example 50.","Indica cuánto quieres aportar, por ejemplo 50."));
       return;

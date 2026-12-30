@@ -469,3 +469,13 @@ describe("planning deadlines and private calendar", () => {
     }
   });
 });
+
+it("accepts Spanish currency grouping with and without a decimal comma", () => {
+  expect(parseMoney("1.250,50", "es")).toBe(125050);
+  expect(parseMoney("1.250", "es")).toBe(125000);
+  expect(parseMoney("1.250.000", "es")).toBeNull();
+  expect(parseMoney("1.25,50", "es")).toBeNull();
+  expect(parseMoney("1250.50", "es")).toBe(125050);
+  expect(parseMoney("1,250.50")).toBe(125050);
+  expect(parseMoney("1.250")).toBeNull();
+});
