@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { SiteFrame, SitePageView, type RenderLink } from "@/components/site/WeddingSite";
-import { currentTranslations, PAGE_TYPES, parseContent, type SiteData } from "@/lib/site-types";
+import { contentForSave, currentTranslations, PAGE_TYPES, parseContent, validRegistry, type SiteData } from "@/lib/site-types";
 import { Route as WeddingRoute } from "@/routes/w.$slug";
 
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
@@ -112,4 +112,14 @@ it("drops obsolete and private translations before rendering the guest site", ()
   expect(currentTranslations(content, "schedule", events, items)).toEqual([content.translations[0]]);
   expect(currentTranslations(content, "registry", events, items)).toEqual([content.translations[2]]);
   expect(currentTranslations(content, "schedule", [], items)).toEqual([]);
+});
+
+it("normalizes whitespace around existing and newly pasted registry URLs", () => {
+  const url = " https://registry.example/couple  ";
+  const legacy = parseContent({ registries: [{ name: "Registry", url }] });
+  expect(legacy.registries[0]?.url).toBe(url.trim());
+  const draft = { ...legacy, registries: [{ name: "Registry", note: "", url }] };
+  expect(validRegistry(draft.registries[0]!)).toBe(true);
+  expect(contentForSave(draft).registries[0]?.url).toBe(url.trim());
+  expect(validRegistry({ name: "Invalid", note: "", url: " https:/registry.example " })).toBe(false);
 });

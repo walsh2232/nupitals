@@ -77,7 +77,7 @@ export function parseContent(raw: unknown): PageContent {
     coverLayout: c["coverLayout"] === "overlay" || c["coverLayout"] === "split" || c["coverLayout"] === "stacked" ? c["coverLayout"] : "theme",
     showCountdown: c["showCountdown"] !== false,
     showBranding: c["showBranding"] === true,
-    registries: list(c["registries"]).map((r) => ({ name: str(r["name"]), url: str(r["url"]), note: str(r["note"]) })),
+    registries: list(c["registries"]).map((r) => ({ name: str(r["name"]), url: str(r["url"]).trim(), note: str(r["note"]) })),
     streamUrl: str(c["streamUrl"]),
     activities: list(c["activities"]).map((a) => ({ name: str(a["name"]), url: str(a["url"]), note: str(a["note"]) })),
     milestones: list(c["milestones"]).map((m) => ({ date: str(m["date"]), title: str(m["title"]), body: str(m["body"]) })),
@@ -90,7 +90,11 @@ export function parseContent(raw: unknown): PageContent {
 
 /** What gets saved: photo URLs are temporary, so only the stored path is kept. */
 export function contentForSave(content: PageContent) {
-  return { ...content, photos: content.photos.map((p) => ({ path: p.path, caption: p.caption })) };
+  return {
+    ...content,
+    registries: content.registries.map((entry) => ({ ...entry, url: entry.url.trim() })),
+    photos: content.photos.map((p) => ({ path: p.path, caption: p.caption })),
+  };
 }
 
 export interface SiteEvent {
@@ -188,7 +192,7 @@ export function fromLocalInput(value: string): string | null {
 }
 
 export function validRegistry(entry: PageContent["registries"][number]) {
-  return !!entry.name.trim() && isSafeLink(entry.url);
+  return !!entry.name.trim() && isSafeLink(entry.url.trim());
 }
 
 /** Only authored text can be translated. URLs, codes, money and photo paths stay canonical. */
