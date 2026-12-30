@@ -14,6 +14,7 @@ import {
   isRsvpOpen,
   isValidSlug,
   mapGuestCsv,
+  reviewGuestImport,
   selectAudience,
   suggestSlug,
   toCsv,
@@ -97,6 +98,32 @@ describe("invitations and totals", () => {
 });
 
 describe("guest spreadsheet import", () => {
+  it("flags repeated names and emails without merging guests or numbered households", () => {
+    const guests = mapGuestCsv([
+      "Name,Email,Household,Household number,Plus-one",
+      "Renée Tan,shared@example.com,Tan,1,",
+      "李明,,Tan,2,",
+      "Lee,SHARED@example.com,Tan,1,",
+      "李明,,Tan,2,",
+      ",,Tan,2,yes",
+    ].join("\n"));
+    const { groups, warnings } = reviewGuestImport(guests, [
+      { first_name: "Renee", last_name: "TAN", email: null },
+    ]);
+    expect(groups).toEqual([[guests[0], guests[2]], [guests[1], guests[3], guests[4]]]);
+    expect(warnings).toEqual([
+      expect.stringContaining("Renée Tan"),
+      expect.stringContaining("SHARED@example.com"),
+      expect.stringContaining("李明"),
+    ]);
+  });
+
+  it("warns about existing addresses and ignores empty fields on unnamed plus-ones", () => {
+    const rows = mapGuestCsv("Name,Email,Household,Plus-one\nLee,hi@example.com,Family,\n,,Family,yes\n,,Family,yes");
+    expect(reviewGuestImport(rows, [{ first_name: "Ann", last_name: "", email: " HI@example.com " }]).warnings)
+      .toEqual([expect.stringContaining("hi@example.com")]);
+  });
+
   it("maps first/last name columns, groups households and splits labels", () => {
     const csv = 'First Name,Last Name,Email,Household,Tags\nAnna,Müller,anna@example.com,The Müllers,family;bride\nBen,Müller,,The Müllers,family\n"Smith, Jr.",Cole,,,';
     expect(mapGuestCsv(csv)).toEqual([

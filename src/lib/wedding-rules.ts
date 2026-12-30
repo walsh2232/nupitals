@@ -269,6 +269,31 @@ export function mapGuestCsv(text: string): ImportedGuest[] {
   return out;
 }
 
+export function reviewGuestImport(
+  imported: ImportedGuest[],
+  existing: { first_name: string; last_name: string; email: string | null }[],
+) {
+  const groups = new Map<string, ImportedGuest[]>();
+  const nameKey = (fullName: string) => stripAccents(fullName).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const names = new Set(existing.map((guest) => nameKey(`${guest.first_name} ${guest.last_name}`)));
+  const emails = new Set(existing.map((guest) => guest.email?.trim().toLowerCase()));
+  const warnings: string[] = [];
+  for (const guest of imported) {
+    const group = groups.get(guest.householdKey);
+    if (group) group.push(guest);
+    else groups.set(guest.householdKey, [guest]);
+
+    const fullName = `${guest.firstName} ${guest.lastName}`.trim();
+    const name = nameKey(fullName);
+    const email = guest.email?.trim().toLowerCase();
+    if (name && names.has(name)) warnings.push(`${fullName} matches a name on the guest list or earlier in this file.`);
+    if (email && emails.has(email)) warnings.push(`${fullName || guest.household} shares ${guest.email} with another guest.`);
+    if (name) names.add(name);
+    if (email) emails.add(email);
+  }
+  return { groups: Array.from(groups.values()), warnings };
+}
+
 export function toCsv(rows: (string | number | null | undefined)[][]): string {
   const cell = (v: string | number | null | undefined) => {
     const raw = v == null ? "" : String(v);

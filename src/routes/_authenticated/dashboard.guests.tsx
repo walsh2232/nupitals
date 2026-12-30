@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { useWedding } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
-import { mapGuestCsv, toCsv } from "@/lib/wedding-rules";
+import { mapGuestCsv, reviewGuestImport, toCsv, type ImportedGuest } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/guests")({
   head: () => ({ meta: [
@@ -62,6 +62,7 @@ function GuestsPage() {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [tag, setTag] = useState("");
+  const [imported, setImported] = useState<ImportedGuest[] | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: guestDataQuery(wedding.id).queryKey });
@@ -113,21 +114,31 @@ function GuestsPage() {
     await refresh();
   }
 
+  const importReview = imported ? reviewGuestImport(imported, data.guests) : null;
+
   async function onImport(file: File | undefined) {
-    if (!file) return;
+    if (!file || saving) return;
+    setSaving(true);
     try {
-      const imported = mapGuestCsv(await file.text());
-      if (imported.length === 0) {
+      const rows = mapGuestCsv(await file.text());
+      if (rows.length === 0) {
         toast.error("We found no guests. The first row needs headings such as First name, Last name, Email, Household, Tags.");
         return;
       }
-      const groups = new Map<string, typeof imported>();
-      for (const guest of imported) {
-        const group = groups.get(guest.householdKey);
-        if (group) group.push(guest);
-        else groups.set(guest.householdKey, [guest]);
-      }
-      const families = Array.from(groups.values(), (members) => ({
+      setImported(rows);
+    } catch {
+      toast.error("We couldn't read that file. Please save your spreadsheet as CSV and try again.");
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+      setSaving(false);
+    }
+  }
+
+  async function saveImport() {
+    if (!imported || !importReview || saving) return;
+    setSaving(true);
+    try {
+      const families = importReview.groups.map((members) => ({
         name: members[0]!.household,
         guests: members.map((g) => ({
           first_name: g.firstName, last_name: g.lastName, email: g.email, tags: g.tags,
@@ -136,12 +147,13 @@ function GuestsPage() {
       }));
       const { error } = await supabase.rpc("save_guest_households", { site: wedding.id, families });
       if (error) throw error;
-      await refresh();
+      setImported(null);
       toast.success(`Imported ${imported.length} guests in ${families.length} households`);
+      void refresh();
     } catch {
-      toast.error("We couldn't read that file. Please save your spreadsheet as CSV and try again.");
+      toast.error("We couldn't import those guests. Please try again.");
     } finally {
-      if (fileRef.current) fileRef.current.value = "";
+      setSaving(false);
     }
   }
 
@@ -182,13 +194,52 @@ function GuestsPage() {
           ))}
         </select>
         <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Import a guest spreadsheet (CSV)" onChange={(e) => void onImport(e.target.files?.[0])} />
-        <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+        <Button variant="outline" size="sm" disabled={saving} onClick={() => fileRef.current?.click()}>
           <Upload aria-hidden="true" /> Import spreadsheet
         </Button>
         <Button variant="outline" size="sm" onClick={onExport} disabled={data.guests.length === 0}>
           <Download aria-hidden="true" /> Export
         </Button>
       </div>
+
+      <Dialog open={Boolean(imported)} onOpenChange={(open) => { if (!open && !saving) setImported(null); }}>
+        <DialogContent className="max-h-[85dvh] w-[95vw] overflow-y-auto [overflow-wrap:anywhere]">
+          <DialogHeader>
+            <DialogTitle>Review guest import</DialogTitle>
+            <DialogDescription>
+              This will add {imported?.length} guests in {importReview?.groups.length} new households. Check who shares an invitation before importing.
+            </DialogDescription>
+          </DialogHeader>
+          {importReview && (
+            <>
+              {importReview.warnings.length > 0 && (
+                <div className="rounded-md border border-amber-500 p-3 text-sm">
+                  <p className="font-medium">{importReview.warnings.length} possible duplicate names or shared emails</p>
+                  <ul className="mt-2 max-h-32 list-disc overflow-y-auto pl-5">
+                    {importReview.warnings.map((warning, index) => <li key={index}>{warning}</li>)}
+                  </ul>
+                </div>
+              )}
+              <ul className="max-h-64 space-y-2 overflow-y-auto text-sm">
+                {importReview.groups.map((members, index) => (
+                  <li key={index} className="rounded-md border p-2">
+                    <strong>{members[0]!.household}</strong>
+                    <p className="text-muted-foreground">
+                      {members.map((guest) => `${guest.firstName} ${guest.lastName}`.trim() || "Unnamed plus-one").join(", ")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setImported(null)} disabled={saving}>Cancel</Button>
+            <Button onClick={() => void saveImport()} disabled={saving}>
+              {saving ? "Importing…" : "Import guests"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ContactInbox />
       {data.households.length === 0 ? (
