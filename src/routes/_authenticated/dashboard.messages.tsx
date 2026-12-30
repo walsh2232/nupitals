@@ -1,8 +1,9 @@
+import { FollowUps } from "@/components/FollowUps";
 import { InvitationCard } from "@/components/InvitationCard";
 import { GuestEmailPreview } from "@/components/GuestEmailPreview";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Copy } from "lucide-react";
+import { Copy, Share2 } from "lucide-react";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -56,11 +57,20 @@ function MessagesPage() {
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
+  const [search, setSearch] = useState("");
+  const [unsharedOnly, setUnsharedOnly] = useState(false);
+  const households = new Map(data.households.map((h) => [h.id, h]));
   const tags = [...new Set(data.guests.flatMap((g) => g.tags))].sort();
   const recipients = selectAudience(audience, data.households, data.guests, data);
   const readiness = householdEmailReadiness(recipients, data.households, data.guests);
   const heading = KINDS.find((k) => k.id === kind)?.heading ?? "";
   const linkFor = (token: string) => `${window.location.origin}/w/${wedding.slug}/rsvp?t=${token}`;
+
+  function selectBatch(id: string | null) {
+    setOpenId(id);
+    setSearch("");
+    setUnsharedOnly(false);
+  }
 
   function pickKind(next: Kind) {
     setKind(next);
@@ -83,12 +93,30 @@ function MessagesPage() {
       });
       if (error) throw error;
       await queryClient.invalidateQueries({ queryKey: messagesQuery(wedding.id).queryKey });
-      setOpenId(messageId);
+      selectBatch(messageId);
       toast.success(`Prepared for ${recipients.length} households. Copy each personal link below.`);
     } catch {
       toast.error("We couldn't prepare this message. Please try again.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function recordShared(id: string, shared: boolean) {
+    const { error } = await supabase.from("message_recipients")
+      .update({ shared_at: shared ? new Date().toISOString() : null })
+      .eq("id", id).eq("wedding_id", wedding.id).select("id").single();
+    if (error) toast.error("Couldn’t update sharing status.");
+    else await queryClient.invalidateQueries({ queryKey: messagesQuery(wedding.id).queryKey });
+  }
+
+  async function shareMessage(token: string, message: { subject: string; body: string }) {
+    try {
+      await navigator.share({ title: message.subject, text: message.subject + "\n\n" + message.body, url: linkFor(token) });
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        toast.error("Sharing is unavailable. Use Copy message instead.");
+      }
     }
   }
 
@@ -168,49 +196,74 @@ function MessagesPage() {
         </div>
       </div>
 
+      <FollowUps onPrepared={selectBatch} />
       <section>
         <h2 className="text-3xl">Prepared messages</h2>
         {history.messages.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nothing prepared yet.</p> : null}
         <ul className="mt-3 space-y-3">
           {history.messages.map((m) => {
             const rows = history.recipients.filter((r) => r.message_id === m.id);
-            const opened = rows.filter((r) => data.households.find((h) => h.id === r.household_id)?.link_opened_at).length;
+            const opened = rows.filter((r) => households.get(r.household_id)?.link_opened_at).length;
             const open = openId === m.id;
+            const visible = open ? rows.filter((r) => {
+              const h = households.get(r.household_id);
+              return h && (!unsharedOnly || !r.shared_at) &&
+                [h.name, r.email].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase()));
+            }) : [];
             return (
               <li key={m.id} className="rounded-lg border bg-card p-4">
-                <button type="button" className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-left" aria-expanded={open} onClick={() => setOpenId(open ? null : m.id)}>
+                <button type="button" className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-left" aria-expanded={open} onClick={() => selectBatch(open ? null : m.id)}>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{m.subject}</span>
                     <span className="text-sm text-muted-foreground">
-                      {new Date(m.created_at).toLocaleDateString()} · {rows.length} households · {opened} opened their link
+                      {new Date(m.created_at).toLocaleDateString()} · {rows.length} households · {rows.filter((r) => r.shared_at).length} marked shared · {opened} opened their link
                     </span>
                   </span>
                   <span className="text-sm text-primary underline underline-offset-4">{open ? "Hide" : "Show"}</span>
                 </button>
                 {open ? (
-                  <ul className="mt-3 divide-y border-t">
-                    {rows.map((r) => {
-                      const h = data.households.find((x) => x.id === r.household_id);
-                      if (!h) return null;
-                      return (
-                        <li key={r.id} className="grid sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm">
-                          <span className="min-w-0">
-                            <span className="block truncate">{h.name}</span>
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {r.email ?? "No email on file"} · {h.responded_at ? "Submitted a reply" : h.link_opened_at ? "Opened" : "Not opened"}
+                  <div className="mt-4">
+                    <div className="flex flex-wrap items-center gap-3 text-sm">
+                      <Input className="max-w-xs" type="search" placeholder="Search household or email" aria-label="Search household or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={unsharedOnly} onChange={(e) => setUnsharedOnly(e.target.checked)} />
+                        Only show unshared messages
+                      </label>
+                    </div>
+                    {!visible.length && <p className="mt-3 text-sm text-muted-foreground" role="status">No matching households.</p>}
+                    <ul className="mt-3 divide-y border-t">
+                      {visible.map((r) => {
+                        const h = households.get(r.household_id);
+                        if (!h) return null;
+                        return (
+                          <li key={r.id} className="grid xl:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm">
+                            <span className="min-w-0">
+                              <span className="block truncate">{h.name}</span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {r.email ?? "No email on file"} · {h.responded_at ? "Submitted a reply" : h.link_opened_at ? "Opened" : "Not opened"}
+                              </span>
                             </span>
-                          </span>
-                          <div className="flex flex-wrap gap-2">
-                            <GuestEmailPreview subject={m.subject} body={m.body} household={h.name} slug={wedding.slug} token={h.rsvp_token} />
-                            <InvitationCard household={h.name} url={linkFor(h.rsvp_token)} heading={KINDS.find((k) => k.id === m.kind)?.heading ?? "Invitation"} subject={m.subject} body={m.body} />
-                          <Button variant="outline" size="sm" onClick={() => copyText(h.id, m)}>
-                            <Copy aria-hidden="true" /> Copy message
-                          </Button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                            <div className="flex flex-wrap gap-2">
+                              <label className="flex items-center gap-1">
+                                <input type="checkbox" checked={!!r.shared_at} onChange={(e) => void recordShared(r.id, e.target.checked)}/>
+                                {r.shared_at ? "Shared " + new Date(r.shared_at).toLocaleDateString() : "Mark shared"}
+                              </label>
+                              {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
+                                <Button variant="outline" size="sm" onClick={() => void shareMessage(h.rsvp_token, m)}>
+                                  <Share2 aria-hidden="true" /> Share
+                                </Button>
+                              )}
+                              <GuestEmailPreview subject={m.subject} body={m.body} household={h.name} slug={wedding.slug} token={h.rsvp_token} />
+                              <InvitationCard household={h.name} url={linkFor(h.rsvp_token)} heading={KINDS.find((k) => k.id === m.kind)?.heading ?? "Invitation"} subject={m.subject} body={m.body} />
+                            <Button variant="outline" size="sm" onClick={() => copyText(h.id, m)}>
+                              <Copy aria-hidden="true" /> Copy message
+                            </Button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 ) : null}
               </li>
             );

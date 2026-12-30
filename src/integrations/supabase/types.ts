@@ -379,6 +379,7 @@ export type Database = {
           household_id: string
           id: string
           message_id: string
+          shared_at: string | null
           status: string
           wedding_id: string
         }
@@ -389,6 +390,7 @@ export type Database = {
           household_id: string
           id?: string
           message_id: string
+          shared_at?: string | null
           status?: string
           wedding_id: string
         }
@@ -398,6 +400,7 @@ export type Database = {
           household_id?: string
           id?: string
           message_id?: string
+          shared_at?: string | null
           status?: string
           wedding_id?: string
         }
@@ -695,6 +698,42 @@ export type Database = {
           },
           {
             foreignKeyName: "rsvp_answers_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rsvp_followups: {
+        Row: {
+          body: string
+          due_at: string
+          id: string
+          prepared_at: string | null
+          subject: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          due_at: string
+          id?: string
+          prepared_at?: string | null
+          subject: string
+          wedding_id: string
+        }
+        Update: {
+          body?: string
+          due_at?: string
+          id?: string
+          prepared_at?: string | null
+          subject?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rsvp_followups_wedding_id_fkey"
             columns: ["wedding_id"]
             isOneToOne: false
             referencedRelation: "weddings"
@@ -1152,6 +1191,7 @@ export type Database = {
       }
       import_contact: { Args: { entry: string }; Returns: undefined }
       is_wedding_member: { Args: { _wedding_id: string }; Returns: boolean }
+      prepare_followup: { Args: { reminder: string }; Returns: string }
       prepare_household_messages: {
         Args: { draft: Json; recipients: string[]; site: string }
         Returns: string

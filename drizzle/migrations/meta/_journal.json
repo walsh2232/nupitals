@@ -141,6 +141,13 @@
       "when": 1798611800000,
       "tag": "0019_view_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798611900000,
+      "tag": "0020_rsvp_followups",
+      "breakpoints": true
     }
   ]
 }

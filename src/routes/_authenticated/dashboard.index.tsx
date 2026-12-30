@@ -1,3 +1,4 @@
+import { FollowUps } from "@/components/FollowUps";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
@@ -74,6 +75,7 @@ function Overview() {
         </div>
       </section>
 
+      <FollowUps />
       <SiteInsights />
       <section>
         <h2 className="text-3xl">Next steps</h2>

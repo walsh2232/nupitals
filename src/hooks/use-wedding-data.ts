@@ -65,6 +65,14 @@ export const seatingQuery = (weddingId: string) =>
     },
   });
 
+export const followUpsQuery = (weddingId: string) =>
+  queryOptions({
+    queryKey: ["follow-ups", weddingId],
+    refetchInterval: 60000,
+    notifyOnChangeProps: ["data", "dataUpdatedAt"],
+    queryFn: () => fetchAll<Tables<"rsvp_followups">>((a,b) => supabase.from("rsvp_followups").select("*").eq("wedding_id",weddingId).is("prepared_at",null).order("due_at").order("id").range(a,b)),
+  });
+
 export const messagesQuery = (weddingId: string) =>
   queryOptions({
     queryKey: ["messages", weddingId],
