@@ -30,6 +30,11 @@ export function isRsvpOpen(deadline: string | null, today: string): boolean {
   return today <= deadline;
 }
 
+/** Calendar date on the planner's device, including around UTC midnight. */
+export function localDate(now: Date = new Date()): string {
+  return todayIso(new Date(now.getTime() - now.getTimezoneOffset() * 60000));
+}
+
 export function todayIso(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }

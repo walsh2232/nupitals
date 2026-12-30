@@ -19,7 +19,7 @@ import {
   formatMoney,
   parseMoney,
   starterTasks,
-  todayIso,
+  localDate,
   toCsv,
 } from "@/lib/wedding-rules";
 
@@ -65,7 +65,7 @@ function Planner() {
     timeline = kind === "timeline";
   const group = plans.filter((p) => p.kind === kind);
   const complete = group.filter((p) => p.done).length;
-  const today = todayIso();
+  const today = localDate();
   const money = (value: number) => formatMoney(value, wedding.currency);
   const totals = budgetSummary(
     plans.filter((p) => p.kind === "expense"),
@@ -160,7 +160,7 @@ function Planner() {
       amount(p.estimate_cents),
       amount(p.actual_cents),
       expense ? amount(paid(p)) : "",
-      expense ? amount(balance(p)) : "",
+      expense ? balance(p) / 100 : "",
     ]);
     downloadCsv(
       kind + ".csv",
