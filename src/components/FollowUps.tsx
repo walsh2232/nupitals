@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useWedding } from "@/hooks/use-wedding";
 import { followUpsQuery, messagesQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
+import { isRsvpOpen, todayIso } from "@/lib/wedding-rules";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
@@ -16,6 +17,8 @@ export function FollowUps({ onPrepared }: { onPrepared?: (id: string) => void })
   const { data: reminders } = useSuspenseQuery(followUpsQuery(wedding.id));
   const [busy, setBusy] = useState(false);
   const now = Date.now();
+  const canPrepare = wedding.published && isRsvpOpen(wedding.rsvp_deadline, todayIso(new Date(now)));
+  const closedMessage = "Publish your site and reopen RSVPs before preparing this reminder.";
   const due = reminders.filter((r) => Date.parse(r.due_at) <= now);
   const refresh = () => client.invalidateQueries({ queryKey: followUpsQuery(wedding.id).queryKey });
   if (!onPrepared)
@@ -69,6 +72,10 @@ export function FollowUps({ onPrepared }: { onPrepared?: (id: string) => void })
         toast.success("Reminder cancelled");
       } else {
         const { data, error } = await supabase.rpc("prepare_followup", { reminder: id });
+        if (error?.message === "rsvp_closed") {
+          toast.error(closedMessage);
+          return;
+        }
         if (error) throw error;
         if (data) {
           await client.invalidateQueries({ queryKey: messagesQuery(wedding.id).queryKey });
@@ -120,6 +127,7 @@ export function FollowUps({ onPrepared }: { onPrepared?: (id: string) => void })
           <Button disabled={busy}>Save reminder</Button>
         </form>
       </details>
+      {!canPrepare && due.length > 0 && <p className="text-sm text-muted-foreground">{closedMessage}</p>}
       <ul className="divide-y">
         {reminders.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-2 py-3">
@@ -131,7 +139,7 @@ export function FollowUps({ onPrepared }: { onPrepared?: (id: string) => void })
               <p className="whitespace-pre-line text-sm">{r.body}</p>
             </div>
             {Date.parse(r.due_at) <= now && (
-              <Button disabled={busy} size="sm" onClick={() => void review(r.id, false)}>
+              <Button disabled={busy || !canPrepare} size="sm" onClick={() => void review(r.id, false)}>
                 Prepare pending replies
               </Button>
             )}
