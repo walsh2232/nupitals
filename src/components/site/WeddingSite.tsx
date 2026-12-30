@@ -158,7 +158,7 @@ export function SitePageView({ site, page, renderLink, rsvp, gift, post, contact
                 <div key={i} className="rounded-sm border border-w-border bg-w-card p-6">
                   <a className="break-words font-w-display text-2xl text-w-accent underline underline-offset-4" href={r.url.trim()} target="_blank" rel="noopener noreferrer">{r.name}</a>
                   {r.note && <p className="mt-3 whitespace-pre-line">{r.note}</p>}
-                  <p className="mt-3 break-all text-sm text-w-muted">{new URL(r.url).hostname}</p>
+                  <p className="mt-3 break-all text-sm text-w-muted">{new URL(r.url.trim()).hostname}</p>
                 </div>
               ))}
             </div>

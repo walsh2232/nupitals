@@ -123,3 +123,20 @@ it("normalizes whitespace around existing and newly pasted registry URLs", () =>
   expect(contentForSave(draft).registries[0]?.url).toBe(url.trim());
   expect(validRegistry({ name: "Invalid", note: "", url: " https:/registry.example " })).toBe(false);
 });
+
+it("renders a registry pasted with a nonbreaking space before saving", () => {
+  const draft = {
+    ...site,
+    pages: site.pages.map((page) => page.type === "home" ? {
+      ...page,
+      content: {
+        ...page.content,
+        registries: [{ name: "Registry", note: "", url: "\u00a0https://registry.example/couple " }],
+      },
+    } : page),
+  };
+  const renderLink: RenderLink = (_, label) => <span>{label}</span>;
+  render(<SitePageView site={draft} page="home" renderLink={renderLink} rsvp={null} />);
+  expect(screen.getByText("registry.example")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Registry" })).toHaveAttribute("href", "https://registry.example/couple");
+});
