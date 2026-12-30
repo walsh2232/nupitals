@@ -4,10 +4,11 @@ import { Copy, Download, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { CateringDialog } from "@/components/CateringDialog";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { Stat } from "@/components/Stat";
 import { Button } from "@/components/ui/button";
-import { householdReplyStatuses } from "@/lib/wedding-rules";
+import { currentReplies, householdReplyStatuses } from "@/lib/wedding-rules";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useWedding, weddingQuery } from "@/hooks/use-wedding";
@@ -86,7 +87,9 @@ function RsvpsPage() {
   const replied = tracked.filter((h) => statusByHousehold.get(h.id) === "complete").length;
   const waiting = tracked.filter((h) => statusByHousehold.get(h.id) !== "complete");
   const replyRate = tracked.length ? Math.round((replied / tracked.length) * 100) : 0;
-  const dietary = data.guests.filter((g) => g.dietary.trim() && data.responses.some((r) => r.guest_id === g.id && r.response === "attending"));
+  const attending = new Set(currentReplies(data.events, data.invites, data.responses)
+    .filter((r) => r.response === "attending").map((r) => r.guest_id));
+  const dietary = data.guests.filter((g) => g.dietary.trim() && attending.has(g.id));
 
   function replyFor(guestId: string, eventId: string) {
     return data.responses.find((r) => r.guest_id === guestId && r.event_id === eventId);
@@ -152,6 +155,7 @@ function RsvpsPage() {
                     ))}
                   </ul>
                 ) : null}
+                {t.attending > 0 && <CateringDialog event={e} data={data} weddingId={wedding.id} />}
               </div>
             );
           })}

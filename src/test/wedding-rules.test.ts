@@ -479,3 +479,15 @@ it("accepts Spanish currency grouping with and without a decimal comma", () => {
   expect(parseMoney("1,250.50")).toBe(125050);
   expect(parseMoney("1.250")).toBeNull();
 });
+
+it("excludes replies to withdrawn invitations and removed events from the headline count", () => {
+  const totals = computeTotals(["a", "b"], [{ id: "dinner", invite_all: false }],
+    [{ guest_id: "a", event_id: "dinner" }], [
+      { guest_id: "a", event_id: "dinner", response: "attending", meal_choice: "constructor" },
+      { guest_id: "b", event_id: "dinner", response: "attending", meal_choice: "fish" },
+      { guest_id: "b", event_id: "removed", response: "declined", meal_choice: null },
+    ]);
+  expect(totals.attending).toBe(1);
+  expect(totals.declined).toBe(0);
+  expect(totals.byEvent[0]?.meals).toEqual({ constructor: 1 });
+});

@@ -99,6 +99,21 @@ export interface Totals {
   byEvent: EventTotals[];
 }
 
+const pairKey = (eventId: string, guestId: string) => `${eventId}:${guestId}`;
+
+/** Old responses can survive changes to the invitation list. */
+export function currentReplies(
+  events: InviteEvent[],
+  invites: { event_id: string; guest_id: string }[],
+  responses: ResponseRow[],
+) {
+  const open = new Set(events.filter((event) => event.invite_all).map((event) => event.id));
+  const current = new Set(events.map((event) => event.id));
+  const invited = new Set(invites.filter((row) => current.has(row.event_id))
+    .map((row) => pairKey(row.event_id, row.guest_id)));
+  return responses.filter((row) => open.has(row.event_id) || invited.has(pairKey(row.event_id, row.guest_id)));
+}
+
 /**
  * Headline totals count each guest once: attending if they said yes to any event,
  * declined if they replied and said yes to none, awaiting if they have not replied.
@@ -110,7 +125,7 @@ export function computeTotals(
   responses: ResponseRow[],
 ): Totals {
   const byGuest = new Map<string, ResponseRow[]>();
-  for (const r of responses) {
+  for (const r of currentReplies(events, invites, responses)) {
     const list = byGuest.get(r.guest_id) ?? [];
     list.push(r);
     byGuest.set(r.guest_id, list);
@@ -124,8 +139,9 @@ export function computeTotals(
     else declined += 1;
   }
   const byEvent = events.map((event): EventTotals => {
-    const invitedIds = guestIds.filter((id) => isInvited(event, id, invites));
-    const meals: Record<string, number> = {};
+    const picked = new Set(invites.filter((i) => i.event_id === event.id).map((i) => i.guest_id));
+    const invitedIds = event.invite_all ? guestIds : guestIds.filter((id) => picked.has(id));
+    const meals: Record<string, number> = Object.create(null);
     let yes = 0;
     let no = 0;
     for (const id of invitedIds) {
@@ -284,7 +300,6 @@ export function householdReplyStatuses(
     return new Map(households.map((h) => [h.id, h.responded_at ? "complete" : "awaiting"]));
   }
 
-  const pairKey = (eventId: string, guestId: string) => `${eventId}:${guestId}`;
   const invited = new Set(schedule.invites.map((i) => pairKey(i.event_id, i.guest_id)));
   const answered = new Set(schedule.responses
     .filter((r) => r.response === "attending" || r.response === "declined")

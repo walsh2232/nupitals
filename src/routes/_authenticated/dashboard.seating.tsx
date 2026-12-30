@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useWedding } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName, seatingQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
-import { autoSeat, declinedGuestIds, seatingSummary, toCsv } from "@/lib/wedding-rules";
+import { autoSeat, currentReplies, declinedGuestIds, seatingSummary, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/seating")({
   head: () => ({
@@ -43,7 +43,7 @@ function SeatingPage() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: seatingQuery(wedding.id).queryKey });
   const guestIds = guestData.guests.map((g) => g.id);
-  const declined = declinedGuestIds(guestIds, guestData.responses);
+  const declined = declinedGuestIds(guestIds, currentReplies(guestData.events, guestData.invites, guestData.responses));
   const summary = seatingSummary(seating.tables, seating.seats, guestIds, declined);
   const guestById = new Map(guestData.guests.map((g) => [g.id, g]));
   const householdName = (id: string) =>

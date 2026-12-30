@@ -223,3 +223,36 @@
   }
   .invitation-print a { break-inside: avoid; }
 }
+
+@media print {
+  body:has(.catering-dialog) > :not(.catering-dialog),
+  .catering-dialog > :not(.catering-print) {
+    display: none !important;
+  }
+  body:has(.catering-dialog) {
+    overflow: visible !important;
+  }
+  .catering-dialog {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    transform: none !important;
+    translate: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: black;
+    background: white;
+  }
+  ul.catering-print > li {
+    display: inline-block;
+    vertical-align: top;
+    width: 50%;
+    min-height: 2in;
+    border: 1px dashed #aaa;
+    padding: 0.4in 0.15in;
+  }
+}
