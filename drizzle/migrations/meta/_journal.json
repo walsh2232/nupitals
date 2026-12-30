@@ -169,6 +169,13 @@
       "when": 1798612200000,
       "tag": "0023_vendor_quotes",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798612300000,
+      "tag": "0024_validate_checkin_and_quote_children",
+      "breakpoints": true
     }
   ]
 }
