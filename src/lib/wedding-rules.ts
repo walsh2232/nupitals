@@ -617,6 +617,7 @@ export function formatMoney(cents: number, currency: string): string {
 
 /** Links shown to guests must be plain https addresses without embedded credentials. */
 export function isSafeLink(value: string): boolean {
+  if (!/^https:\/\/[^/\\\s]/i.test(value)) return false;
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password;

@@ -370,7 +370,7 @@ describe("registry and gifts", () => {
 
   it("accepts only plain https links", () => {
     expect(isSafeLink("https://shop.example/item?id=1")).toBe(true);
-    for (const bad of ["http://shop.example", "javascript:alert(1)", "//shop.example", "https://user:pw@shop.example", "shop.example"]) expect(isSafeLink(bad)).toBe(false);
+    for (const bad of ["https:/shop.example", "https:shop.example", "https:///shop.example", "http://shop.example", "javascript:alert(1)", "//shop.example", "https://user:pw@shop.example", "shop.example"]) expect(isSafeLink(bad)).toBe(false);
   });
 
   it("counts claimed gifts and never reports more than were wanted", () => {
