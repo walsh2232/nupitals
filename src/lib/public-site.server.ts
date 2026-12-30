@@ -183,6 +183,16 @@ export async function cancelRegistryClaim(slug: string, token: string): Promise<
   return { ok: !error && data === true };
 }
 
+export async function findRegistryClaim(slug: string, token: string): Promise<{ exists: boolean; paymentNote: string }> {
+  const wedding = await getPublishedWedding(slug);
+  if (!wedding) return { exists: false, paymentNote: "" };
+  const { data: gift } = await supabaseAdmin.from("gifts").select("item_id").eq("wedding_id", wedding.id).eq("cancel_token", token).eq("source", "guest").maybeSingle();
+  if (!gift) return { exists: false, paymentNote: "" };
+  if (!gift.item_id) return { exists: true, paymentNote: "" };
+  const { data: item } = await supabaseAdmin.from("registry_items").select("payment_note").eq("id", gift.item_id).eq("wedding_id", wedding.id).maybeSingle();
+  return { exists: true, paymentNote: item?.payment_note ?? "" };
+}
+
 async function buildParty(wedding: { id: string; rsvp_deadline: string | null }, householdId: string): Promise<RsvpParty | null> {
   const { data: household } = await supabaseAdmin.from("households").select("*").eq("id", householdId).eq("wedding_id", wedding.id).maybeSingle();
   if (!household) return null;

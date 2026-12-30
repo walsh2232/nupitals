@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/session";
-import { cancelRegistryClaim, checkGuestLimit, claimRegistryItem, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
+import { cancelRegistryClaim, checkGuestLimit, claimRegistryItem, findRegistryClaim, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
 
 const slug = z.string().min(1).max(60);
 const password = z.string().max(200).optional();

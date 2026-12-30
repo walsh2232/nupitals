@@ -7,8 +7,9 @@ import type { RegistryEntry, SiteData } from "@/lib/site-types";
 
 const claim = vi.fn();
 const undo = vi.fn();
-vi.mock("@/lib/public-site.functions", () => ({ claimGift: "claim", undoGift: "undo" }));
-vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: string) => (fn === "claim" ? claim : undo) }));
+const check = vi.fn(async (_: unknown) => ({ exists: true, paymentNote: "" }));
+vi.mock("@/lib/public-site.functions", () => ({ claimGift: "claim", undoGift: "undo", checkGift: "check" }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: string) => (fn === "claim" ? claim : fn === "undo" ? undo : check) }));
 
 const gift: RegistryEntry = { id: "11111111-1111-4111-8111-111111111111", kind: "gift", title: "Mixer", description: "", url: "", photoUrl: null, priceCents: null, quantity: 1, claimed: 0, raisedCents: 0 };
 const refresh = vi.fn(async () => undefined);
@@ -71,4 +72,17 @@ it("does not offer a gift that is already taken", () => {
   show({ ...gift, claimed: 1 });
   expect(screen.getByText("Someone is already giving this.")).toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+});
+
+it("forgets a saved claim the couple has removed and refreshes changed payment instructions", async () => {
+  const fund: RegistryEntry = { ...gift, id: "22222222-2222-4222-8222-222222222222", kind: "fund", title: "Honeymoon" };
+  window.localStorage.setItem(`gift:ana-ben:${gift.id}`, JSON.stringify({ token: "t1", quantity: 1, amountCents: null, paymentNote: "" }));
+  window.localStorage.setItem(`gift:ana-ben:${fund.id}`, JSON.stringify({ token: "t2", quantity: 1, amountCents: 5000, paymentNote: "Old account" }));
+  check.mockImplementation(async (arg: unknown) => ((arg as { data: { token: string } }).data.token === "t1" ? { exists: false, paymentNote: "" } : { exists: true, paymentNote: "New account" }));
+  show(gift);
+  expect(await screen.findByRole("button", { name: /give this/i })).toBeTruthy();
+  expect(window.localStorage.getItem(`gift:ana-ben:${gift.id}`)).toBeNull();
+  show(fund);
+  expect(await screen.findByText("New account")).toBeTruthy();
+  expect(screen.queryByText("Old account")).toBeNull();
 });

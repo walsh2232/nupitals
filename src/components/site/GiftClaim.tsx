@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { usePublicSite } from "@/components/site/site-context";
-import { claimGift, undoGift } from "@/lib/public-site.functions";
+import { checkGift, claimGift, undoGift } from "@/lib/public-site.functions";
 import type { RegistryEntry } from "@/lib/site-types";
 import { formatMoney, parseMoney } from "@/lib/wedding-rules";
 
@@ -47,7 +47,32 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
 
-  useEffect(() => setMine(readMine(slug, item.id)), [slug, item.id]);
+  const check = useServerFn(checkGift);
+
+  useEffect(() => {
+    const saved = readMine(slug, item.id);
+    setMine(saved);
+    if (!saved) return;
+    let live = true;
+    // The couple may have removed this claim or changed how to pay since this browser saved it.
+    check({ data: { slug, token: saved.token } })
+      .then((now) => {
+        if (!live) return;
+        if (!now.exists) {
+          window.localStorage.removeItem(storageKey(slug, item.id));
+          setMine(null);
+        } else if (now.paymentNote !== saved.paymentNote) {
+          const next = { ...saved, paymentNote: now.paymentNote };
+          window.localStorage.setItem(storageKey(slug, item.id), JSON.stringify(next));
+          setMine(next);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the server function handle is not stable between renders
+  }, [slug, item.id]);
 
   const left = item.quantity - item.claimed;
   const fund = item.kind === "fund";
@@ -89,7 +114,8 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
     setError(null);
     try {
       const res = await undo({ data: { slug, token: mine.token } });
-      if (!res.ok) setError("The couple has already recorded this gift, so it can't be changed here.");
+      const gone = !res.ok && !(await check({ data: { slug, token: mine.token } })).exists;
+      if (!res.ok && !gone) setError("The couple has already recorded this gift, so it can't be changed here.");
       else {
         window.localStorage.removeItem(storageKey(slug, item.id));
         setMine(null);
