@@ -176,6 +176,13 @@
       "when": 1798612300000,
       "tag": "0024_validate_checkin_and_quote_children",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798612400000,
+      "tag": "0025_preserve_arrivals_after_rsvp_changes",
+      "breakpoints": true
     }
   ]
 }

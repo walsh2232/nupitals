@@ -79,7 +79,7 @@ function EventRoster({ site, event }: { site: string; event: CheckInEvent }) {
   const groups = useMemo(() => rosterGroups(roster.data ?? []), [roster.data]);
   const matches = searchRoster(groups[filter], query);
   const total = groups.Confirmed.length;
-  const arrived = groups.Arrived.length;
+  const arrived = total - groups.Waiting.length;
   const stale = roster.isError || roster.isPaused;
 
   return (

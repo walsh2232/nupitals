@@ -95,6 +95,11 @@ begin
     raise exception 'delayed arrival reversed undo';
   exception when raise_exception then if sqlerrm <> 'arrival_changed' then raise; end if; end;
   perform public.set_event_arrival(wa,dinner,ga,true,2);
+  update public.rsvp_responses set response='declined' where event_id=dinner;
+  if not exists(select from public.event_checkin_roster(wa,dinner)
+      where guest_id=ga and reply='declined' and arrival<>'' and revision=3)
+    then raise exception 'changed RSVP hid a recorded arrival'; end if;
+  update public.rsvp_responses set response='attending' where event_id=dinner;
   begin
     perform public.set_event_arrival(wa,dinner,ga,false,1);
     raise exception 'delayed undo reversed later arrival';

@@ -159,6 +159,20 @@ it("switches events and finds guests by partial or household name, with arrival 
   });
 });
 
+it("shows recorded arrivals after an RSVP changes and keeps confirmed progress accurate", async () => {
+  mocks.rpc.mockReturnValue(paged([ana, { ...li, arrival, revision: 1 }]));
+  openPage();
+  fireEvent.click(await screen.findByRole("button", { name: "1 Arrived" }));
+  expect(screen.getByText("美 李")).toBeVisible();
+  expect(screen.getByText("Declined")).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "0 of 1");
+  expect(screen.queryByRole("button", { name: /undo arrival/i })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Export roster" }));
+  expect(parseCsv(mocks.downloadCsv.mock.calls[0]![1])).toContainEqual(
+    ["Dinner", "De la Rosa", "美 李", "Garden 3", "declined", "Arrived", arrival],
+  );
+});
+
 it("searches beyond the API row cap and the visible page", async () => {
   const rows = Array.from({ length: 1000 }, (_, index) => ({ ...jo, guest_id: String(index) }));
   mocks.rpc.mockReturnValue(paged([...rows, ana]));

@@ -20,7 +20,7 @@ export function rosterGroups(entries: RosterEntry[]) {
     Invited: entries,
     Confirmed: confirmed,
     Waiting: confirmed.filter((row) => !row.arrival),
-    Arrived: confirmed.filter((row) => row.arrival),
+    Arrived: entries.filter((row) => row.arrival),
   };
 }
 
