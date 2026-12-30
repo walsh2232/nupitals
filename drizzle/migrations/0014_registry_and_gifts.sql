@@ -114,7 +114,7 @@ create function public.cancel_registry_claim(site uuid, token uuid)
 returns boolean language plpgsql security invoker set search_path = '' as $$
 begin
   delete from public.gifts where wedding_id = site and cancel_token = token
-    and source = 'guest' and received_at is null;
+    and source = 'guest' and received_at is null and thanked_at is null;
   return found;
 end $$;
 

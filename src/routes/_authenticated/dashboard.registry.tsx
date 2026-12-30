@@ -91,6 +91,8 @@ function RegistryPage() {
     };
   }, [photoKey]);
 
+  const hasAmounts = data.gifts.some((g) => g.amount_cents !== null);
+
   async function setCurrency(value: string) {
     const { error } = await supabase.from("weddings").update({ currency: value }).eq("id", wedding.id);
     if (error) toast.error("We couldn't change the currency. Please try again.");
@@ -206,7 +208,7 @@ function RegistryPage() {
   async function mark(gift: GiftRow, field: "received_at" | "thanked_at", on: boolean) {
     const now = new Date().toISOString();
     // A thanked gift has necessarily arrived.
-    const values = field === "thanked_at" ? { thanked_at: on ? now : null, ...(on && !gift.received_at ? { received_at: now } : {}) } : { received_at: on ? now : null };
+    const values = field === "thanked_at" ? { thanked_at: on ? now : null, ...(on && !gift.received_at ? { received_at: now } : {}) } : { received_at: on ? now : null, ...(on ? {} : { thanked_at: null }) };
     const { error } = await supabase.from("gifts").update(values).eq("id", gift.id);
     if (error) toast.error("We couldn't change that. Please try again.");
     await refresh();
@@ -260,8 +262,8 @@ function RegistryPage() {
         </div>
         <div className="space-y-1">
           <Label htmlFor="registry-currency">Currency</Label>
-          <Select value={currency} onValueChange={(v) => void setCurrency(v)}>
-            <SelectTrigger id="registry-currency" className="w-32">
+          <Select value={currency} onValueChange={(v) => void setCurrency(v)} disabled={hasAmounts}>
+            <SelectTrigger id="registry-currency" className="w-32" aria-describedby={hasAmounts ? "registry-currency-note" : undefined}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -272,6 +274,11 @@ function RegistryPage() {
               ))}
             </SelectContent>
           </Select>
+          {hasAmounts ? (
+            <p id="registry-currency-note" className="max-w-48 text-xs text-muted-foreground">
+              Fixed once a gift has an amount, so recorded amounts keep their meaning.
+            </p>
+          ) : null}
         </div>
       </section>
 
