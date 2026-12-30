@@ -155,6 +155,13 @@
       "when": 1798612000000,
       "tag": "0021_require_open_rsvp_for_followups",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798612200000,
+      "tag": "0023_vendor_quotes",
+      "breakpoints": true
     }
   ]
 }
