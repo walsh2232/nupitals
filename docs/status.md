@@ -104,4 +104,10 @@ Migration 0017 applied locally. Contact collection uses a hidden-by-default dire
 
 ## Guest site languages, activity and notes
 
-Applied 0018 and 0019 locally. Guests can switch to Spanish when enabled on Home. Couples provide page translations, with original text as fallback. Event and registry item descriptions, custom questions and some feedback messages retain the original language. The dashboard counts page views by day and page for a rolling 30 days. The registry saves editable thank-you drafts. Local checks passed for 131 tests, six SQL suites, build and typecheck.
+Applied 0018 and 0019 locally. Guests can switch to Spanish when enabled on Home. Couples provide page translations, with original text as fallback. The editor also supports public event and registry text. Private invitations, custom questions and guest submissions retain their original wording. The dashboard counts page views by day and page for a rolling 30 days. The registry saves editable thank-you drafts. Local checks passed for 131 tests, six SQL suites, build and typecheck.
+
+## RSVP reminders and sharing
+
+Applied 0020 locally. A reminder appears on the dashboard when due. Preparing it locks the reminder, checks current event invitations and replies, and creates one batch of personal links for households with outstanding replies. Couples can filter by name, email or sharing status and mark individual messages shared. Supported devices can use the system share sheet. Provider delivery, delivery receipts and scheduled email still require sender configuration and verification.
+
+A disposable local database with the Supabase auth and storage schemas accepted all 21 journal entries through the bootstrap script and passed all seven SQL suites. Production still needs migrations 0014 through 0020 in order, Render verification, and desktop and mobile acceptance.

@@ -35,6 +35,12 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 
 ## P2 — free planning tools and growth
 
+- [x] Built-in registry, gift reservations, funds, receipt tracking and editable thank-you drafts.
+- [x] Guestbook, song requests, private photo uploads, moderation, DJ export and guest QR cards.
+- [x] Date-based checklist, budget, payment history, vendors and day-of timeline.
+- [x] Hotel blocks, things to do, milestones, livestream and private contact collection with explicit guest import.
+- [x] Daily page views, optional English and Spanish guest pages, scheduled dashboard follow-ups and manual sharing status.
+
 - [ ] Configure and test Google OAuth. Login UI checks live provider settings and supports an explicit opt-out.
 - [ ] Guest invitation/update email sending only after verified sender setup. Household email readiness, copyable personal links and individual prepared-email previews are available; previews do not send mail.
 - [ ] Verify and polish calendar/map links, dietary summary and follow-up lists in live acceptance testing.
