@@ -152,16 +152,27 @@ function toGuestPost(p: PostRow, signed: Map<string, string>) {
 /** Approved contributions for the pages this site shows. Pending and hidden posts never leave the server. */
 async function loadGuestPosts(weddingId: string, pages: string[]): Promise<PostRow[]> {
   const kinds = [...(pages.includes("guestbook") ? ["note"] : []), ...(pages.includes("songs") ? ["song"] : []), ...(pages.includes("photos") ? ["photo"] : [])];
-  if (kinds.length === 0) return [];
-  const { data } = await supabaseAdmin
-    .from("guest_posts")
-    .select("id,kind,name,body,artist,photo_path,created_at")
-    .eq("wedding_id", weddingId)
-    .eq("status", "approved")
-    .in("kind", kinds)
-    .order("created_at", { ascending: false })
-    .limit(600);
-  return data ?? [];
+  // Each kind has its own posting cap. Supabase returns at most 1,000 rows per query.
+  const groups = await Promise.all(kinds.map(async (kind) => {
+    const rows: PostRow[] = [];
+    const cap = kind === "photo" ? 2000 : 1000;
+    for (let start = 0; start < cap; start += 1000) {
+      const { data, error } = await supabaseAdmin
+        .from("guest_posts")
+        .select("id,kind,name,body,artist,photo_path,created_at")
+        .eq("wedding_id", weddingId)
+        .eq("status", "approved")
+        .eq("kind", kind)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(start, start + 999);
+      if (error) throw new Error("Unable to load guest posts");
+      rows.push(...data);
+      if (data.length < 1000) break;
+    }
+    return rows;
+  }));
+  return groups.flat();
 }
 
 export interface GuestPostInput {
