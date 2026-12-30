@@ -83,6 +83,7 @@ it("forgets a saved claim the couple has removed and refreshes changed payment i
   expect(await screen.findByRole("button", { name: /give this/i })).toBeTruthy();
   expect(window.localStorage.getItem(`gift:ana-ben:${gift.id}`)).toBeNull();
   show(fund);
+  expect(check).toHaveBeenCalledWith({ data: { slug: "ana-ben", itemId: fund.id, password: "secret", token: "t2" } });
   expect(await screen.findByText("New account")).toBeTruthy();
   expect(screen.queryByText("Old account")).toBeNull();
 });

@@ -25,7 +25,7 @@ function readMine(slug: string, itemId: string): Mine | null {
   try {
     const raw = window.localStorage.getItem(storageKey(slug, itemId));
     const value = raw ? (JSON.parse(raw) as Partial<Mine>) : null;
-    return value && typeof value.token === "string" ? { token: value.token, quantity: Number(value.quantity) || 1, amountCents: typeof value.amountCents === "number" ? value.amountCents : null, paymentNote: typeof value.paymentNote === "string" ? value.paymentNote : "" } : null;
+    return value && typeof value.token === "string" ? { token: value.token, quantity: Number(value.quantity) || 1, amountCents: typeof value.amountCents === "number" ? value.amountCents : null, paymentNote: "" } : null;
   } catch {
     return null;
   }
@@ -55,7 +55,7 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
     if (!saved) return;
     let live = true;
     // The couple may have removed this claim or changed how to pay since this browser saved it.
-    check({ data: { slug, token: saved.token } })
+    check({ data: { slug, token: saved.token, itemId: item.id, password } })
       .then((now) => {
         if (!live) return;
         if (!now.exists) {
@@ -63,16 +63,15 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
           setMine(null);
         } else if (now.paymentNote !== saved.paymentNote) {
           const next = { ...saved, paymentNote: now.paymentNote };
-          window.localStorage.setItem(storageKey(slug, item.id), JSON.stringify(next));
           setMine(next);
         }
       })
-      .catch(() => undefined);
+      .catch(() => { if (live) setError("Couldn’t verify your claim. Reload to try again."); });
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the server function handle is not stable between renders
-  }, [slug, item.id]);
+  }, [slug, item.id, password]);
 
   const left = item.quantity - item.claimed;
   const fund = item.kind === "fund";
@@ -94,7 +93,7 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
       }
       const saved: Mine = { token: res.token, quantity: fund ? 1 : quantity, amountCents, paymentNote: res.paymentNote };
       try {
-        window.localStorage.setItem(storageKey(slug, item.id), JSON.stringify(saved));
+        window.localStorage.setItem(storageKey(slug, item.id), JSON.stringify({ ...saved, paymentNote: "" }));
       } catch {
         // Private browsing: the gift is saved, only the undo link is unavailable later.
       }
@@ -114,7 +113,7 @@ export function GiftClaim({ slug, item, currency }: { slug: string; item: Regist
     setError(null);
     try {
       const res = await undo({ data: { slug, token: mine.token } });
-      const gone = !res.ok && !(await check({ data: { slug, token: mine.token } })).exists;
+      const gone = !res.ok && !(await check({ data: { slug, token: mine.token, itemId: item.id, password } })).exists;
       if (!res.ok && !gone) setError("The couple has already recorded this gift, so it can't be changed here.");
       else {
         window.localStorage.removeItem(storageKey(slug, item.id));

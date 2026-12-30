@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/session";
-import { cancelRegistryClaim, checkGuestLimit, claimRegistryItem, findRegistryClaim, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
+import { addGuestPhoto, addGuestPost, cancelRegistryClaim, checkGuestLimit, claimRegistryItem, findRegistryClaim, hashGuestPassword, loadPublicSite, lookupByToken, submitRsvp } from "./public-site.server";
 
 const slug = z.string().min(1).max(60);
 const password = z.string().max(200).optional();
@@ -68,10 +68,11 @@ export const claimGift = createServerFn({ method: "POST" })
 
 /** Tells a guest's browser whether its saved claim still exists, with the fund's current payment note. */
 export const checkGift = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ slug, token: z.string().uuid() }).strict().parse(d))
+  .inputValidator((d) => z.object({ slug, password, token: z.string().uuid(), itemId: z.string().uuid() }).strict().parse(d))
   .handler(async ({ data }) => {
     await checkGuestLimit(data.slug, "lookup");
-    return findRegistryClaim(data.slug, data.token);
+    if (data.password) await checkGuestLimit(data.slug, "password");
+    return findRegistryClaim(data.slug, data.token, data.itemId, data.password);
   });
 
 export const undoGift = createServerFn({ method: "POST" })

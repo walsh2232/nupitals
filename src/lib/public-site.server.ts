@@ -183,13 +183,18 @@ export async function cancelRegistryClaim(slug: string, token: string): Promise<
   return { ok: !error && data === true };
 }
 
-export async function findRegistryClaim(slug: string, token: string): Promise<{ exists: boolean; paymentNote: string }> {
+export async function findRegistryClaim(slug: string, token: string, itemId: string, password?: string): Promise<{ exists: boolean; paymentNote: string }> {
   const wedding = await getPublishedWedding(slug);
-  if (!wedding) return { exists: false, paymentNote: "" };
-  const { data: gift } = await supabaseAdmin.from("gifts").select("item_id").eq("wedding_id", wedding.id).eq("cancel_token", token).eq("source", "guest").maybeSingle();
-  if (!gift) return { exists: false, paymentNote: "" };
-  if (!gift.item_id) return { exists: true, paymentNote: "" };
-  const { data: item } = await supabaseAdmin.from("registry_items").select("payment_note").eq("id", gift.item_id).eq("wedding_id", wedding.id).maybeSingle();
+  if (!wedding || !(await passwordOk(wedding, password))) throw new Error("Site unavailable");
+  const { data: page } = await supabaseAdmin.from("site_pages").select("id").eq("wedding_id", wedding.id).eq("type", "registry").eq("visible", true).maybeSingle();
+  if (!page) throw new Error("Registry unavailable");
+  const { data: gift, error } = await supabaseAdmin.from("gifts").select("item_id").eq("wedding_id", wedding.id).eq("cancel_token", token).eq("source", "guest").maybeSingle();
+  // A failed read must not look like a removed claim, or the guest's browser would forget it.
+  if (error) throw new Error("Claim lookup failed");
+  // A claim the couple removed or moved to another entry no longer belongs to this one.
+  if (!gift || gift.item_id !== itemId) return { exists: false, paymentNote: "" };
+  const { data: item, error: itemError } = await supabaseAdmin.from("registry_items").select("payment_note").eq("id", itemId).eq("wedding_id", wedding.id).maybeSingle();
+  if (itemError || !item) throw new Error("Gift unavailable");
   return { exists: true, paymentNote: item?.payment_note ?? "" };
 }
 
