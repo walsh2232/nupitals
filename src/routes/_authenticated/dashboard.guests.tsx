@@ -115,6 +115,9 @@ function GuestsPage() {
   }
 
   const importReview = imported ? reviewGuestImport(imported, data.guests) : null;
+  const importSummary = imported && importReview
+    ? `${imported.length} ${imported.length === 1 ? "guest" : "guests"} in ${importReview.groups.length} new ${importReview.groups.length === 1 ? "household" : "households"}`
+    : "";
 
   async function onImport(file: File | undefined) {
     if (!file || saving) return;
@@ -148,7 +151,7 @@ function GuestsPage() {
       const { error } = await supabase.rpc("save_guest_households", { site: wedding.id, families });
       if (error) throw error;
       setImported(null);
-      toast.success(`Imported ${imported.length} guests in ${families.length} households`);
+      toast.success(`Imported ${importSummary}`);
       void refresh();
     } catch {
       toast.error("We couldn't import those guests. Please try again.");
@@ -207,14 +210,14 @@ function GuestsPage() {
           <DialogHeader>
             <DialogTitle>Review guest import</DialogTitle>
             <DialogDescription>
-              This will add {imported?.length} guests in {importReview?.groups.length} new households. Check who shares an invitation before importing.
+              This will add {importSummary}. Check who shares an invitation before importing.
             </DialogDescription>
           </DialogHeader>
           {importReview && (
             <>
               {importReview.warnings.length > 0 && (
                 <div className="rounded-md border border-amber-500 p-3 text-sm">
-                  <p className="font-medium">{importReview.warnings.length} possible duplicate names or shared emails</p>
+                  <p className="font-medium">Check repeated names and shared emails</p>
                   <ul className="mt-2 max-h-32 list-disc overflow-y-auto pl-5">
                     {importReview.warnings.map((warning, index) => <li key={index}>{warning}</li>)}
                   </ul>
@@ -232,7 +235,7 @@ function GuestsPage() {
               </ul>
             </>
           )}
-          <DialogFooter>
+          <DialogFooter className="gap-y-2">
             <Button variant="outline" onClick={() => setImported(null)} disabled={saving}>Cancel</Button>
             <Button onClick={() => void saveImport()} disabled={saving}>
               {saving ? "Importing…" : "Import guests"}
