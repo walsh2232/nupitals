@@ -99,6 +99,97 @@
       "when": 1797723000000,
       "tag": "0013_rsvp_followups",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798610400000,
+      "tag": "0014_registry_and_gifts",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798611400000,
+      "tag": "0015_guest_contributions",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798611500000,
+      "tag": "0016_planner",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798611600000,
+      "tag": "0017_contact_collection",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798611700000,
+      "tag": "0018_site_views_and_thanks",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798611800000,
+      "tag": "0019_view_rate_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798611900000,
+      "tag": "0020_rsvp_followups",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798612000000,
+      "tag": "0021_require_open_rsvp_for_followups",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798612100000,
+      "tag": "0022_event_checkins",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798612200000,
+      "tag": "0023_vendor_quotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798612300000,
+      "tag": "0024_validate_checkin_and_quote_children",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798612400000,
+      "tag": "0025_preserve_arrivals_after_rsvp_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798612500000,
+      "tag": "0026_seat_placement_guard",
+      "breakpoints": true
     }
   ]
 }

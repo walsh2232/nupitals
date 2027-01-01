@@ -85,3 +85,49 @@ Copilot PR #9 adds reviewed Supabase confirmation and recovery templates. Apply 
 Google availability and confirmation retries passed [CI](https://github.com/walsh2232/nupitals/actions/runs/50799185122). Render served 5815490. A mobile check observed the disabled Google setting, hidden button, usable email login and sanitized callback error. Copilot PR #11 added email readiness for selected households, including shared addresses outside the audience. Reviewed the selection against migration 0012. Failed callbacks now defer role routing and pending invitations until a successful retry. Local regression coverage includes admin MFA, customer routing, role lookup failure and invitation retention. Live OAuth, mailbox setup and real delivery remain pending.
 
 The callback fix passed [CI](https://github.com/walsh2232/nupitals/actions/runs/50804868494) and Render reported 3c286ab live. PR #13 adds household email previews and an HTML and text renderer. Review found long URLs overflowed on mobile and an inert frame prevented scrolling. The revised visual preview omits the link destination and wraps long text. A 315px browser fixture with the production CSP loaded no external resources. The plain-text version contains the household's private link. This does not activate delivery.
+
+## Registry and gifts
+
+Migration 0014 adds `registry_items`, `gifts`, `weddings.currency` and a hidden Registry page per wedding. Couples manage gifts and funds under `/dashboard/registry`; guests claim through `claimGift`/`undoGift` in `src/lib/public-site.server.ts` (service role only, rate limited, site password enforced). Guests never receive giver names, and a fund's payment note is returned only after a contribution. Verified locally: unit and component tests, `scripts/tests/registry.sql` (RLS, cross-tenant denial, quantity limits, undo rules) and an SSR check of a seeded registry page against local Supabase. Pending: apply 0014 to production, signed-in browser acceptance on desktop and mobile. No payments are processed; funds point to the couple's own payment link.
+
+## Guest contributions
+
+Local migration 0015 adds guestbook notes, songs and photo moderation. Only approved posts on visible pages are sent to guests. Tested the three SQL suites against local Supabase, 128 Vitest tests, build, typecheck and public HTML for the seeded guest pages. Mobile and desktop browser acceptance and hosted deployment are pending.
+
+## Planner
+
+Migration 0016 applied locally. The planner includes a wedding-date checklist, budget, payment ledger, vendors and venue-local timeline. The dashboard shows overdue and upcoming deadlines. Planner exports dated open records to private calendar files with venue-local times for the wedding-day schedule. Cross-wedding and anonymous access checks passed along with 130 tests, build and typecheck.
+
+## Travel, story and guest contact details
+
+Migration 0017 applied locally. Contact collection uses a hidden-by-default direct link and separate private inbox, with an explicit household import and address export. Verified local SQL isolation and import, plus server-rendered sample travel, milestones, contact form and photo page, 130 tests, build and typecheck.
+
+## Guest site languages, activity and notes
+
+Applied 0018 and 0019 locally. Guests can switch to Spanish when enabled on Home. Couples provide page translations, with original text as fallback. The editor also supports public event and registry text. Private invitations, custom questions and guest submissions retain their original wording. The dashboard counts page views by day and page for a rolling 30 days. The registry saves editable thank-you drafts. Local checks passed for 131 tests, six SQL suites, build and typecheck.
+
+## RSVP reminders and sharing
+
+Applied 0020 and 0021 locally. Preparation requires a published site with an open RSVP deadline. A reminder appears on the dashboard when due. Preparing it locks the reminder, checks current event invitations and replies, and creates one batch of personal links for households with outstanding replies. Couples can filter by name, email or sharing status and mark individual messages shared. Supported devices can use the system share sheet. Provider delivery, delivery receipts and scheduled email still require sender configuration and verification.
+
+## Pre-production integration — 2026-12-31
+
+Applied 0022 (event check-in), 0023 (vendor quotes), 0024 (shared child validation) and 0025 (recorded arrivals after RSVP changes) locally. A disposable database with Supabase auth and storage schemas bootstrapped all 26 journal entries and passed all nine SQL suites. The integrated build passed 170 tests, typecheck, production build and Bun audit.
+
+Chrome checks at 1440 × 1000 and an emulated 390 × 844 covered the sample wedding, check-in and undo, roster and catering CSVs, print visibility of place cards, guest import warning, cancellation and save, changing a selected vendor quote, and photo moderation and download. Local Supabase checks used two weddings and a signed-out client. Approved WebP and ZIP contents matched the original stored images. Pending and hidden photos stayed off the guest page. Private object access and moderation were denied to unrelated and signed-out users.
+
+Review flagged that arrival writes use an owner-privileged RPC. The current function authorizes the caller by locking their wedding membership and keeps arrival and revision updates atomic. Direct writes are denied. Changing it to the existing caller-RLS pattern requires new enforcement for direct writes and remains a review decision.
+
+## Seating preview — 2027-01-01
+
+Existing assignments remain visible and count against capacity after an invitation is withdrawn. Fill tables opens a review of proposed seats and split households. Couples can keep households together, cancel the plan or save the additions in one transaction. Migration 0026 checks current invitations, replies and table capacity under caller RLS. Two concurrent local clients contested the last seat and only the first reservation committed.
+
+Chrome at 1440 × 1000 and emulated 390 × 844 verified six displayed occupants, five additions, an existing seat marked “Already seated”, the household option, cancellation, save and CSV export. A fresh local database bootstrapped 27 migrations and passed all nine SQL suites. All 173 tests, the production build, typecheck, frozen install and Bun audit passed.
+
+## Guest itinerary — 2027-01-01
+
+The RSVP confirmation and personal invitation show accepted events in venue time, including after the deadline. Guests can filter by household member. The calendar download includes only scheduled events and omits guest details. The export uses the existing two-hour event duration.
+
+All 176 tests, nine SQL suites, production build, typecheck and Bun audit passed. Component tests covered Spanish, a withdrawn invitation, a failed change followed by a successful save, directions and calendar contents. Chrome rendered sample confirmation markup at 1440 and 390 pixels wide. Live calendar app imports and hosted RSVP acceptance remain pending.
+
+Production still needs migrations 0014 through 0026 in order, a private wedding-photos bucket check, hosted acceptance and Render verification. Full browser coverage of account recovery, admin and other routes remains pending.

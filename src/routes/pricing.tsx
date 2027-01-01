@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { CalendarDays, Heart, Mail, Palette, TableProperties, Users } from "lucide-react";
+import { CalendarDays, Camera, ChartColumn, ClipboardList, Heart, MapPin, Mail, Palette, TableProperties, Users } from "lucide-react";
 
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,11 @@ const features = [
   { icon: Mail, title: "Personal invitations", body: "Prepare a save the date, invitation or update. Share a private link or print a personal QR card in your wedding design." },
   { icon: CalendarDays, title: "A schedule for each invitation", body: "Keep the rehearsal dinner off the public schedule. Invited households can view directions, save dates and reply for each event." },
   { icon: TableProperties, title: "A seat for everyone", body: "Set table capacities, fill seats by household and adjust them by hand. Export the seating plan and dietary needs for your venue." },
-  { icon: Heart, title: "Registries and funds", body: "Link to registries and funds you already use. Guests visit those providers directly, where their own fees and terms may apply." },
+  { icon: ClipboardList, title: "Planning and budget", body: "Set a budget, log payments and manage your checklist, vendors and wedding day timeline." },
+  { icon: Camera, title: "Guest contributions", body: "Collect guestbook notes, photo uploads and song requests. Choose which posts appear on your website." },
+  { icon: MapPin, title: "Travel and language", body: "Add hotel blocks, booking deadlines, local recommendations and Spanish translations for your guests." },
+  { icon: ChartColumn, title: "Website activity", body: "See which pages guests visit most over the last 30 days." },
+  { icon: Heart, title: "Registries and funds", body: "List individual gifts, link a fund and track contributions and thank-you notes. Guests pay directly through your chosen provider, whose fees and terms may apply." },
 ];
 
 function Included() {

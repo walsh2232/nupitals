@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  compareVendorQuotes,
+  isQuoteReference,
+  formatMoney,
+  giftSummary,
+  giftsCsv,
+  isSafeLink,
+  parseMoney,
+  registryProgress,
   computeTotals,
   findHouseholdIdsByName,
   householdEmailReadiness,
@@ -8,10 +16,58 @@ import {
   isRsvpOpen,
   isValidSlug,
   mapGuestCsv,
+  reviewGuestImport,
   selectAudience,
   suggestSlug,
   toCsv,
 } from "@/lib/wedding-rules";
+
+describe("vendor quote comparison", () => {
+  const base = {
+    vendor_id: "florist", name: "Bouquets", price_cents: 25050, status: "Shortlisted",
+    expires_on: "2027-04-20", selected: true,
+  };
+
+  it("compares current alternatives per vendor and totals only selections, including zero", () => {
+    const quotes = [
+      { ...base, name: "Expired", price_cents: 100, expires_on: "2027-04-19", selected: false },
+      { ...base, name: "Declined", price_cents: 0, status: "Declined", selected: false },
+      base,
+      { ...base, name: "Simple", price_cents: 19000, selected: false },
+      { ...base, vendor_id: "cake", price_cents: 0, expires_on: null },
+      { ...base, vendor_id: "music", price_cents: 80010 },
+    ];
+    const result = compareVendorQuotes(quotes, "2027-04-20");
+    expect(result.selectedCount).toBe(3);
+    expect(result.selectedTotal).toBe(105060);
+    expect(result.vendors.get("cake")?.lowest).toBe(0);
+    const florist = result.vendors.get("florist");
+    expect(florist?.lowest).toBe(19000);
+    expect(florist?.options.map(({ quote }) => quote.name)).toEqual([
+      "Simple", "Bouquets", "Declined", "Expired",
+    ]);
+    expect(florist?.options[1]?.current).toBe(true);
+  });
+
+  it("keeps expired selections visible, reflects price changes and never assumes a fallback", () => {
+    const edited = { ...base, price_cents: 34001 };
+    const result = compareVendorQuotes([edited], "2027-04-21");
+    expect(result.selectedTotal).toBe(34001);
+    expect(result.vendors.get("florist")?.lowest).toBeNull();
+    expect(result.vendors.get("florist")?.selected).toEqual(edited);
+    expect(compareVendorQuotes([{ ...base, selected: false }], "2027-04-21").selectedTotal).toBe(0);
+    expect(compareVendorQuotes([], "2027-04-21").selectedCount).toBe(0);
+  });
+
+  it("requires credential-free HTTPS references before saving or rendering", () => {
+    expect(isQuoteReference("https://quotes.example:443/files/Q1?email=a@b.test")).toBe(true);
+    for (const link of ["https://", "http://quotes.example", "javascript:alert(1)", "//example.org",
+      "https://user@example.org", "https://user:pass@example.org", "https://@example.org",
+      "https://bad host", "https:///a", "https://a\\b", "https://a/" + "b".repeat(2000)]) {
+      expect(isQuoteReference(link)).toBe(false);
+    }
+  });
+});
 
 describe("CSV exports", () => {
   it("neutralizes spreadsheet formulas while retaining numeric values", () => {
@@ -91,6 +147,32 @@ describe("invitations and totals", () => {
 });
 
 describe("guest spreadsheet import", () => {
+  it("flags repeated names and emails without merging guests or numbered households", () => {
+    const guests = mapGuestCsv([
+      "Name,Email,Household,Household number,Plus-one",
+      "Renée Tan,shared@example.com,Tan,1,",
+      "李明,,Tan,2,",
+      "Lee,SHARED@example.com,Tan,1,",
+      "李明,,Tan,2,",
+      ",,Tan,2,yes",
+    ].join("\n"));
+    const { groups, warnings } = reviewGuestImport(guests, [
+      { first_name: "Renee", last_name: "TAN", email: null },
+    ]);
+    expect(groups).toEqual([[guests[0], guests[2]], [guests[1], guests[3], guests[4]]]);
+    expect(warnings).toEqual([
+      expect.stringContaining("Renée Tan"),
+      expect.stringContaining("SHARED@example.com"),
+      expect.stringContaining("李明"),
+    ]);
+  });
+
+  it("warns about existing addresses and ignores empty fields on unnamed plus-ones", () => {
+    const rows = mapGuestCsv("Name,Email,Household,Plus-one\nLee,hi@example.com,Family,\n,,Family,yes\n,,Family,yes");
+    expect(reviewGuestImport(rows, [{ first_name: "Ann", last_name: "", email: " HI@example.com " }]).warnings)
+      .toEqual([expect.stringContaining("hi@example.com")]);
+  });
+
   it("maps first/last name columns, groups households and splits labels", () => {
     const csv = 'First Name,Last Name,Email,Household,Tags\nAnna,Müller,anna@example.com,The Müllers,family;bride\nBen,Müller,,The Müllers,family\n"Smith, Jr.",Cole,,,';
     expect(mapGuestCsv(csv)).toEqual([
@@ -199,9 +281,39 @@ describe("wedding photos", () => {
   });
 });
 
-import { calendarStamp, declinedGuestIds, eventCalendar, seatingSummary } from "@/lib/wedding-rules";
+import { calendarStamp, declinedGuestIds, eventCalendar, itineraryCalendar, seatingGuestIds, seatingSummary } from "@/lib/wedding-rules";
 
 describe("calendar and seating", () => {
+  it("exports one private calendar for timed events, preserving wall time and event IDs", () => {
+    const dinner = {
+      id: "dinner",
+      name: "Dinner",
+      startsAt: "2027-06-12T23:00:00+00:00",
+      venue: "Garden",
+      address: "High St",
+      description: "Dinner\nBEGIN:VEVENT",
+    };
+    const brunch = { ...dinner, id: "brunch", name: "Brunch", startsAt: "2027-06-13T10:30:00Z" };
+    const pending = { ...dinner, id: "walk", name: "Walk", startsAt: null };
+    const calendar = itineraryCalendar(
+      [dinner, pending, brunch],
+      "Ana & Ben",
+      new Date("2027-01-01T01:02:03Z"),
+    );
+    expect(calendar.count).toBe(2);
+    const text = decodeURIComponent(calendar.ics!.split(",")[1]!);
+    expect(text.match(/^BEGIN:VCALENDAR/gm)).toHaveLength(1);
+    expect(text.match(/^BEGIN:VEVENT/gm)).toHaveLength(2);
+    expect(text.match(/^CLASS:PRIVATE/gm)).toHaveLength(2);
+    expect(text).toContain("UID:dinner@everly\r\nDTSTAMP:20270101T010203Z");
+    expect(text).toContain("DTSTART:20270612T230000\r\nDTEND:20270613T010000");
+    expect(text).toContain("SUMMARY:Brunch — Ana & Ben");
+    expect(text).not.toContain("Walk");
+    expect(itineraryCalendar([pending, { ...brunch, startsAt: "bad" }], "Ana & Ben")).toEqual({
+      ics: null,
+      count: 0,
+    });
+  });
 
   it("keeps the venue's clock time in calendar links", () => {
     expect(calendarStamp("2027-06-12T16:30:00Z")).toBe("20270612T163000");
@@ -256,9 +368,77 @@ describe("calendar and seating", () => {
   });
 });
 
-import { autoSeat } from "@/lib/wedding-rules";
+import { autoSeat, seatingEligibility, seatingPreview } from "@/lib/wedding-rules";
 
 describe("automatic seating", () => {
+  it("previews split households, callers can leave a whole family waiting instead", () => {
+    const guests = ["a", "b", "c"].map((id) => ({ id, household_id: "Family" }));
+    const tables = [
+      { id: "1", name: "Garden", capacity: 2 },
+      { id: "2", name: "Lawn", capacity: 1 },
+    ];
+    const plan = seatingPreview(tables, [], guests, [], false);
+    expect(plan.additions.map((table) => table.added)).toEqual([["a", "b"], ["c"]]);
+    expect(plan.splitHouseholds).toEqual(["Family"]);
+    expect(plan.remaining).toEqual([]);
+    expect(seatingPreview(tables, [], guests, [], true)).toMatchObject({
+      placements: [],
+      splitHouseholds: [],
+      remaining: ["a", "b", "c"],
+    });
+  });
+
+  it("keeps a partially seated household together when their table has room", () => {
+    const guests = ["a", "b", "c"].map((id) => ({ id, household_id: "Family" }));
+    const tables = [
+      { id: "1", name: "Garden", capacity: 3 },
+      { id: "2", name: "Lawn", capacity: 3 },
+    ];
+    const seats = [{ table_id: "2", guest_id: "a" }];
+    const plan = seatingPreview(tables, seats, guests, [], true);
+    expect(plan.additions).toMatchObject([
+      { name: "Lawn", guestIds: ["a", "b", "c"], added: ["b", "c"] },
+    ]);
+    expect(plan.placements.map((seat) => seat.guest_id)).toEqual(["b", "c"]);
+    tables[1]!.capacity = 1;
+    expect(seatingPreview(tables, seats, guests, [], true).remaining).toEqual(["b", "c"]);
+    expect(seatingPreview(tables, seats, guests, [], false).splitHouseholds).toEqual(["Family"]);
+  });
+
+  it("keeps a withdrawn guest's occupied seat visible and unavailable until released", () => {
+    const guests = ["withdrawn", "invited"].map((id) => ({ id, household_id: id }));
+    const ids = guests.map((guest) => guest.id);
+    const tables = [{ id: "table", capacity: 1 }];
+    const seats = [{ table_id: "table", guest_id: "withdrawn" }];
+    const { excluded } = seatingEligibility(
+      ids,
+      [{ id: "dinner", invite_all: false }],
+      [{ event_id: "dinner", guest_id: "invited" }],
+      [{ event_id: "dinner", guest_id: "withdrawn", response: "declined", meal_choice: null }],
+    );
+    const summary = seatingSummary(tables, seats, ids, excluded);
+    expect(summary.tables[0]).toMatchObject({ guestIds: ["withdrawn"], free: 0 });
+    expect(summary.unseated).toEqual(["invited"]);
+    expect(autoSeat(tables, seats, guests, excluded)).toEqual([]);
+    expect(autoSeat(tables, [], guests, excluded)).toEqual([
+      { table_id: "table", guest_id: "invited" },
+    ]);
+  });
+
+  it("keeps a guest eligible only while they have a current invitation after events are added", () => {
+    const guests = ["withdrawn", "pending", "confirmed"];
+    const dinner = { id: "dinner", invite_all: false };
+    const lunch = { id: "lunch", invite_all: false };
+    const invites = [
+      { event_id: "removed", guest_id: "withdrawn" },
+      { event_id: "dinner", guest_id: "pending" },
+      { event_id: "lunch", guest_id: "confirmed" },
+    ];
+    expect(seatingGuestIds(guests, [dinner, lunch], invites)).toEqual(["pending", "confirmed"]);
+    expect(seatingGuestIds(guests, [], invites)).toEqual(guests);
+    expect(seatingGuestIds(guests, [{ ...dinner, invite_all: true }], invites)).toEqual(guests);
+  });
+
   it("keeps households together and never overfills a table", () => {
     const guests = [
       { id: "a1", household_id: "A" },
@@ -343,4 +523,150 @@ it("asks follow-ups only for the household's current answers", () => {
   expect(showRsvpQuestion("declined", [no, { response: null }])).toBe(false);
   expect(showRsvpQuestion("declined", [no, no])).toBe(true);
   expect(showRsvpQuestion("declined", [])).toBe(false);
+});
+
+describe("registry and gifts", () => {
+  it("reads typed amounts into minor units", () => {
+    expect(parseMoney("40")).toBe(4000);
+    expect(parseMoney(" 1,250.5 ")).toBe(125050);
+    expect(parseMoney("19.99")).toBe(1999);
+    expect(parseMoney("10,50")).toBe(1050);
+    expect(parseMoney("1,250")).toBe(125000);
+    expect(parseMoney("1 250,5")).toBe(125050);
+    expect(parseMoney(",50")).toBe(50);
+    expect(parseMoney(",50", "es")).toBe(50);
+    expect(parseMoney(".50")).toBe(50);
+    expect(parseMoney(",500")).toBeNull();
+    expect(parseMoney("1,,50")).toBeNull();
+    for (const bad of ["", "abc", "-5", "1.999", "1e3", "12345678", "1000000.01"]) expect(parseMoney(bad)).toBeNull();
+  });
+
+  it("formats money without needless decimals", () => {
+    expect(formatMoney(12000, "USD")).toBe("$120");
+    expect(formatMoney(1999, "GBP")).toBe("£19.99");
+    expect(formatMoney(500, "not-a-currency")).toBe("5 not-a-currency");
+  });
+
+  it("accepts only plain https links", () => {
+    expect(isSafeLink("https://shop.example/item?id=1")).toBe(true);
+    for (const bad of ["https:/shop.example", "https:shop.example", "https:///shop.example", "http://shop.example", "javascript:alert(1)", "//shop.example", "https://user:pw@shop.example", "shop.example"]) expect(isSafeLink(bad)).toBe(false);
+  });
+
+  it("counts claimed gifts and never reports more than were wanted", () => {
+    const item = { id: "i", kind: "gift", quantity: 4, price_cents: 2000 };
+    const gifts = [
+      { item_id: "i", quantity: 1, amount_cents: null },
+      { item_id: "i", quantity: 2, amount_cents: null },
+      { item_id: "other", quantity: 9, amount_cents: null },
+      { item_id: null, quantity: 1, amount_cents: 500 },
+    ];
+    expect(registryProgress(item, gifts)).toEqual({ claimed: 3, remaining: 1, raisedCents: 0, percent: null });
+    expect(registryProgress({ ...item, quantity: 2 }, gifts)).toMatchObject({ claimed: 2, remaining: 0 });
+  });
+
+  it("totals fund contributions against an optional goal", () => {
+    const gifts = [
+      { item_id: "f", quantity: 1, amount_cents: 5000 },
+      { item_id: "f", quantity: 1, amount_cents: 2500 },
+    ];
+    expect(registryProgress({ id: "f", kind: "fund", quantity: 1, price_cents: 30000 }, gifts)).toEqual({ claimed: 2, remaining: 1, raisedCents: 7500, percent: 25 });
+    expect(registryProgress({ id: "f", kind: "fund", quantity: 1, price_cents: 5000 }, gifts).percent).toBe(100);
+    expect(registryProgress({ id: "f", kind: "fund", quantity: 1, price_cents: null }, gifts).percent).toBeNull();
+  });
+
+  it("summarises gifts and exports them safely", () => {
+    const base = { title: "Honeymoon", kind: "fund", giver_email: "", quantity: 1, message: "", received_at: null, created_at: "2026-05-01T10:00:00Z" };
+    const gifts = [
+      { ...base, giver_name: "Ana", amount_cents: 5000, thanked_at: "2026-06-01T00:00:00Z", received_at: "2026-05-02T00:00:00Z" },
+      { ...base, giver_name: "=cmd()", amount_cents: null, thanked_at: null, kind: "other", title: "Vase" },
+    ];
+    expect(giftSummary(gifts)).toEqual({ gifts: 2, pledgedCents: 5000, awaitingThanks: 1 });
+    const lines = giftsCsv(gifts, "EUR").split("\r\n");
+    expect(lines[0]).toBe("From,Email,Gift,Type,Quantity,Amount (EUR),Message,Added,Received,Thanked");
+    expect(lines[1]).toBe("Ana,,Honeymoon,Fund,1,50.00,,2026-05-01,Yes,Yes");
+    expect(lines[2]).toBe("'=cmd(),,Vase,Other gift,1,,,2026-05-01,No,No");
+  });
+});
+
+import { budgetSummary, plannerCalendar, plannerDates, starterTasks } from "@/lib/wedding-rules";
+
+it("dates the starter checklist from the wedding day, including follow-ups", () => {
+  const list = starterTasks("2028-03-01");
+  expect(list.at(-2)?.due_date).toBe("2028-02-29");
+  expect(list.at(-1)?.due_date).toBe("2028-03-22");
+  expect(new Set(list.map(t=>t.starter_key)).size).toBe(list.length);
+  expect(starterTasks(null).every(t=>t.due_date===null)).toBe(true);
+});
+
+it("uses agreed costs over estimates and keeps credits separate from other bills", () => {
+  const result = budgetSummary([
+    {id:"a",estimate_cents:200,actual_cents:150}, {id:"b",estimate_cents:400,actual_cents:null}, {id:"c",estimate_cents:900,actual_cents:0},
+  ],[{expense_id:"a",amount_cents:100},{expense_id:"a",amount_cents:80},{expense_id:"b",amount_cents:30}]);
+  expect(result).toMatchObject({projected:550,paid:210,outstanding:370});
+  expect(result.paidByExpense.get("a")).toBe(180);
+});
+
+describe("planning deadlines and private calendar", () => {
+  const base = {
+    id: "one", kind: "task", title: "Order flowers", due_date: "2028-02-29",
+    done: false, vendor_status: "Booked", starts_at: null, location: "",
+    estimate_cents: null, actual_cents: null,
+  };
+
+  it("keeps dated open items, including partially paid bills and booked vendors", () => {
+    const rows = plannerDates([
+      base,
+      { ...base, id: "done", done: true },
+      { ...base, id: "missing", due_date: null },
+      { ...base, id: "vendor", kind: "vendor", due_date: "2028-01-11" },
+      { ...base, id: "closed", kind: "vendor", vendor_status: "Declined" },
+      { ...base, id: "paid", kind: "expense", actual_cents: 200 },
+      { ...base, id: "bill", kind: "expense", actual_cents: 300, estimate_cents: 800, due_date: "2028-03-01" },
+    ], new Map([["bill", 125], ["paid", 250]]), null);
+    expect(rows.map((r) => r.id)).toEqual(["vendor", "one", "bill"]);
+    expect(rows[2]?.balance).toBe(175);
+    const calendar = plannerCalendar(rows, new Date("2027-10-01T12:30:00Z"));
+    expect(calendar).toContain("DTSTART;VALUE=DATE:20280229\r\n");
+    expect(calendar.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+    expect(calendar).not.toContain("175");
+  });
+
+  it("keeps venue-local time, escapes location text and folds long Unicode lines", () => {
+    const activity = {
+      ...base, kind: "timeline", starts_at: "17:30:00", title: "Cérémonie ".repeat(15),
+      location: "Garden, terrace\nRoom; B",
+    };
+    expect(plannerDates([activity], new Map(), null)).toEqual([]);
+    const rows = plannerDates([activity], new Map(), "2028-03-01");
+    const calendar = plannerCalendar(rows, new Date("2027-10-01T12:30:00Z"));
+    expect(calendar).toContain("DTSTART:20280301T173000\r\n");
+    expect(calendar).toContain("DTSTAMP:20271001T123000Z");
+    expect(calendar).toContain("LOCATION:Garden\\, terrace\\nRoom\\; B");
+    expect(calendar).toContain("CLASS:PRIVATE");
+    for (const line of calendar.split("\r\n")) {
+      expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    }
+  });
+});
+
+it("accepts Spanish currency grouping with and without a decimal comma", () => {
+  expect(parseMoney("1.250,50", "es")).toBe(125050);
+  expect(parseMoney("1.250", "es")).toBe(125000);
+  expect(parseMoney("1.250.000", "es")).toBeNull();
+  expect(parseMoney("1.25,50", "es")).toBeNull();
+  expect(parseMoney("1250.50", "es")).toBe(125050);
+  expect(parseMoney("1,250.50")).toBe(125050);
+  expect(parseMoney("1.250")).toBeNull();
+});
+
+it("excludes replies to withdrawn invitations and removed events from the headline count", () => {
+  const totals = computeTotals(["a", "b"], [{ id: "dinner", invite_all: false }],
+    [{ guest_id: "a", event_id: "dinner" }], [
+      { guest_id: "a", event_id: "dinner", response: "attending", meal_choice: "constructor" },
+      { guest_id: "b", event_id: "dinner", response: "attending", meal_choice: "fish" },
+      { guest_id: "b", event_id: "removed", response: "declined", meal_choice: null },
+    ]);
+  expect(totals.attending).toBe(1);
+  expect(totals.declined).toBe(0);
+  expect(totals.byEvent[0]?.meals).toEqual({ constructor: 1 });
 });

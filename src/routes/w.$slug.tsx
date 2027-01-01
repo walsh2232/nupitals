@@ -1,10 +1,10 @@
 import { Link, Outlet, createFileRoute, notFound, useMatches, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 
 import { SiteContext } from "@/components/site/site-context";
 import { SiteFrame, type RenderLink } from "@/components/site/WeddingSite";
-import { getPublicSite } from "@/lib/public-site.functions";
+import { getPublicSite, recordVisit } from "@/lib/public-site.functions";
 import { isPageType, type PageType, type SiteData } from "@/lib/site-types";
 import { themeStyle } from "@/lib/themes";
 
@@ -60,6 +60,7 @@ function WeddingError({ reset }: ErrorComponentProps) {
 function WeddingLayout() {
   const initial = Route.useLoaderData();
   const { slug } = Route.useParams();
+  const router = useRouter();
   const unlock = useServerFn(getPublicSite);
   const [unlocked, setUnlocked] = useState<{ slug: string; site: SiteData; password: string } | null>(null);
   const [password, setPassword] = useState("");
@@ -100,6 +101,19 @@ function WeddingLayout() {
 
   const currentUnlock = unlocked?.slug === slug ? unlocked : null;
   const site = initial.status === "ok" ? initial.site : currentUnlock?.site;
+
+  const viewKey = site?.viewKey;
+  const lastVisit = useRef<string | null>(null);
+  useEffect(() => {
+    if (!viewKey || !current) {
+      lastVisit.current = null;
+      return;
+    }
+    const visit = [slug, current, viewKey].join("/");
+    if (lastVisit.current === visit) return;
+    lastVisit.current = visit;
+    void recordVisit({ data: { slug, page: current, viewKey } }).catch(() => undefined);
+  }, [slug, current, viewKey]);
 
   if (!site) {
     if (initial.status !== "locked") return null;
@@ -152,7 +166,7 @@ function WeddingLayout() {
     );
 
   return (
-    <SiteContext.Provider value={currentUnlock ? { site, password: currentUnlock.password } : { site }}>
+    <SiteContext.Provider value={currentUnlock ? { site, password: currentUnlock.password, refresh: () => tryPassword(currentUnlock.password, true) } : { site, refresh: () => router.invalidate() }}>
       <SiteFrame site={site} current={current} renderLink={renderLink} className="min-h-screen">
         <Outlet />
       </SiteFrame>

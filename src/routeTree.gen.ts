@@ -26,10 +26,14 @@ import { Route as AuthenticatedAdminMessagesRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminTeamRouteImport } from './routes/_authenticated/admin.team'
 import { Route as AuthenticatedAdminWeddingsRouteImport } from './routes/_authenticated/admin.weddings'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
+import { Route as AuthenticatedDashboardCheckInRouteImport } from './routes/_authenticated/dashboard.check-in'
 import { Route as AuthenticatedDashboardEventsRouteImport } from './routes/_authenticated/dashboard.events'
+import { Route as AuthenticatedDashboardGuestbookRouteImport } from './routes/_authenticated/dashboard.guestbook'
 import { Route as AuthenticatedDashboardGuestsRouteImport } from './routes/_authenticated/dashboard.guests'
 import { Route as AuthenticatedDashboardMessagesRouteImport } from './routes/_authenticated/dashboard.messages'
+import { Route as AuthenticatedDashboardPlannerRouteImport } from './routes/_authenticated/dashboard.planner'
 import { Route as AuthenticatedDashboardPremiumRouteImport } from './routes/_authenticated/dashboard.premium'
+import { Route as AuthenticatedDashboardRegistryRouteImport } from './routes/_authenticated/dashboard.registry'
 import { Route as AuthenticatedDashboardRsvpsRouteImport } from './routes/_authenticated/dashboard.rsvps'
 import { Route as AuthenticatedDashboardSeatingRouteImport } from './routes/_authenticated/dashboard.seating'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
@@ -127,10 +131,22 @@ const AuthenticatedDashboardIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardCheckInRoute =
+  AuthenticatedDashboardCheckInRouteImport.update({
+    id: '/check-in',
+    path: '/check-in',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardEventsRoute =
   AuthenticatedDashboardEventsRouteImport.update({
     id: '/events',
     path: '/events',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardGuestbookRoute =
+  AuthenticatedDashboardGuestbookRouteImport.update({
+    id: '/guestbook',
+    path: '/guestbook',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardGuestsRoute =
@@ -145,10 +161,22 @@ const AuthenticatedDashboardMessagesRoute =
     path: '/messages',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardPlannerRoute =
+  AuthenticatedDashboardPlannerRouteImport.update({
+    id: '/planner',
+    path: '/planner',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardPremiumRoute =
   AuthenticatedDashboardPremiumRouteImport.update({
     id: '/premium',
     path: '/premium',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardRegistryRoute =
+  AuthenticatedDashboardRegistryRouteImport.update({
+    id: '/registry',
+    path: '/registry',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardRsvpsRoute =
@@ -212,10 +240,14 @@ export interface FileRoutesByFullPath {
   '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
+  '/dashboard/check-in': typeof AuthenticatedDashboardCheckInRoute
   '/dashboard/events': typeof AuthenticatedDashboardEventsRoute
+  '/dashboard/guestbook': typeof AuthenticatedDashboardGuestbookRoute
   '/dashboard/guests': typeof AuthenticatedDashboardGuestsRoute
   '/dashboard/messages': typeof AuthenticatedDashboardMessagesRoute
+  '/dashboard/planner': typeof AuthenticatedDashboardPlannerRoute
   '/dashboard/premium': typeof AuthenticatedDashboardPremiumRoute
+  '/dashboard/registry': typeof AuthenticatedDashboardRegistryRoute
   '/dashboard/rsvps': typeof AuthenticatedDashboardRsvpsRoute
   '/dashboard/seating': typeof AuthenticatedDashboardSeatingRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -239,10 +271,14 @@ export interface FileRoutesByTo {
   '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
+  '/dashboard/check-in': typeof AuthenticatedDashboardCheckInRoute
   '/dashboard/events': typeof AuthenticatedDashboardEventsRoute
+  '/dashboard/guestbook': typeof AuthenticatedDashboardGuestbookRoute
   '/dashboard/guests': typeof AuthenticatedDashboardGuestsRoute
   '/dashboard/messages': typeof AuthenticatedDashboardMessagesRoute
+  '/dashboard/planner': typeof AuthenticatedDashboardPlannerRoute
   '/dashboard/premium': typeof AuthenticatedDashboardPremiumRoute
+  '/dashboard/registry': typeof AuthenticatedDashboardRegistryRoute
   '/dashboard/rsvps': typeof AuthenticatedDashboardRsvpsRoute
   '/dashboard/seating': typeof AuthenticatedDashboardSeatingRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -271,10 +307,14 @@ export interface FileRoutesById {
   '/_authenticated/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/_authenticated/admin/team': typeof AuthenticatedAdminTeamRoute
   '/_authenticated/admin/weddings': typeof AuthenticatedAdminWeddingsRoute
+  '/_authenticated/dashboard/check-in': typeof AuthenticatedDashboardCheckInRoute
   '/_authenticated/dashboard/events': typeof AuthenticatedDashboardEventsRoute
+  '/_authenticated/dashboard/guestbook': typeof AuthenticatedDashboardGuestbookRoute
   '/_authenticated/dashboard/guests': typeof AuthenticatedDashboardGuestsRoute
   '/_authenticated/dashboard/messages': typeof AuthenticatedDashboardMessagesRoute
+  '/_authenticated/dashboard/planner': typeof AuthenticatedDashboardPlannerRoute
   '/_authenticated/dashboard/premium': typeof AuthenticatedDashboardPremiumRoute
+  '/_authenticated/dashboard/registry': typeof AuthenticatedDashboardRegistryRoute
   '/_authenticated/dashboard/rsvps': typeof AuthenticatedDashboardRsvpsRoute
   '/_authenticated/dashboard/seating': typeof AuthenticatedDashboardSeatingRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
@@ -303,10 +343,14 @@ export interface FileRouteTypes {
     | '/admin/messages'
     | '/admin/team'
     | '/admin/weddings'
+    | '/dashboard/check-in'
     | '/dashboard/events'
+    | '/dashboard/guestbook'
     | '/dashboard/guests'
     | '/dashboard/messages'
+    | '/dashboard/planner'
     | '/dashboard/premium'
+    | '/dashboard/registry'
     | '/dashboard/rsvps'
     | '/dashboard/seating'
     | '/dashboard/settings'
@@ -330,10 +374,14 @@ export interface FileRouteTypes {
     | '/admin/messages'
     | '/admin/team'
     | '/admin/weddings'
+    | '/dashboard/check-in'
     | '/dashboard/events'
+    | '/dashboard/guestbook'
     | '/dashboard/guests'
     | '/dashboard/messages'
+    | '/dashboard/planner'
     | '/dashboard/premium'
+    | '/dashboard/registry'
     | '/dashboard/rsvps'
     | '/dashboard/seating'
     | '/dashboard/settings'
@@ -361,10 +409,14 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/messages'
     | '/_authenticated/admin/team'
     | '/_authenticated/admin/weddings'
+    | '/_authenticated/dashboard/check-in'
     | '/_authenticated/dashboard/events'
+    | '/_authenticated/dashboard/guestbook'
     | '/_authenticated/dashboard/guests'
     | '/_authenticated/dashboard/messages'
+    | '/_authenticated/dashboard/planner'
     | '/_authenticated/dashboard/premium'
+    | '/_authenticated/dashboard/registry'
     | '/_authenticated/dashboard/rsvps'
     | '/_authenticated/dashboard/seating'
     | '/_authenticated/dashboard/settings'
@@ -510,11 +562,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/check-in': {
+      id: '/_authenticated/dashboard/check-in'
+      path: '/check-in'
+      fullPath: '/dashboard/check-in'
+      preLoaderRoute: typeof AuthenticatedDashboardCheckInRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/events': {
       id: '/_authenticated/dashboard/events'
       path: '/events'
       fullPath: '/dashboard/events'
       preLoaderRoute: typeof AuthenticatedDashboardEventsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/guestbook': {
+      id: '/_authenticated/dashboard/guestbook'
+      path: '/guestbook'
+      fullPath: '/dashboard/guestbook'
+      preLoaderRoute: typeof AuthenticatedDashboardGuestbookRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/guests': {
@@ -531,11 +597,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardMessagesRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/planner': {
+      id: '/_authenticated/dashboard/planner'
+      path: '/planner'
+      fullPath: '/dashboard/planner'
+      preLoaderRoute: typeof AuthenticatedDashboardPlannerRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/premium': {
       id: '/_authenticated/dashboard/premium'
       path: '/premium'
       fullPath: '/dashboard/premium'
       preLoaderRoute: typeof AuthenticatedDashboardPremiumRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/registry': {
+      id: '/_authenticated/dashboard/registry'
+      path: '/registry'
+      fullPath: '/dashboard/registry'
+      preLoaderRoute: typeof AuthenticatedDashboardRegistryRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/rsvps': {
@@ -618,10 +698,14 @@ const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
 interface AuthenticatedDashboardRouteChildren {
+  AuthenticatedDashboardCheckInRoute: typeof AuthenticatedDashboardCheckInRoute
   AuthenticatedDashboardEventsRoute: typeof AuthenticatedDashboardEventsRoute
+  AuthenticatedDashboardGuestbookRoute: typeof AuthenticatedDashboardGuestbookRoute
   AuthenticatedDashboardGuestsRoute: typeof AuthenticatedDashboardGuestsRoute
   AuthenticatedDashboardMessagesRoute: typeof AuthenticatedDashboardMessagesRoute
+  AuthenticatedDashboardPlannerRoute: typeof AuthenticatedDashboardPlannerRoute
   AuthenticatedDashboardPremiumRoute: typeof AuthenticatedDashboardPremiumRoute
+  AuthenticatedDashboardRegistryRoute: typeof AuthenticatedDashboardRegistryRoute
   AuthenticatedDashboardRsvpsRoute: typeof AuthenticatedDashboardRsvpsRoute
   AuthenticatedDashboardSeatingRoute: typeof AuthenticatedDashboardSeatingRoute
   AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
@@ -631,10 +715,14 @@ interface AuthenticatedDashboardRouteChildren {
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
+    AuthenticatedDashboardCheckInRoute: AuthenticatedDashboardCheckInRoute,
     AuthenticatedDashboardEventsRoute: AuthenticatedDashboardEventsRoute,
+    AuthenticatedDashboardGuestbookRoute: AuthenticatedDashboardGuestbookRoute,
     AuthenticatedDashboardGuestsRoute: AuthenticatedDashboardGuestsRoute,
     AuthenticatedDashboardMessagesRoute: AuthenticatedDashboardMessagesRoute,
+    AuthenticatedDashboardPlannerRoute: AuthenticatedDashboardPlannerRoute,
     AuthenticatedDashboardPremiumRoute: AuthenticatedDashboardPremiumRoute,
+    AuthenticatedDashboardRegistryRoute: AuthenticatedDashboardRegistryRoute,
     AuthenticatedDashboardRsvpsRoute: AuthenticatedDashboardRsvpsRoute,
     AuthenticatedDashboardSeatingRoute: AuthenticatedDashboardSeatingRoute,
     AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,

@@ -44,3 +44,11 @@ Outstanding test matrix: use owner and separate ordinary couple accounts, verify
 ## Launch gates and follow-up
 
 See [roadmap.md](../roadmap.md) for prioritized remediation; [status.md](status.md) tracks evidence. No commercial launch or real sensitive guest data until the P0 guest privacy, rate-limit, transaction and cross-tenant gates are accepted. Review public repository history for leaked credentials without copying any secrets into documentation; rotate any exposed credentials and coordinate history changes with owner. Verify backups, restore, logging/alerting and retention/deletion policies. Keep checkout disabled and do not promise email functionality not yet configured.
+
+## Pre-production verification, 2026-12-30
+
+Updated the jsdom test environment and the transitive minimatch lock entry. A local Bun audit of the updated lockfile reported zero advisories. All seven SQL suites passed on a fresh local database, including cross-wedding denial, page-view permissions, invalidation of old analytics keys, and duplicate and early follow-up prevention. The guest site receives a write-only page-view identifier after publication and access checks. Analytics count visits, including repeats. Couples can read their own totals under RLS. Hosted database and browser acceptance remain open.
+
+## Pre-production verification, 2027-01-01
+
+The build and lint dependency chains now resolve js-yaml 4.3.3 for GHSA-2xrw-5p2q-h55j. The frozen install passed and Bun audit returned zero advisories. All nine SQL suites passed after migration 0026, including rollback of seating batches with an ineligible guest or insufficient capacity.

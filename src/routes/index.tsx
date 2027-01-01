@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { CalendarHeart, Globe, Lock, Mail, Users } from "lucide-react";
+import { CalendarHeart, Camera, Gift, Globe, ListChecks, Lock, Mail, MapPin, Users } from "lucide-react";
 
 import heroImageAsset from "@/assets/hero-couple.asset.json";
 import coastImageAsset from "@/assets/couple-coast.asset.json";
@@ -34,6 +34,10 @@ const FEATURES = [
   { icon: Users, title: "A guest list that stays organised", body: "Group families into households, add plus-ones and children, label sides and circles, or import the spreadsheet you already have." },
   { icon: CalendarHeart, title: "RSVPs without the chasing", body: "Guests open a personal invitation link and reply for their household: every event, meal choices, dietary needs and your own questions." },
   { icon: Mail, title: "Save the dates and invitations", body: "Share a personal link or print a matching QR card. Each household sees just the events they’re invited to." },
+  { icon: ListChecks, title: "A plan for the big day", body: "Start a checklist from your wedding date. Track vendor quotes, deposits and balances, then share a day-of timeline with your team." },
+  { icon: Gift, title: "Gifts and honeymoon funds", body: "Add gifts from any shop or link a fund. Guests can reserve a gift, and you can keep track of deliveries and write personal thank-you notes." },
+  { icon: Camera, title: "Photographs, notes and songs", body: "Print a QR card for the tables. Review guest photos and guestbook entries before they appear, and export requests for your DJ." },
+  { icon: MapPin, title: "Help guests make the trip", body: "Share hotel codes and booking deadlines, recommend your favourite local places and offer your site in English and Spanish." },
   { icon: Lock, title: "Private when you want it", body: "Keep your site public, protect it with a guest password, or hide it from search engines." },
 ];
 

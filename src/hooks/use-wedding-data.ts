@@ -65,6 +65,14 @@ export const seatingQuery = (weddingId: string) =>
     },
   });
 
+export const followUpsQuery = (weddingId: string) =>
+  queryOptions({
+    queryKey: ["follow-ups", weddingId],
+    refetchInterval: 60000,
+    notifyOnChangeProps: ["data", "dataUpdatedAt"],
+    queryFn: () => fetchAll<Tables<"rsvp_followups">>((a,b) => supabase.from("rsvp_followups").select("*").eq("wedding_id",weddingId).is("prepared_at",null).order("due_at").order("id").range(a,b)),
+  });
+
 export const messagesQuery = (weddingId: string) =>
   queryOptions({
     queryKey: ["messages", weddingId],
@@ -77,13 +85,61 @@ export const messagesQuery = (weddingId: string) =>
     },
   });
 
+export const registryQuery = (weddingId: string) =>
+  queryOptions({
+    queryKey: ["registry", weddingId],
+    queryFn: async () => {
+      const [items, gifts] = await Promise.all([
+        fetchAll<Tables<"registry_items">>((a, b) => supabase.from("registry_items").select("*").eq("wedding_id", weddingId).order("position").order("created_at").order("id").range(a, b)),
+        fetchAll<Tables<"gifts">>((a, b) => supabase.from("gifts").select("*").eq("wedding_id", weddingId).order("created_at", { ascending: false }).order("id").range(a, b)),
+      ]);
+      return { items, gifts };
+    },
+  });
+
+export const contactsQuery = (weddingId:string) => queryOptions({
+  queryKey:["contacts",weddingId],
+  queryFn:()=>fetchAll<Tables<"contact_submissions">>((a,b)=>supabase.from("contact_submissions").select("*").eq("wedding_id",weddingId).order("created_at",{ascending:false}).order("id").range(a,b)),
+});
+
+export const planningQuery = (weddingId: string) =>
+  queryOptions({
+    queryKey: ["planning", weddingId],
+    queryFn: async () => {
+      const [plans, payments] = await Promise.all([
+        fetchAll<Tables<"plans">>((a,b) => supabase.from("plans").select("*").eq("wedding_id",weddingId).order("due_date").order("starts_at").order("title").order("id").range(a,b)),
+        fetchAll<Tables<"plan_payments">>((a,b) => supabase.from("plan_payments").select("*").eq("wedding_id",weddingId).order("paid_on").order("id").range(a,b)),
+      ]);
+      return {plans,payments};
+    },
+  });
+
+export const vendorQuotesQuery = (weddingId: string) =>
+  queryOptions({
+    queryKey: ["planning", weddingId, "vendor-quotes"],
+    queryFn: () =>
+      fetchAll<Tables<"vendor_quotes">>((from, to) =>
+        supabase.from("vendor_quotes").select("*").eq("wedding_id", weddingId).order("id").range(from, to),
+      ),
+  });
+
+export const guestPostsQuery = (weddingId: string) =>
+  queryOptions({
+    queryKey: ["guest-posts", weddingId],
+    queryFn: () => fetchAll<Tables<"guest_posts">>((a, b) => supabase.from("guest_posts").select("*").eq("wedding_id", weddingId).order("created_at", { ascending: false }).order("id").range(a, b)),
+  });
+
 export function guestFullName(g: { first_name: string; last_name: string; is_plus_one: boolean }): string {
   const name = `${g.first_name} ${g.last_name}`.trim();
   return name || (g.is_plus_one ? "Plus-one (name to come)" : "Unnamed guest");
 }
 
 export function downloadCsv(filename: string, csv: string) {
-  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+  downloadFile(filename, new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+}
+
+export function downloadFile(filename: string, file: Blob) {
+  const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;

@@ -35,6 +35,18 @@ Last reconciled: 2026-12-19. This is the task backlog, not proof of production a
 
 ## P2 — free planning tools and growth
 
+- [x] Built-in registry, gift reservations, funds, receipt tracking and editable thank-you drafts.
+- [x] Guestbook, song requests, private photo uploads, moderation, DJ export and guest QR cards.
+- [x] Date-based checklist, budget, payment history, vendors, deadline overview, day-of timeline and calendar exports.
+- [x] Hotel blocks, things to do, milestones, livestream and private contact collection with explicit guest import.
+- [x] Daily page views, optional English and Spanish guest pages, scheduled dashboard follow-ups and manual sharing status.
+- [x] Review guest spreadsheet households and repeated contact details before saving.
+- [x] Generate event catering lists and place cards, check in confirmed guests and export arrival times.
+- [x] Compare vendor quotes, shortlist packages and select one per vendor separately from budget expenses.
+- [x] Review photos in batches and export approved images as private WebP or ZIP downloads.
+- [x] Review proposed seating by table, distinguish occupied seats, flag split households and optionally place only households that fit together.
+- [x] Reopen a saved RSVP itinerary and download a calendar for each guest or the entire household.
+
 - [ ] Configure and test Google OAuth. Login UI checks live provider settings and supports an explicit opt-out.
 - [ ] Guest invitation/update email sending only after verified sender setup. Household email readiness, copyable personal links and individual prepared-email previews are available; previews do not send mail.
 - [ ] Verify and polish calendar/map links, dietary summary and follow-up lists in live acceptance testing.

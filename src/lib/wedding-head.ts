@@ -10,7 +10,7 @@ export function weddingPageHead(value: unknown, page: PageType) {
   const pageName = site?.pages.find((p) => p.type === page)?.title ?? (page === "home" ? "Our wedding" : "Wedding details");
   const title = page === "home" ? `${names} — Our wedding` : `${pageName} — ${names}`;
   const description = `The wedding of ${names}. Find the schedule, travel details and RSVP here.`;
-  const privateSite = result.status !== "ok" || result.hidden;
+  const privateSite = page === "contact" || result.status !== "ok" || result.hidden;
   return {
     meta: [
       { title },

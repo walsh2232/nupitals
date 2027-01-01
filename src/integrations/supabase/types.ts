@@ -14,6 +14,98 @@ export type Database = {
   }
   public: {
     Tables: {
+      contact_submissions: {
+        Row: {
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          imported_at: string | null
+          last_name: string
+          mailing_address: string
+          phone: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          first_name: string
+          id?: string
+          imported_at?: string | null
+          last_name: string
+          mailing_address: string
+          phone: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          imported_at?: string | null
+          last_name?: string
+          mailing_address?: string
+          phone?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_submissions_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_checkins: {
+        Row: {
+          arrived_at: string | null
+          event_id: string
+          guest_id: string
+          revision: number
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          arrived_at?: string | null
+          event_id: string
+          guest_id: string
+          revision: number
+          wedding_id: string
+        }
+        Update: {
+          arrived_at?: string | null
+          event_id?: string
+          guest_id?: string
+          revision?: number
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_checkins_event_id_wedding_id_fkey"
+            columns: ["event_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "event_checkins_guest_id_wedding_id_fkey"
+            columns: ["guest_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "event_checkins_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_invites: {
         Row: {
           event_id: string
@@ -102,6 +194,124 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "events_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gifts: {
+        Row: {
+          amount_cents: number | null
+          cancel_token: string
+          created_at: string
+          giver_email: string
+          giver_name: string
+          id: string
+          item_id: string | null
+          kind: string
+          message: string
+          quantity: number
+          received_at: string | null
+          source: string
+          thank_you_draft: string
+          thanked_at: string | null
+          title: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number | null
+          cancel_token?: string
+          created_at?: string
+          giver_email?: string
+          giver_name: string
+          id?: string
+          item_id?: string | null
+          kind: string
+          message?: string
+          quantity?: number
+          received_at?: string | null
+          source?: string
+          thank_you_draft?: string
+          thanked_at?: string | null
+          title: string
+          wedding_id: string
+        }
+        Update: {
+          amount_cents?: number | null
+          cancel_token?: string
+          created_at?: string
+          giver_email?: string
+          giver_name?: string
+          id?: string
+          item_id?: string | null
+          kind?: string
+          message?: string
+          quantity?: number
+          received_at?: string | null
+          source?: string
+          thank_you_draft?: string
+          thanked_at?: string | null
+          title?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gifts_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "registry_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gifts_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_posts: {
+        Row: {
+          artist: string
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          photo_path: string | null
+          status: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist?: string
+          body?: string
+          created_at?: string
+          id?: string
+          kind: string
+          name: string
+          photo_path?: string | null
+          status?: string
+          wedding_id: string
+        }
+        Update: {
+          artist?: string
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          photo_path?: string | null
+          status?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_posts_wedding_id_fkey"
             columns: ["wedding_id"]
             isOneToOne: false
             referencedRelation: "weddings"
@@ -216,6 +426,7 @@ export type Database = {
           household_id: string
           id: string
           message_id: string
+          shared_at: string | null
           status: string
           wedding_id: string
         }
@@ -226,6 +437,7 @@ export type Database = {
           household_id: string
           id?: string
           message_id: string
+          shared_at?: string | null
           status?: string
           wedding_id: string
         }
@@ -235,6 +447,7 @@ export type Database = {
           household_id?: string
           id?: string
           message_id?: string
+          shared_at?: string | null
           status?: string
           wedding_id?: string
         }
@@ -304,6 +517,121 @@ export type Database = {
           },
         ]
       }
+      plan_payments: {
+        Row: {
+          amount_cents: number
+          expense_id: string
+          expense_kind: string | null
+          id: string
+          note: string
+          paid_on: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          expense_id: string
+          expense_kind?: never
+          id?: string
+          note?: string
+          paid_on: string
+          wedding_id: string
+        }
+        Update: {
+          amount_cents?: number
+          expense_id?: string
+          expense_kind?: never
+          id?: string
+          note?: string
+          paid_on?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_payments_wedding_id_expense_id_expense_kind_fkey"
+            columns: ["wedding_id", "expense_id", "expense_kind"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["wedding_id", "id", "kind"]
+          },
+          {
+            foreignKeyName: "plan_payments_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          actual_cents: number | null
+          category: string
+          done: boolean
+          due_date: string | null
+          email: string
+          estimate_cents: number | null
+          id: string
+          kind: string
+          location: string
+          notes: string
+          owner_name: string
+          phone: string
+          starter_key: string | null
+          starts_at: string | null
+          title: string
+          vendor_status: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_cents?: number | null
+          category?: string
+          done?: boolean
+          due_date?: string | null
+          email?: string
+          estimate_cents?: number | null
+          id?: string
+          kind: string
+          location?: string
+          notes?: string
+          owner_name?: string
+          phone?: string
+          starter_key?: string | null
+          starts_at?: string | null
+          title: string
+          vendor_status?: string
+          wedding_id: string
+        }
+        Update: {
+          actual_cents?: number | null
+          category?: string
+          done?: boolean
+          due_date?: string | null
+          email?: string
+          estimate_cents?: number | null
+          id?: string
+          kind?: string
+          location?: string
+          notes?: string
+          owner_name?: string
+          phone?: string
+          starter_key?: string | null
+          starts_at?: string | null
+          title?: string
+          vendor_status?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plans_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -322,6 +650,60 @@ export type Database = {
           id?: string
         }
         Relationships: []
+      }
+      registry_items: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          kind: string
+          payment_note: string
+          photo_path: string | null
+          position: number
+          price_cents: number | null
+          quantity: number
+          title: string
+          url: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          kind: string
+          payment_note?: string
+          photo_path?: string | null
+          position?: number
+          price_cents?: number | null
+          quantity?: number
+          title: string
+          url?: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          kind?: string
+          payment_note?: string
+          photo_path?: string | null
+          position?: number
+          price_cents?: number | null
+          quantity?: number
+          title?: string
+          url?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "registry_items_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rsvp_answers: {
         Row: {
@@ -363,6 +745,42 @@ export type Database = {
           },
           {
             foreignKeyName: "rsvp_answers_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rsvp_followups: {
+        Row: {
+          body: string
+          due_at: string
+          id: string
+          prepared_at: string | null
+          subject: string
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          due_at: string
+          id?: string
+          prepared_at?: string | null
+          subject: string
+          wedding_id: string
+        }
+        Update: {
+          body?: string
+          due_at?: string
+          id?: string
+          prepared_at?: string | null
+          subject?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rsvp_followups_wedding_id_fkey"
             columns: ["wedding_id"]
             isOneToOne: false
             referencedRelation: "weddings"
@@ -578,6 +996,36 @@ export type Database = {
           },
         ]
       }
+      site_views: {
+        Row: {
+          day: string
+          page: string
+          views: number
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day?: string
+          page: string
+          views?: number
+          wedding_id: string
+        }
+        Update: {
+          day?: string
+          page?: string
+          views?: number
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_views_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -599,6 +1047,67 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      vendor_quotes: {
+        Row: {
+          currency: string
+          expires_on: string | null
+          id: string
+          inclusions: string
+          name: string
+          price_cents: number
+          reference_url: string
+          selected: boolean
+          status: string
+          vendor_id: string
+          vendor_kind: string | null
+          wedding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          currency: string
+          expires_on?: string | null
+          id?: string
+          inclusions?: string
+          name: string
+          price_cents: number
+          reference_url?: string
+          selected?: boolean
+          status?: string
+          vendor_id: string
+          vendor_kind?: never
+          wedding_id: string
+        }
+        Update: {
+          currency?: string
+          expires_on?: string | null
+          id?: string
+          inclusions?: string
+          name?: string
+          price_cents?: number
+          reference_url?: string
+          selected?: boolean
+          status?: string
+          vendor_id?: string
+          vendor_kind?: never
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_quotes_currency_fkey"
+            columns: ["wedding_id", "currency"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id", "currency"]
+          },
+          {
+            foreignKeyName: "vendor_quotes_wedding_id_vendor_id_vendor_kind_fkey"
+            columns: ["wedding_id", "vendor_id", "vendor_kind"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["wedding_id", "id", "kind"]
+          },
+        ]
       }
       wedding_invites: {
         Row: {
@@ -666,10 +1175,14 @@ export type Database = {
       weddings: {
         Row: {
           accent: string
+          budget_cents: number | null
           created_at: string
           created_by: string
+          currency: string
           font_pair: string
           guest_password_hash: string | null
+          guest_photos_open: boolean
+          guest_posts_need_approval: boolean
           hero_image_url: string | null
           id: string
           location: string
@@ -680,15 +1193,20 @@ export type Database = {
           rsvp_deadline: string | null
           slug: string
           theme: string
+          view_key: string
           wedding_date: string | null
         }
         ComputedFields: never
         Insert: {
           accent?: string
+          budget_cents?: number | null
           created_at?: string
           created_by: string
+          currency?: string
           font_pair?: string
           guest_password_hash?: string | null
+          guest_photos_open?: boolean
+          guest_posts_need_approval?: boolean
           hero_image_url?: string | null
           id?: string
           location?: string
@@ -699,14 +1217,19 @@ export type Database = {
           rsvp_deadline?: string | null
           slug: string
           theme?: string
+          view_key?: string
           wedding_date?: string | null
         }
         Update: {
           accent?: string
+          budget_cents?: number | null
           created_at?: string
           created_by?: string
+          currency?: string
           font_pair?: string
           guest_password_hash?: string | null
+          guest_photos_open?: boolean
+          guest_posts_need_approval?: boolean
           hero_image_url?: string | null
           id?: string
           location?: string
@@ -717,6 +1240,7 @@ export type Database = {
           rsvp_deadline?: string | null
           slug?: string
           theme?: string
+          view_key?: string
           wedding_date?: string | null
         }
         Relationships: []
@@ -727,6 +1251,7 @@ export type Database = {
     }
     Functions: {
       accept_wedding_invite: { Args: { _token: string }; Returns: string }
+      add_guest_post: { Args: { post: Json; site: string }; Returns: string }
       admin_create_site: {
         Args: {
           first_partner: string
@@ -743,6 +1268,18 @@ export type Database = {
         Args: { action: string; client: string; site: string }
         Returns: boolean
       }
+      cancel_registry_claim: {
+        Args: { site: string; token: string }
+        Returns: boolean
+      }
+      claim_registry_item: {
+        Args: { giver: Json; item: string; site: string }
+        Returns: string
+      }
+      count_site_view: {
+        Args: { page_type: string; site_slug: string; view_key_input: string }
+        Returns: undefined
+      }
       create_wedding: {
         Args: {
           _location: string
@@ -753,6 +1290,20 @@ export type Database = {
         }
         Returns: string
       }
+      event_checkin_roster: {
+        Args: { occasion: string; site: string }
+        Returns: {
+          arrival: string
+          first_name: string
+          guest_id: string
+          household: string
+          is_plus_one: boolean
+          last_name: string
+          reply: string
+          revision: number
+          table_name: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -760,7 +1311,9 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_contact: { Args: { entry: string }; Returns: undefined }
       is_wedding_member: { Args: { _wedding_id: string }; Returns: boolean }
+      prepare_followup: { Args: { reminder: string }; Returns: string }
       prepare_household_messages: {
         Args: { draft: Json; recipients: string[]; site: string }
         Returns: string
@@ -777,11 +1330,33 @@ export type Database = {
         Args: { invitation: string; payload: Json; site_id: string }
         Returns: undefined
       }
+      save_registry_order: {
+        Args: { ordered: string[]; site: string }
+        Returns: undefined
+      }
       save_site_design: {
         Args: { design: Json; pages: Json; site: string }
         Returns: undefined
       }
+      select_vendor_quote: {
+        Args: { p_quote: string; p_vendor: string; p_wedding: string }
+        Returns: undefined
+      }
+      set_event_arrival: {
+        Args: {
+          arrived: boolean
+          expected_revision: number
+          guest: string
+          occasion: string
+          site: string
+        }
+        Returns: undefined
+      }
       slug_available: { Args: { _slug: string }; Returns: boolean }
+      submit_contact: {
+        Args: { details: Json; site: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
