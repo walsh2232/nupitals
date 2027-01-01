@@ -338,9 +338,26 @@ describe("calendar and seating", () => {
   });
 });
 
-import { autoSeat } from "@/lib/wedding-rules";
+import { autoSeat, seatingEligibility } from "@/lib/wedding-rules";
 
 describe("automatic seating", () => {
+  it("keeps a withdrawn guest's occupied seat visible and unavailable until released", () => {
+    const guests = ["withdrawn", "invited"].map((id) => ({ id, household_id: id }));
+    const ids = guests.map((guest) => guest.id);
+    const tables = [{ id: "table", capacity: 1 }];
+    const seats = [{ table_id: "table", guest_id: "withdrawn" }];
+    const { excluded } = seatingEligibility(
+      ids, [{ id: "dinner", invite_all: false }],
+      [{ event_id: "dinner", guest_id: "invited" }],
+      [{ event_id: "dinner", guest_id: "withdrawn", response: "declined", meal_choice: null }],
+    );
+    const summary = seatingSummary(tables, seats, ids, excluded);
+    expect(summary.tables[0]).toMatchObject({ guestIds: ["withdrawn"], free: 0 });
+    expect(summary.unseated).toEqual(["invited"]);
+    expect(autoSeat(tables, seats, guests, excluded)).toEqual([]);
+    expect(autoSeat(tables, [], guests, excluded)).toEqual([{ table_id: "table", guest_id: "invited" }]);
+  });
+
   it("keeps a guest eligible only while they have a current invitation after events are added", () => {
     const guests = ["withdrawn", "pending", "confirmed"];
     const dinner = { id: "dinner", invite_all: false };

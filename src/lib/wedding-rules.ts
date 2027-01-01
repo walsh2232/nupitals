@@ -543,9 +543,24 @@ export function seatingGuestIds(
   return guestIds.filter((id) => invited.has(id));
 }
 
+// Losing an invitation excludes a guest from new placements, but an existing seat
+// stays occupied until the couple explicitly releases it.
+export function seatingEligibility(
+  guestIds: string[],
+  events: InviteEvent[],
+  invites: { event_id: string; guest_id: string }[],
+  responses: ResponseRow[],
+) {
+  const invitedIds = seatingGuestIds(guestIds, events, invites);
+  const invited = new Set(invitedIds);
+  const declined = declinedGuestIds(invitedIds, currentReplies(events, invites, responses));
+  const excluded = [...declined, ...guestIds.filter((id) => !invited.has(id))];
+  return { invited, declined, excluded };
+}
+
 export interface SeatingSummary {
   tables: { tableId: string; guestIds: string[]; capacity: number; free: number; over: boolean }[];
-  /** Guests still to seat: everyone not seated who has not declined. */
+  /** Eligible guests still waiting for a seat. */
   unseated: string[];
   seated: number;
 }
@@ -554,13 +569,13 @@ export function seatingSummary(
   tables: { id: string; capacity: number }[],
   assignments: { table_id: string; guest_id: string }[],
   guestIds: string[],
-  declined: string[],
+  excluded: string[],
 ): SeatingSummary {
   const known = new Set(guestIds);
   const tableIds = new Set(tables.map((t) => t.id));
   const valid = assignments.filter((a) => known.has(a.guest_id) && tableIds.has(a.table_id));
   const seatedIds = new Set(valid.map((a) => a.guest_id));
-  const out = new Set(declined);
+  const out = new Set(excluded);
   return {
     tables: tables.map((t) => {
       const ids = valid.filter((a) => a.table_id === t.id).map((a) => a.guest_id);
@@ -579,9 +594,9 @@ export function autoSeat(
   tables: { id: string; capacity: number }[],
   assignments: { table_id: string; guest_id: string }[],
   guests: { id: string; household_id: string }[],
-  declined: string[],
+  excluded: string[],
 ): { table_id: string; guest_id: string }[] {
-  const summary = seatingSummary(tables, assignments, guests.map((g) => g.id), declined);
+  const summary = seatingSummary(tables, assignments, guests.map((g) => g.id), excluded);
   const free = new Map(summary.tables.map((t) => [t.tableId, t.free]));
   const waiting = new Set(summary.unseated);
   const groups = new Map<string, string[]>();

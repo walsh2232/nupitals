@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useWedding } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName, seatingQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
-import { autoSeat, currentReplies, declinedGuestIds, seatingGuestIds, seatingSummary, toCsv } from "@/lib/wedding-rules";
+import { autoSeat, seatingEligibility, seatingSummary, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/seating")({
   head: () => ({
@@ -43,10 +43,10 @@ function SeatingPage() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: seatingQuery(wedding.id).queryKey });
   const guestIds = guestData.guests.map((g) => g.id);
-  const eligibleIds = seatingGuestIds(guestIds, guestData.events, guestData.invites);
-  const eligible = new Set(eligibleIds);
-  const declined = declinedGuestIds(eligibleIds, currentReplies(guestData.events, guestData.invites, guestData.responses));
-  const summary = seatingSummary(seating.tables, seating.seats, eligibleIds, declined);
+  const { invited, declined, excluded } = seatingEligibility(
+    guestIds, guestData.events, guestData.invites, guestData.responses,
+  );
+  const summary = seatingSummary(seating.tables, seating.seats, guestIds, excluded);
   const guestById = new Map(guestData.guests.map((g) => [g.id, g]));
   const householdName = (id: string) =>
     guestData.households.find((h) => h.id === guestById.get(id)?.household_id)?.name ?? "";
@@ -114,8 +114,7 @@ function SeatingPage() {
     );
 
   async function fill() {
-    const candidates = guestData.guests.filter((guest) => eligible.has(guest.id));
-    const placed = autoSeat(seating.tables, seating.seats, candidates, declined);
+    const placed = autoSeat(seating.tables, seating.seats, guestData.guests, excluded);
     if (placed.length === 0) {
       toast.info(
         summary.unseated.length === 0
@@ -242,7 +241,7 @@ function SeatingPage() {
                         >
                           <span className="truncate">
                             {guestFullName(g)}
-                            {!eligible.has(id) ? (
+                            {!invited.has(id) ? (
                               <span className="text-destructive"> · not invited</span>
                             ) : declined.includes(id) ? (
                               <span className="text-destructive"> · declined</span>
