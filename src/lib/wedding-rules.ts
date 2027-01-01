@@ -1,4 +1,5 @@
 // Pure rules shared by the dashboard, the public site and server code. Covered by src/test/wedding-rules.test.ts.
+import type { RsvpParty } from "./site-types";
 
 const RESERVED_SLUGS = new Set(["new", "admin", "api", "demo", "www"]);
 
@@ -486,34 +487,78 @@ export interface CalendarEvent {
   description: string;
 }
 
-/** Calendar links for an event with a set time. Events are assumed to last two hours. */
-export function eventCalendar(event: CalendarEvent, title: string): { google: string; ics: string; filename: string } | null {
+/** Only current invitation pairs can contribute to the saved itinerary. */
+export function savedItinerary(party: RsvpParty) {
+  const attending = new Set(
+    party.responses
+      .filter((reply) => reply.response === "attending")
+      .map((reply) => `${reply.eventId}:${reply.guestId}`),
+  );
+  const entries = party.events.flatMap((event) => {
+    const guests = party.guests.filter(
+      (guest) => event.guestIds.includes(guest.id) && attending.has(`${event.id}:${guest.id}`),
+    );
+    return guests.length ? [{ event, guests }] : [];
+  });
+  const time = (event: CalendarEvent) => {
+    const timestamp = Date.parse(event.startsAt ?? "");
+    return Number.isFinite(timestamp) ? timestamp : Infinity;
+  };
+  return entries.sort((a, b) => time(a.event) - time(b.event));
+}
+
+/** Events are assumed to last two hours. */
+function calendarDetails(event: CalendarEvent, title: string) {
   if (!event.startsAt) return null;
   const start = calendarStamp(event.startsAt);
   const end = calendarStamp(event.startsAt, 2);
   if (!start || !end) return null;
   const place = [event.venue, event.address].filter(Boolean).join(", ");
   const summary = `${event.name} — ${title}`;
-  const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: summary, dates: `${start}/${end}`, location: place, details: event.description }).toString()}`;
+  return { id: event.id, start, end, place, summary, description: event.description };
+}
+
+type ScheduledEvent = NonNullable<ReturnType<typeof calendarDetails>>;
+
+function calendarLink(events: ScheduledEvent[], stamp: string) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Nupitals//Wedding//EN",
-    "BEGIN:VEVENT",
-    `UID:${event.id}@everly`,
-    `DTSTAMP:${start}Z`,
-    `DTSTART:${start}`,
-    `DTEND:${end}`,
-    `SUMMARY:${icsText(summary)}`,
-    ...(place ? [`LOCATION:${icsText(place)}`] : []),
-    ...(event.description ? [`DESCRIPTION:${icsText(event.description)}`] : []),
-    "END:VEVENT",
+    ...events.flatMap(({ id, start, end, summary, place, description }) => [
+      "BEGIN:VEVENT",
+      `UID:${id}@everly`,
+      `DTSTAMP:${stamp}Z`,
+      `DTSTART:${start}`,
+      `DTEND:${end}`,
+      "CLASS:PRIVATE",
+      `SUMMARY:${icsText(summary)}`,
+      ...(place ? [`LOCATION:${icsText(place)}`] : []),
+      ...(description ? [`DESCRIPTION:${icsText(description)}`] : []),
+      "END:VEVENT",
+    ]),
     "END:VCALENDAR",
   ];
-  const filename = `${event.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event"}.ics`;
   const encoder = new TextEncoder();
   const ics = lines.map((line) => foldCalendarLine(line, encoder)).join("\r\n") + "\r\n";
-  return { google, ics: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`, filename };
+  return `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
+}
+
+export function itineraryCalendar(events: CalendarEvent[], title: string, now = new Date()) {
+  const scheduled = events.map((event) => calendarDetails(event, title)).filter((item) => item !== null);
+  return {
+    count: scheduled.length,
+    ics: scheduled.length ? calendarLink(scheduled, calendarStamp(now.toISOString())!) : null,
+  };
+}
+
+export function eventCalendar(event: CalendarEvent, title: string) {
+  const details = calendarDetails(event, title);
+  if (!details) return null;
+  const { start, end, place, summary } = details;
+  const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: summary, dates: `${start}/${end}`, location: place, details: event.description }).toString()}`;
+  const filename = `${event.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event"}.ics`;
+  return { google, ics: calendarLink([details], start), filename };
 }
 
 export function directionsUrl(venue: string, address: string): string | null {

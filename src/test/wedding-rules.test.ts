@@ -281,9 +281,39 @@ describe("wedding photos", () => {
   });
 });
 
-import { calendarStamp, declinedGuestIds, eventCalendar, seatingGuestIds, seatingSummary } from "@/lib/wedding-rules";
+import { calendarStamp, declinedGuestIds, eventCalendar, itineraryCalendar, seatingGuestIds, seatingSummary } from "@/lib/wedding-rules";
 
 describe("calendar and seating", () => {
+  it("exports one private calendar for timed events, preserving wall time and event IDs", () => {
+    const dinner = {
+      id: "dinner",
+      name: "Dinner",
+      startsAt: "2027-06-12T23:00:00+00:00",
+      venue: "Garden",
+      address: "High St",
+      description: "Dinner\nBEGIN:VEVENT",
+    };
+    const brunch = { ...dinner, id: "brunch", name: "Brunch", startsAt: "2027-06-13T10:30:00Z" };
+    const pending = { ...dinner, id: "walk", name: "Walk", startsAt: null };
+    const calendar = itineraryCalendar(
+      [dinner, pending, brunch],
+      "Ana & Ben",
+      new Date("2027-01-01T01:02:03Z"),
+    );
+    expect(calendar.count).toBe(2);
+    const text = decodeURIComponent(calendar.ics!.split(",")[1]!);
+    expect(text.match(/^BEGIN:VCALENDAR/gm)).toHaveLength(1);
+    expect(text.match(/^BEGIN:VEVENT/gm)).toHaveLength(2);
+    expect(text.match(/^CLASS:PRIVATE/gm)).toHaveLength(2);
+    expect(text).toContain("UID:dinner@everly\r\nDTSTAMP:20270101T010203Z");
+    expect(text).toContain("DTSTART:20270612T230000\r\nDTEND:20270613T010000");
+    expect(text).toContain("SUMMARY:Brunch — Ana & Ben");
+    expect(text).not.toContain("Walk");
+    expect(itineraryCalendar([pending, { ...brunch, startsAt: "bad" }], "Ana & Ben")).toEqual({
+      ics: null,
+      count: 0,
+    });
+  });
 
   it("keeps the venue's clock time in calendar links", () => {
     expect(calendarStamp("2027-06-12T16:30:00Z")).toBe("20270612T163000");

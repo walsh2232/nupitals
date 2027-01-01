@@ -124,4 +124,10 @@ Existing assignments remain visible and count against capacity after an invitati
 
 Chrome at 1440 × 1000 and emulated 390 × 844 verified six displayed occupants, five additions, an existing seat marked “Already seated”, the household option, cancellation, save and CSV export. A fresh local database bootstrapped 27 migrations and passed all nine SQL suites. All 173 tests, the production build, typecheck, frozen install and Bun audit passed.
 
+## Guest itinerary — 2027-01-01
+
+The RSVP confirmation and personal invitation show accepted events in venue time, including after the deadline. Guests can filter by household member. The calendar download includes only scheduled events and omits guest details. The export uses the existing two-hour event duration.
+
+All 176 tests, nine SQL suites, production build, typecheck and Bun audit passed. Component tests covered Spanish, a withdrawn invitation, a failed change followed by a successful save, directions and calendar contents. Chrome rendered sample confirmation markup at 1440 and 390 pixels wide. Live calendar app imports and hosted RSVP acceptance remain pending.
+
 Production still needs migrations 0014 through 0026 in order, a private wedding-photos bucket check, hosted acceptance and Render verification. Full browser coverage of account recovery, admin and other routes remains pending.

@@ -1,6 +1,7 @@
 import { useLanguage } from "./language";
-import { contactQuestions, invitationToken, showRsvpQuestion } from "@/lib/wedding-rules";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { contactQuestions, invitationToken, itineraryCalendar, savedItinerary, showRsvpQuestion } from "@/lib/wedding-rules";
+import { CalendarDays, Download } from "lucide-react";
+import { memo, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 
 import { usePublicSite } from "@/components/site/site-context";
@@ -18,6 +19,101 @@ function guestName(g: { firstName: string; lastName: string; isPlusOne: boolean 
   const name = `${g.firstName} ${g.lastName}`.trim();
   return name || (g.isPlusOne ? t("Your guest", "Tu acompañante") : t("Guest", "Invitado"));
 }
+
+const GuestItinerary = memo(function GuestItinerary({
+  party,
+  expanded,
+}: {
+  party: RsvpParty;
+  expanded: boolean;
+}) {
+  const { locale, t } = useLanguage();
+  const { site } = usePublicSite();
+  const [guestId, setGuestId] = useState("");
+  const itinerary = savedItinerary(party);
+  if (!itinerary.length) return null;
+
+  const attending = new Set(itinerary.flatMap(({ guests }) => guests.map((guest) => guest.id)));
+  const entries = itinerary.filter(
+    ({ guests }) => !guestId || guests.some((guest) => guest.id === guestId),
+  );
+  const calendar = itineraryCalendar(
+    entries.map(({ event }) => event),
+    `${site.partnerOne} & ${site.partnerTwo}`,
+  );
+  const heading = t("Your saved itinerary", "Tu itinerario guardado");
+  const content = (
+    <div className="mt-4 text-left [overflow-wrap:anywhere]">
+      {attending.size > 1 && (
+        <label className="block">
+          <span className={label}>{t("Show events for", "Ver eventos de")}</span>
+          <select className={input} value={guestId} onChange={(e) => setGuestId(e.target.value)}>
+            <option value="">{t("Everyone attending", "Todos los asistentes")}</option>
+            {party.guests
+              .filter((g) => attending.has(g.id))
+              .map((g) => (
+                <option key={g.id} value={g.id}>
+                  {guestName(g, t)}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+      {calendar.ics && (
+        <a
+          href={calendar.ics}
+          download="wedding-itinerary.ics"
+          className="mt-4 flex items-center justify-center gap-2 rounded-full bg-w-accent px-4 py-3 text-center text-sm text-w-accent-fg"
+        >
+          <Download className="size-4 shrink-0" aria-hidden />
+          {t("Download calendar", "Descargar calendario")} (.ics) · {calendar.count}{" "}
+          {calendar.count === 1 ? t("event", "evento") : t("events", "eventos")}
+        </a>
+      )}
+      {calendar.count < entries.length && (
+        <p className="mt-2 text-sm text-w-muted">
+          {t(
+            "Only events with a confirmed time can be added to your calendar.",
+            "Solo puedes añadir al calendario los eventos con hora confirmada.",
+          )}
+        </p>
+      )}
+      <ol className="mt-5 space-y-5">
+        {entries.map(({ event, guests }) => (
+          <li key={event.id} className="border-t border-w-border pt-4">
+            <p className="text-sm text-w-muted">{formatEventTime(event.startsAt, locale)}</p>
+            <h3 className="mt-1 font-w-display text-2xl">{event.name}</h3>
+            {(event.venue || event.address) && (
+              <p className="mt-1 text-sm">
+                {[event.venue, event.address].filter(Boolean).join(" · ")}
+              </p>
+            )}
+            <p className="mt-2 text-sm text-w-muted">
+              {t("Attending", "Asisten")} · {guests.map((g) => guestName(g, t)).join(", ")}
+            </p>
+            <EventLinks site={site} event={event} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+  if (expanded)
+    return (
+      <section className="mt-6 border-t border-w-border pt-5">
+        <h2 className="font-w-display text-2xl">{heading}</h2>
+        {content}
+      </section>
+    );
+  return (
+    <details className="rounded-sm border border-w-border bg-w-card p-4">
+      <summary className="cursor-pointer text-w-accent">
+        <CalendarDays className="mr-2 inline size-4" aria-hidden />
+        {heading}
+      </summary>
+      {content}
+    </details>
+  );
+});
 
 export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: string }) {
   const { locale, t, feedback } = useLanguage();
@@ -90,21 +186,24 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
     setBusy(true);
     setMessage(null);
     try {
+      const responses = Object.entries(choices).map(([key, c]) => {
+        const [eventId = "", guestId = ""] = key.split(":");
+        return { eventId, guestId, response: c.response ?? "declined", mealChoice: c.response === "attending" && c.meal ? c.meal : null };
+      });
       const res = await send({
         data: {
           slug,
           token: party.token,
           note,
           guests: guests.map((g) => ({ id: g.id, firstName: g.firstName, lastName: g.lastName, dietary: g.dietary })),
-          responses: Object.entries(choices).map(([key, c]) => {
-            const [eventId = "", guestId = ""] = key.split(":");
-            return { eventId, guestId, response: c.response ?? "declined", mealChoice: c.response === "attending" && c.meal ? c.meal : null };
-          }),
+          responses,
           answers: Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })),
         },
       });
-      if (res.ok) setDone(true);
-      else setMessage(res.error);
+      if (res.ok) {
+        setParty({ ...party, guests, responses });
+        setDone(true);
+      } else setMessage(res.error);
     } catch {
       setMessage("Something went wrong. Please try again.");
     } finally {
@@ -118,15 +217,7 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
       <div className="rounded-sm border border-w-border bg-w-card p-8 text-center" role="status">
         <h2 className="font-w-display text-3xl">{t("Thank you!","¡Gracias!")}</h2>
         <p className="mt-3 text-w-muted">{anyYes ? t("Your reply is saved. We can't wait to celebrate with you.","Hemos guardado tu respuesta. ¡Qué ganas de celebrarlo contigo!") : t("Your reply is saved. We'll miss you!","Hemos guardado tu respuesta. ¡Te echaremos de menos!")}</p>
-        {party.events
-          .filter((e) => e.guestIds.some((id) => choices[`${e.id}:${id}`]?.response === "attending"))
-          .map((e) => (
-            <div key={e.id} className="mt-6 border-t border-w-border pt-5 text-left">
-              <h3 className="font-w-display text-2xl">{e.name}</h3>
-              <p className="mt-1 text-sm text-w-muted">{formatEventTime(e.startsAt,locale)}</p>
-              <EventLinks site={site} event={e} />
-            </div>
-          ))}
+        <GuestItinerary party={party} expanded />
         {party.open ? (
           <button type="button" className="mt-6 text-sm text-w-accent underline underline-offset-4" onClick={() => setDone(false)}>
             {t("Change my reply","Cambiar mi respuesta")}
@@ -149,8 +240,9 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
             {t("The RSVP deadline has passed. Please contact the couple directly to change your reply.","El plazo de confirmación ha terminado. Contacta con la pareja para modificar tu respuesta.")}
           </p>
         ) : null}
+        <GuestItinerary party={party} expanded={false} />
         {party.events.map((ev) => (
-          <fieldset key={ev.id} className="rounded-sm border border-w-border bg-w-card p-5" disabled={!party.open}>
+          <fieldset key={ev.id} className="rounded-sm border border-w-border bg-w-card p-5" disabled={!party.open || busy}>
             <legend className="px-2 font-w-display text-2xl">{ev.name}</legend>
             <p className="text-sm text-w-muted">
               {formatEventTime(ev.startsAt,locale)}
@@ -225,7 +317,7 @@ export function RsvpForm({ slug, token: initialToken }: { slug: string; token?: 
           </fieldset>
         ))}
 
-        <fieldset className="space-y-4" disabled={!party.open}>
+        <fieldset className="space-y-4" disabled={!party.open || busy}>
           {guests.map((g, i) => {
             const patch = (p: Partial<typeof g>) => setGuests((prev) => prev.map((x, j) => (j === i ? { ...x, ...p } : x)));
             return (
