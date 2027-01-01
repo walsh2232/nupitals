@@ -539,7 +539,9 @@ export function seatingGuestIds(
 ) {
   if (events.length === 0 || events.some((event) => event.invite_all)) return guestIds;
   const eventIds = new Set(events.map((event) => event.id));
-  const invited = new Set(invites.filter((row) => eventIds.has(row.event_id)).map((row) => row.guest_id));
+  const invited = new Set(
+    invites.filter((row) => eventIds.has(row.event_id)).map((row) => row.guest_id),
+  );
   return guestIds.filter((id) => invited.has(id));
 }
 
@@ -595,11 +597,26 @@ export function autoSeat(
   assignments: { table_id: string; guest_id: string }[],
   guests: { id: string; household_id: string }[],
   excluded: string[],
+  keepTogether = false,
 ): { table_id: string; guest_id: string }[] {
-  const summary = seatingSummary(tables, assignments, guests.map((g) => g.id), excluded);
+  const summary = seatingSummary(
+    tables,
+    assignments,
+    guests.map((g) => g.id),
+    excluded,
+  );
   const free = new Map(summary.tables.map((t) => [t.tableId, t.free]));
   const waiting = new Set(summary.unseated);
   const groups = new Map<string, string[]>();
+  const householdByGuest = new Map(guests.map((g) => [g.id, g.household_id]));
+  const assigned = new Map<string, Set<string>>();
+  for (const seat of assignments) {
+    const household = householdByGuest.get(seat.guest_id);
+    if (!household || !free.has(seat.table_id)) continue;
+    const locations = assigned.get(household) ?? new Set<string>();
+    locations.add(seat.table_id);
+    assigned.set(household, locations);
+  }
   for (const g of guests) {
     if (!waiting.has(g.id)) continue;
     groups.set(g.household_id, [...(groups.get(g.household_id) ?? []), g.id]);
@@ -609,14 +626,52 @@ export function autoSeat(
     out.push({ table_id: tableId, guest_id: guestId });
     free.set(tableId, (free.get(tableId) ?? 0) - 1);
   };
-  for (const ids of groups.values()) {
-    const together = tables.find((t) => (free.get(t.id) ?? 0) >= ids.length);
+  for (const [household, ids] of groups) {
+    const existing = assigned.get(household);
+    const fits = (t: { id: string }) => (free.get(t.id) ?? 0) >= ids.length;
+    const familyTable = existing && tables.find((t) => existing.has(t.id) && fits(t));
+    if (keepTogether && existing && (existing.size > 1 || !familyTable)) continue;
+    const together = familyTable ?? tables.find(fits);
+    if (keepTogether && !together) continue;
     for (const id of ids) {
       const table = together ?? tables.find((t) => (free.get(t.id) ?? 0) > 0);
       if (table) place(table.id, id);
     }
   }
   return out;
+}
+
+export function seatingPreview(
+  tables: { id: string; name: string; capacity: number }[],
+  seats: { table_id: string; guest_id: string }[],
+  guests: { id: string; household_id: string }[],
+  excluded: string[],
+  keepTogether: boolean,
+) {
+  const placements = autoSeat(tables, seats, guests, excluded, keepTogether);
+  const placedIds = new Set(placements.map((seat) => seat.guest_id));
+  const after = seatingSummary(
+    tables,
+    [...seats, ...placements],
+    guests.map((g) => g.id),
+    excluded,
+  );
+  const householdByGuest = new Map(guests.map((guest) => [guest.id, guest.household_id]));
+  const firstTable = new Map<string, string>();
+  const split = new Set<string>();
+  const additions = after.tables.flatMap((table, index) => {
+    for (const id of table.guestIds) {
+      const household = householdByGuest.get(id)!;
+      const first = firstTable.get(household);
+      if (first && first !== table.tableId) split.add(household);
+      firstTable.set(household, table.tableId);
+    }
+    const added = table.guestIds.filter((id) => placedIds.has(id));
+    return added.length ? [{ ...table, name: tables[index]!.name, added }] : [];
+  });
+  const affected = new Set(placements.map((seat) => householdByGuest.get(seat.guest_id)!));
+  const splitHouseholds = [...split].filter((household) => affected.has(household));
+  return { placements, additions, splitHouseholds, remaining: after.unseated };
 }
 
 /** Never navigate to a pasted URL. Only use the invitation for this site. */

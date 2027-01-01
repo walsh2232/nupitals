@@ -4,7 +4,7 @@ do $$
 declare
   actor uuid:=gen_random_uuid(); customer uuid:=gen_random_uuid();
   mail text:=customer::text||'@example.invalid'; wid uuid; hid uuid; tok uuid;
-  gid uuid; eid uuid; payload jsonb; other uuid:=gen_random_uuid();
+  gid uuid; eid uuid; payload jsonb; other uuid:=gen_random_uuid(); second_guest uuid;
 begin
   if has_function_privilege('anon','public.admin_create_site(text,text,text,text,text,text,boolean)','execute')
     or has_function_privilege('authenticated','public.save_household_reply(uuid,uuid,jsonb)','execute')
@@ -55,6 +55,28 @@ begin
   perform public.save_event_invitations(wid,jsonb_build_object('id',eid,'name','Private','venue','','address','','description','','meal_options','[]'::jsonb,'invite_all',false),array[gid]);
   if not exists(select from public.event_invites where wedding_id=wid and guest_id=gid) then raise exception 'invite missing'; end if;
   insert into public.seating_tables(wedding_id,name) values(wid,'Family') returning id into other;
+  select id into strict second_guest from public.guests where wedding_id=wid and first_name='First';
+  begin
+    insert into public.seat_assignments(wedding_id,table_id,guest_id)
+      values(wid,other,gid),(wid,other,second_guest);
+    raise exception 'placed uninvited guest';
+  exception when raise_exception then if sqlerrm <> 'guest_unavailable' then raise; end if; end;
+  insert into public.event_invites(wedding_id,event_id,guest_id) values(wid,eid,second_guest);
+  update public.seating_tables set capacity=1 where id=other;
+  begin
+    insert into public.seat_assignments(wedding_id,table_id,guest_id)
+      values(wid,other,gid),(wid,other,second_guest);
+    raise exception 'overfilled table';
+  exception when raise_exception then if sqlerrm <> 'table_full' then raise; end if; end;
+  if exists(select from public.seat_assignments where table_id=other)
+    then raise exception 'partially applied seating plan'; end if;
+  insert into public.rsvp_responses(wedding_id,event_id,guest_id,response) values(wid,eid,second_guest,'declined');
+  begin
+    insert into public.seat_assignments(wedding_id,table_id,guest_id) values(wid,other,second_guest);
+    raise exception 'placed declined guest';
+  exception when raise_exception then if sqlerrm <> 'guest_unavailable' then raise; end if; end;
+  delete from public.rsvp_responses where guest_id=second_guest;
+  delete from public.event_invites where guest_id=second_guest;
   insert into public.seat_assignments(wedding_id,table_id,guest_id) values(wid,other,gid);
   update public.seating_tables set capacity=9 where id=other;
   if not found then raise exception 'member cannot edit seating'; end if;

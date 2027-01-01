@@ -338,16 +338,51 @@ describe("calendar and seating", () => {
   });
 });
 
-import { autoSeat, seatingEligibility } from "@/lib/wedding-rules";
+import { autoSeat, seatingEligibility, seatingPreview } from "@/lib/wedding-rules";
 
 describe("automatic seating", () => {
+  it("previews split households, callers can leave a whole family waiting instead", () => {
+    const guests = ["a", "b", "c"].map((id) => ({ id, household_id: "Family" }));
+    const tables = [
+      { id: "1", name: "Garden", capacity: 2 },
+      { id: "2", name: "Lawn", capacity: 1 },
+    ];
+    const plan = seatingPreview(tables, [], guests, [], false);
+    expect(plan.additions.map((table) => table.added)).toEqual([["a", "b"], ["c"]]);
+    expect(plan.splitHouseholds).toEqual(["Family"]);
+    expect(plan.remaining).toEqual([]);
+    expect(seatingPreview(tables, [], guests, [], true)).toMatchObject({
+      placements: [],
+      splitHouseholds: [],
+      remaining: ["a", "b", "c"],
+    });
+  });
+
+  it("keeps a partially seated household together when their table has room", () => {
+    const guests = ["a", "b", "c"].map((id) => ({ id, household_id: "Family" }));
+    const tables = [
+      { id: "1", name: "Garden", capacity: 3 },
+      { id: "2", name: "Lawn", capacity: 3 },
+    ];
+    const seats = [{ table_id: "2", guest_id: "a" }];
+    const plan = seatingPreview(tables, seats, guests, [], true);
+    expect(plan.additions).toMatchObject([
+      { name: "Lawn", guestIds: ["a", "b", "c"], added: ["b", "c"] },
+    ]);
+    expect(plan.placements.map((seat) => seat.guest_id)).toEqual(["b", "c"]);
+    tables[1]!.capacity = 1;
+    expect(seatingPreview(tables, seats, guests, [], true).remaining).toEqual(["b", "c"]);
+    expect(seatingPreview(tables, seats, guests, [], false).splitHouseholds).toEqual(["Family"]);
+  });
+
   it("keeps a withdrawn guest's occupied seat visible and unavailable until released", () => {
     const guests = ["withdrawn", "invited"].map((id) => ({ id, household_id: id }));
     const ids = guests.map((guest) => guest.id);
     const tables = [{ id: "table", capacity: 1 }];
     const seats = [{ table_id: "table", guest_id: "withdrawn" }];
     const { excluded } = seatingEligibility(
-      ids, [{ id: "dinner", invite_all: false }],
+      ids,
+      [{ id: "dinner", invite_all: false }],
       [{ event_id: "dinner", guest_id: "invited" }],
       [{ event_id: "dinner", guest_id: "withdrawn", response: "declined", meal_choice: null }],
     );
@@ -355,7 +390,9 @@ describe("automatic seating", () => {
     expect(summary.tables[0]).toMatchObject({ guestIds: ["withdrawn"], free: 0 });
     expect(summary.unseated).toEqual(["invited"]);
     expect(autoSeat(tables, seats, guests, excluded)).toEqual([]);
-    expect(autoSeat(tables, [], guests, excluded)).toEqual([{ table_id: "table", guest_id: "invited" }]);
+    expect(autoSeat(tables, [], guests, excluded)).toEqual([
+      { table_id: "table", guest_id: "invited" },
+    ]);
   });
 
   it("keeps a guest eligible only while they have a current invitation after events are added", () => {

@@ -118,4 +118,10 @@ Chrome checks at 1440 × 1000 and an emulated 390 × 844 covered the sample wedd
 
 Review flagged that arrival writes use an owner-privileged RPC. The current function authorizes the caller by locking their wedding membership and keeps arrival and revision updates atomic. Direct writes are denied. Changing it to the existing caller-RLS pattern requires new enforcement for direct writes and remains a review decision.
 
-Production still needs migrations 0014 through 0025 in order, a private wedding-photos bucket check, hosted acceptance and Render verification. Full browser coverage of account recovery, admin and other routes remains pending.
+## Seating preview — 2027-01-01
+
+Existing assignments remain visible and count against capacity after an invitation is withdrawn. Fill tables opens a review of proposed seats and split households. Couples can keep households together, cancel the plan or save the additions in one transaction. Migration 0026 checks current invitations, replies and table capacity under caller RLS. Two concurrent local clients contested the last seat and only the first reservation committed.
+
+Chrome at 1440 × 1000 and emulated 390 × 844 verified six displayed occupants, five additions, an existing seat marked “Already seated”, the household option, cancellation, save and CSV export. A fresh local database bootstrapped 27 migrations and passed all nine SQL suites. All 173 tests, the production build, typecheck, frozen install and Bun audit passed.
+
+Production still needs migrations 0014 through 0026 in order, a private wedding-photos bucket check, hosted acceptance and Render verification. Full browser coverage of account recovery, admin and other routes remains pending.

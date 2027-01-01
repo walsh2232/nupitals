@@ -1,18 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Download, Plus, Trash2, Wand2, X } from "lucide-react";
+import { Download, Plus, Trash2, UsersRound, Wand2, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Stat } from "@/components/Stat";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useWedding } from "@/hooks/use-wedding";
 import { downloadCsv, guestDataQuery, guestFullName, seatingQuery } from "@/hooks/use-wedding-data";
 import { supabase } from "@/integrations/supabase/browser";
-import { autoSeat, seatingEligibility, seatingSummary, toCsv } from "@/lib/wedding-rules";
+import { seatingEligibility, seatingPreview, seatingSummary, toCsv } from "@/lib/wedding-rules";
 
 export const Route = createFileRoute("/_authenticated/dashboard/seating")({
   head: () => ({
@@ -39,17 +48,25 @@ function SeatingPage() {
   const [name, setName] = useState("");
   const [capacity, setCapacity] = useState("8");
   const [busy, setBusy] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [keepTogether, setKeepTogether] = useState(false);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: seatingQuery(wedding.id).queryKey });
   const guestIds = guestData.guests.map((g) => g.id);
   const { invited, declined, excluded } = seatingEligibility(
-    guestIds, guestData.events, guestData.invites, guestData.responses,
+    guestIds,
+    guestData.events,
+    guestData.invites,
+    guestData.responses,
   );
   const summary = seatingSummary(seating.tables, seating.seats, guestIds, excluded);
   const guestById = new Map(guestData.guests.map((g) => [g.id, g]));
-  const householdName = (id: string) =>
-    guestData.households.find((h) => h.id === guestById.get(id)?.household_id)?.name ?? "";
+  const households = new Map(guestData.households.map((h) => [h.id, h.name]));
+  const householdName = (id: string) => households.get(guestById.get(id)?.household_id ?? "") ?? "";
+  const preview = reviewing
+    ? seatingPreview(seating.tables, seating.seats, guestData.guests, excluded, keepTogether)
+    : null;
   const totalSeats = seating.tables.reduce((n, t) => n + t.capacity, 0);
 
   async function run(
@@ -57,11 +74,18 @@ function SeatingPage() {
     failed: string,
   ) {
     setBusy(true);
-    const { error } = await action();
-    setBusy(false);
-    if (error) toast.error(failed);
-    await refresh();
-    return !error;
+    try {
+      const { error } = await action();
+      if (error) throw error;
+      return true;
+    } catch {
+      toast.error(failed);
+      await queryClient.invalidateQueries({ queryKey: guestDataQuery(wedding.id).queryKey });
+      return false;
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
   }
 
   async function addTable(e: FormEvent) {
@@ -73,14 +97,12 @@ function SeatingPage() {
     }
     const ok = await run(
       () =>
-        supabase
-          .from("seating_tables")
-          .insert({
-            wedding_id: wedding.id,
-            name: name.trim(),
-            capacity: seats,
-            position: seating.tables.length,
-          }),
+        supabase.from("seating_tables").insert({
+          wedding_id: wedding.id,
+          name: name.trim(),
+          capacity: seats,
+          position: seating.tables.length,
+        }),
       "We couldn't add that table.",
     );
     if (ok) setName("");
@@ -91,10 +113,7 @@ function SeatingPage() {
       () =>
         supabase
           .from("seat_assignments")
-          .upsert(
-            { wedding_id: wedding.id, table_id: tableId, guest_id: guestId },
-            { onConflict: "guest_id" },
-          ),
+          .insert({ wedding_id: wedding.id, table_id: tableId, guest_id: guestId }),
       "We couldn't seat that guest.",
     );
   const unseat = (guestId: string) =>
@@ -113,24 +132,20 @@ function SeatingPage() {
       "We couldn't remove that table.",
     );
 
-  async function fill() {
-    const placed = autoSeat(seating.tables, seating.seats, guestData.guests, excluded);
-    if (placed.length === 0) {
-      toast.info(
-        summary.unseated.length === 0
-          ? "No guests are waiting for seats."
-          : "There are no free seats. Add a table first.",
-      );
-      return;
-    }
+  async function savePlan() {
+    if (!preview?.placements.length || busy) return;
+    const placed = preview.placements;
     const ok = await run(
       () =>
         supabase
           .from("seat_assignments")
           .insert(placed.map((p) => ({ ...p, wedding_id: wedding.id }))),
-      "We couldn't fill the tables.",
+      "We couldn't save these seats. Check the latest guest list and table capacities.",
     );
-    if (ok) toast.success(`${placed.length} ${placed.length === 1 ? "guest" : "guests"} seated`);
+    if (ok) {
+      setReviewing(false);
+      toast.success(`${placed.length} ${placed.length === 1 ? "guest" : "guests"} seated`);
+    }
   }
 
   function onExport() {
@@ -151,7 +166,7 @@ function SeatingPage() {
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            onClick={() => void fill()}
+            onClick={() => setReviewing(true)}
             disabled={busy || seating.tables.length === 0}
           >
             <Wand2 aria-hidden="true" /> <span className="hidden sm:inline">Fill tables</span>
@@ -162,6 +177,104 @@ function SeatingPage() {
           </Button>
         </div>
       </div>
+
+      <Dialog open={reviewing} onOpenChange={(open) => !busy && setReviewing(open)}>
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl grid-rows-[auto_minmax(0,1fr)_auto] rounded-xl p-5 sm:p-6">
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle className="font-display text-3xl font-normal">
+              Review seating plan
+            </DialogTitle>
+            <DialogDescription>Only guests waiting for seats will be added.</DialogDescription>
+          </DialogHeader>
+          {preview && (
+            <div className="min-w-0 space-y-4 overflow-y-auto pr-1 text-sm [overflow-wrap:anywhere]">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="keep-together"
+                  checked={keepTogether}
+                  disabled={busy}
+                  onCheckedChange={(checked) => setKeepTogether(checked === true)}
+                />
+                <Label htmlFor="keep-together">Only seat households that fit together</Label>
+              </div>
+              {preview.splitHouseholds.length > 0 && (
+                <div className="flex gap-3 rounded-lg bg-accent p-3 text-accent-foreground">
+                  <UsersRound aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <div>
+                    <p className="font-medium">Split across tables</p>
+                    {preview.splitHouseholds.map((id) => (
+                      <p key={id}>{households.get(id)}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {preview.additions.map((table) => (
+                <section key={table.tableId} className="rounded-lg border bg-card">
+                  <div className="flex items-baseline justify-between gap-2 border-b px-4 py-2">
+                    <h3 className="text-xl">{table.name}</h3>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {table.guestIds.length} of {table.capacity} seats
+                    </span>
+                  </div>
+                  <ul className="divide-y px-4">
+                    {table.guestIds
+                      .filter((id) => !table.added.includes(id))
+                      .map((id) => (
+                        <li
+                          key={id}
+                          className="flex flex-wrap items-center justify-between gap-x-3 py-2"
+                        >
+                          <span>{guestFullName(guestById.get(id)!)}</span>
+                          <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                            Already seated
+                          </span>
+                        </li>
+                      ))}
+                    {table.added.map((id) => (
+                      <li
+                        key={id}
+                        className="flex flex-wrap items-center justify-between gap-x-3 py-2"
+                      >
+                        <span>{guestFullName(guestById.get(id)!)}</span>
+                        <span className="text-xs text-muted-foreground">{householdName(id)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+              {!preview.placements.length && (
+                <p>
+                  {summary.unseated.length
+                    ? "No placements fit. Add a table or adjust your seating preferences."
+                    : "No guests are waiting for seats."}
+                </p>
+              )}
+              {preview.remaining.length > 0 && (
+                <details>
+                  <summary className="cursor-pointer font-medium">
+                    {preview.remaining.length} still to seat
+                  </summary>
+                  <ul className="mt-2 text-muted-foreground">
+                    {preview.remaining.map((id) => (
+                      <li key={id}>{guestFullName(guestById.get(id)!)}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
+          <DialogFooter className="gap-y-2">
+            <Button variant="outline" disabled={busy} onClick={() => setReviewing(false)}>
+              Cancel
+            </Button>
+            <Button disabled={busy || !preview?.placements.length} onClick={() => void savePlan()}>
+              {busy
+                ? "Saving…"
+                : `Save ${preview?.placements.length ?? 0} ${preview?.placements.length === 1 ? "seat" : "seats"}`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <section aria-label="Seating totals" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Tables" value={seating.tables.length} />
